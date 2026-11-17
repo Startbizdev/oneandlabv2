@@ -8,8 +8,9 @@
       :error="error"
     >
       <!-- Liste sous le champ, sans popover : un popover reprenait le focus à l'ouverture et fermait
-           le clavier des téléphones après la première lettre. -->
-      <div class="relative">
+           le clavier des téléphones après la première lettre. Elle est dans le flux (pas en absolute)
+           pour ne jamais être coupée par une carte ou une modale en overflow hidden. -->
+      <div>
         <UInput
           v-model="inputText"
           :placeholder="placeholder"
@@ -42,7 +43,7 @@
 
         <div
           v-if="isPopoverOpen"
-          class="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg"
+          class="mt-1 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg"
         >
           <!-- Liste des suggestions ; mousedown.prevent garde le focus (et le clavier) dans le champ -->
           <div v-if="addressOptions.length > 0" class="max-h-64 overflow-y-auto">
