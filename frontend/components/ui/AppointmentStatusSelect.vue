@@ -129,7 +129,7 @@ const statusOptions = [
 
 const cancellationReasonOptions = CANCELLATION_REASON_OPTIONS
 
-const REDISPATCH_FROM_STATUSES = new Set(['confirmed', 'planned', 'inProgress', 'canceled'])
+const REDISPATCH_FROM_STATUSES = new Set(['confirmed', 'planned', 'inProgress', 'canceled', 'expired'])
 
 async function updateStatus(
   newStatus: string,

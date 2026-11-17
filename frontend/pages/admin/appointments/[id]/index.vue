@@ -477,7 +477,7 @@ async function restoreAppointment(apt: any, loadAppointment: () => Promise<void>
   }
 }
 
-const REDISPATCH_FROM = new Set(['confirmed', 'planned', 'inProgress', 'canceled']);
+const REDISPATCH_FROM = new Set(['confirmed', 'planned', 'inProgress', 'canceled', 'expired']);
 
 function canAdminRedispatch(apt: { status?: string } | null | undefined): boolean {
   const s = apt?.status === 'cancelled' ? 'canceled' : String(apt?.status ?? '');
