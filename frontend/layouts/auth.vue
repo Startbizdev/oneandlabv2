@@ -19,19 +19,19 @@
     </div>
 
     <div class="relative m-4 ml-0 hidden h-[calc(100vh-2rem)] animate-photo-in overflow-hidden rounded-[22px] bg-mist lg:sticky lg:top-4 lg:block" aria-hidden="true">
-      <img src="/images/landing/pexels/soignante-hero.webp" alt="" class="absolute inset-0 size-full object-cover object-[center_30%]" width="1200" height="1600" />
+      <img :src="panel.image" alt="" class="absolute inset-0 size-full object-cover object-[center_30%]" width="1200" height="1600" />
       <div class="absolute bottom-5 right-5 flex w-[19rem] flex-col gap-2">
         <div class="flex items-center gap-3 rounded-2xl bg-white p-2 pr-4 shadow-[0_6px_24px_rgb(15_31_29/0.08)]">
           <img src="/images/landing/pexels/soignante-vignette.webp" alt="" class="size-14 shrink-0 rounded-xl object-cover" width="112" height="112" />
           <div class="min-w-0">
-            <p class="text-sm font-semibold leading-tight text-ink">Plusieurs soins</p>
-            <p class="text-sm leading-tight text-ink">en une demande</p>
-            <span class="mt-1.5 inline-block rounded-full bg-[#fdf3c4] px-2 py-0.5 text-[11px] font-medium text-ink">Votre santé, à domicile</span>
+            <p class="text-sm font-semibold leading-tight text-ink">{{ panel.title[0] }}</p>
+            <p class="text-sm leading-tight text-ink">{{ panel.title[1] }}</p>
+            <span class="mt-1.5 inline-block rounded-full bg-[#fdf3c4] px-2 py-0.5 text-[11px] font-medium text-ink">{{ panel.tag }}</span>
           </div>
         </div>
         <div class="flex items-center gap-3 rounded-2xl bg-white p-2 pr-4 shadow-[0_6px_24px_rgb(15_31_29/0.08)]">
-          <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-lilac text-ink"><UIcon name="i-lucide-folder-open" class="size-4" /></span>
-          <p class="text-sm text-ink"><span class="font-semibold">Vos documents</span> au même endroit</p>
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-lilac text-ink"><UIcon :name="panel.icon" class="size-4" /></span>
+          <p class="text-sm text-ink"><span class="font-semibold">{{ panel.line[0] }}</span> {{ panel.line[1] }}</p>
         </div>
       </div>
     </div>
@@ -40,4 +40,19 @@
 
 <script setup lang="ts">
 const year = new Date().getFullYear();
+const route = useRoute();
+
+/** Photo et pastilles adaptées à l'inscription en cours (textes repris des fonctionnalités de chaque rôle). */
+const panels = {
+  patient: { image: '/images/landing/pexels/soignante-hero.webp', title: ['Plusieurs soins', 'en une demande'], tag: 'Votre santé, à domicile', icon: 'i-lucide-folder-open', line: ['Vos documents', 'au même endroit'] },
+  pro: { image: '/images/landing/pexels/soin-domicile-tension.webp', title: ['Vos patients', 'soignés chez eux'], tag: 'Professionnels de santé', icon: 'i-lucide-file-signature', line: ['Ordonnances', 'et résultats au même endroit'] },
+  nurse: { image: '/images/landing/pexels/soin-domicile-senior.webp', title: ['De nouvelles demandes', 'dans votre rayon'], tag: 'Infirmiers libéraux', icon: 'i-lucide-route', line: ['Votre journée', 'd’un coup d’œil'] },
+  lab: { image: '/images/landing/pexels/labo-prelevement.webp', title: ['Les demandes', 'de votre zone'], tag: 'Laboratoires', icon: 'i-lucide-user-check', line: ['Chaque visite', 'au bon préleveur'] },
+} as const;
+const panel = computed(() => {
+  if (route.path.startsWith('/pro/')) return panels.pro;
+  if (route.path.startsWith('/nurse/')) return panels.nurse;
+  if (route.path.startsWith('/lab/')) return panels.lab;
+  return panels.patient;
+});
 </script>

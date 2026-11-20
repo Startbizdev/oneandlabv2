@@ -1,7 +1,7 @@
 <template>
   <div>
     <LandingMaquetteHero audience="professionals"
-      eyebrow="Pour les médecins et les soignants"
+      eyebrow="Pour les professionnels de santé"
       :title-lines="['Vos patients à domicile,']"
       highlight="le suivi avec vous"
       description="Organisez leurs soins à domicile et suivez les rendez-vous des patients liés à votre compte."
@@ -11,8 +11,8 @@
       :primary-cta="{ label: 'Créer mon compte', to: '/pro/register', icon: 'i-lucide-stethoscope' }"
       :secondary-cta="{ label: 'Voir le parcours patient', to: '/pour-les-patients' }"
       :stats="proStats"
-      :quote="proQuote"
     />
+  <LandingMaquetteProProfessions />
   <LandingMaquetteFeatures initial="pros" />
   <LandingMaquetteMarketingBackdrop>
 
@@ -65,7 +65,7 @@ definePageMeta({ layout: 'default' });
 const editorial = getSeoStaticPage('/pour-les-professionnels')
 
 useLandingSeo({
-  title: editorial?.title ?? 'Médecins et soignants : orientez vos patients vers le domicile | Cary',
+  title: editorial?.title ?? 'Professionnels de santé : orientez vos patients vers le domicile | Cary',
   description:
     editorial?.description ??
     'Après la consultation, vos patients réservent une prise de sang ou un soin à domicile. Vous voyez où ça en est.',
@@ -77,16 +77,10 @@ useLandingSeo({
 });
 
 const proStats = [
-  { num: 'Adeli', rest: ' vérifié à l’inscription' },
+  { num: 'RPPS', rest: ' vérifié à l’inscription' },
   { num: 'Un espace', rest: ' pour suivre vos orientations' },
   { num: 'RGPD', rest: ' données de santé protégées' },
 ];
-
-const proQuote = {
-  text:
-    "J'oriente mes patients âgés ou à mobilité réduite vers Cary pour les prises de sang. Ils sont ravis, plus besoin de les accompagner au labo.",
-  author: 'Dr. Pierre M., médecin généraliste',
-};
 
 const trustItems = [
   { icon: 'i-lucide-users', title: 'Un lien à leur donner', description: 'Après la consultation, ils réservent tout seuls.' },
@@ -118,7 +112,7 @@ const benefits = [
     icon: 'i-lucide-badge-check',
     title: 'Votre fiche professionnelle',
     description:
-      'Adeli, spécialités : les patients voient qui les a orientés.',
+      'Profession et RPPS : les patients voient qui les a orientés.',
   },
   {
     icon: 'i-lucide-shield',
@@ -139,7 +133,7 @@ const stepCards = [
     highlight: true,
     icon: 'i-lucide-file-edit',
     title: 'Vous vous inscrivez',
-    body: 'Informations professionnelles et numéro Adeli. Nous validons le dossier.',
+    body: 'Votre profession et votre numéro RPPS. Nous validons le dossier.',
   },
   {
     icon: 'i-lucide-layout-dashboard',
@@ -156,7 +150,22 @@ const stepCards = [
 
 const faqItems = [
   {
-    question: 'À quoi sert Cary pour un médecin ou un kiné ?',
+    question: 'Quelles professions peuvent s’inscrire ?',
+    answer:
+      'Médecin généraliste ou spécialiste, sage-femme, pharmacien, chirurgien-dentiste, infirmier IPA, ou une autre profession de santé que vous précisez à l’inscription. Les infirmiers libéraux et les laboratoires, qui reçoivent les rendez-vous, s’inscrivent depuis leur propre page.',
+  },
+  {
+    question: 'Je suis infirmier IPA : quel compte est créé ?',
+    answer:
+      'Un compte infirmier. Vous indiquez un numéro Adeli ou RPPS, et vous pouvez recevoir des demandes de soins comme les autres infirmiers.',
+  },
+  {
+    question: 'Je suis pharmacien : que m’apporte Cary ?',
+    answer:
+      'Vous recevez les commandes envoyées par les patients et les soignants, avec l’ordonnance jointe, et vous proposez le retrait en officine ou la livraison.',
+  },
+  {
+    question: 'À quoi sert Cary pour un professionnel de santé ?',
     answer:
       'Cary met vos patients en relation avec des infirmiers et des laboratoires pour des soins à domicile. Vous orientez ou vous créez la demande. Ce sont eux qui réalisent le geste.',
   },

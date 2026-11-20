@@ -2,7 +2,7 @@ import type { SeoEditorialArticle } from '../types'
 
 const article: SeoEditorialArticle = {
   path: '/pour-les-professionnels',
-  title: 'Médecins et soignants : orientez vos patients vers le domicile | Cary',
+  title: 'Professionnels de santé : orientez vos patients vers le domicile | Cary',
   description:
     'Après la consultation, vos patients réservent une prise de sang ou un soin infirmier à domicile avec Cary. Vous suivez l’avancement lorsque le patient est lié à votre compte.',
   keywords:
@@ -26,9 +26,9 @@ const article: SeoEditorialArticle = {
       ],
     },
     {
-      title: 'Inscription professionnelle et vérification du numéro Adeli',
+      title: 'Inscription professionnelle et vérification du numéro RPPS',
       paragraphs: [
-        'L’accès à l’espace professionnel commence par une inscription guidée. Vous renseignez vos informations et votre numéro Adeli. Cary vérifie le dossier avant de valider l’accès. Cette étape protège la qualité du réseau : les patients et les partenaires doivent pouvoir identifier qui oriente. Votre fiche professionnelle peut indiquer spécialités et éléments utiles à la compréhension du parcours. Les patients voient alors qui les a orientés, ce qui limite les malentendus lorsqu’un proche reprend le fil de la demande.',
+        'L’accès à l’espace professionnel commence par une inscription guidée. Vous choisissez votre profession (médecin généraliste ou spécialiste, sage-femme, pharmacien, chirurgien-dentiste, infirmier IPA ou autre profession de santé) et renseignez votre numéro RPPS. Les infirmiers IPA peuvent indiquer un numéro Adeli ou RPPS. Cary vérifie le dossier avant de valider l’accès. Cette étape protège la qualité du réseau : les patients et les partenaires doivent pouvoir identifier qui oriente. Votre fiche professionnelle peut indiquer spécialités et éléments utiles à la compréhension du parcours. Les patients voient alors qui les a orientés, ce qui limite les malentendus lorsqu’un proche reprend le fil de la demande.',
         'Les conditions d’usage vous sont présentées à l’inscription. L’intention produit est de permettre l’orientation sans complexité inutile. Selon votre pratique, vous utiliserez surtout le lien patient après consultation, ou vous créerez vous même certains rendez vous depuis l’espace. Les deux approches coexistent. Un médecin pressé peut simplement indiquer Cary. Un confrère qui veut sécuriser le premier créneau pour un patient fragile peut lancer la demande directement. Dans les deux cas, l’acte reste réalisé par l’infirmier ou le laboratoire partenaire.',
         'La sécurité des données est traitée comme un prérequis, pas comme une option décorative. Cary s’inscrit dans un cadre RGPD et un hébergement adapté aux usages de santé en France. Les données collectées doivent servir la réservation ou le suivi convenu avec le patient. Cette sobriété de finalité aide aussi le professionnel : moins de champs inutiles, moins de bruit, plus de clarté sur ce qui est réellement partagé. Si votre situation sort de l’ordinaire, l’équipe peut vous accompagner à l’inscription sans transformer le parcours en procédure opaque.',
       ],

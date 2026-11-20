@@ -299,7 +299,7 @@ const patientMenuItems = computed(() => [
 const directLinks = [
   { label: 'Infirmiers', to: '/pour-les-infirmiers' },
   { label: 'Laboratoires', to: '/pour-les-laboratoires' },
-  { label: 'Médecins', to: '/pour-les-professionnels' },
+  { label: 'Pros de santé', to: '/pour-les-professionnels' },
 ];
 
 const navigationGroups = computed(() => [

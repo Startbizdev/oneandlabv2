@@ -20,7 +20,7 @@
           autocomplete="off"
           @focus="handleFocus"
           @blur="handleBlur"
-          size="xl"
+          :size="size"
           class="w-full"
         >
           <!-- Icône à gauche -->
@@ -99,7 +99,7 @@
         :model-value="complementValue"
         @update:model-value="handleComplementChange"
         placeholder="Ex: Appartement 3B, Bâtiment A, Étage 2 (optionnel)" 
-        size="xl" 
+        :size="size" 
         class="w-full" 
       />
     </UFormField>
@@ -121,6 +121,8 @@ interface Address {
 
 interface Props {
   modelValue?: Address | null
+  /** Taille des champs (lg pour s'aligner sur un formulaire en lg). */
+  size?: 'lg' | 'xl'
   label?: string
   name?: string
   required?: boolean
@@ -135,6 +137,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  size: 'xl',
   label: 'Adresse',
   name: 'address',
   required: false,

@@ -62,7 +62,7 @@ const tabs = [
   { value: 'patients', label: 'Patients' },
   { value: 'nurses', label: 'Infirmiers' },
   { value: 'labs', label: 'Laboratoires' },
-  { value: 'pros', label: 'Médecins' },
+  { value: 'pros', label: 'Pros de santé' },
   { value: 'pharmacies', label: 'Pharmacies' },
 ] as const;
 

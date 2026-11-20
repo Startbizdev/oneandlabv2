@@ -52,7 +52,7 @@ const footerBlocks = computed(() => {
       { label: 'Infirmiers', to: '/pour-les-infirmiers', external: false },
       { label: 'Laboratoires', to: '/pour-les-laboratoires', external: false },
       { label: 'Créer mon compte infirmier', to: '/nurse/register', external: false },
-      { label: 'Espace médecin', to: '/pour-les-professionnels', external: false },
+      { label: 'Pros de santé', to: '/pour-les-professionnels', external: false },
     ],
   },
   {

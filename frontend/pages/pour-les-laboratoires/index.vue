@@ -11,7 +11,6 @@
       :primary-cta="{ label: 'Inscrire mon laboratoire', to: '/lab/register', icon: 'i-lucide-building-2' }"
       :secondary-cta="{ label: 'Voir les tarifs', to: '#tarifs' }"
       :stats="labStats"
-      :quote="labQuote"
     />
   <LandingMaquetteFeatures initial="labs" />
   <LandingMaquetteMarketingBackdrop>
@@ -98,12 +97,6 @@ const labStats = [
   { num: 'En direct', rest: ' suivi des tournées' },
   { num: '1 an', rest: ' déjà sur le terrain' },
 ];
-
-const labQuote = {
-  text:
-    "Tableau de bord clair, suivi des tournées en temps réel. Notre volume à domicile a nettement augmenté depuis l'intégration.",
-  author: 'Marie T., responsable laboratoire',
-};
 
 const trustItems = [
   { icon: 'i-lucide-droplet', title: 'Des demandes dans votre secteur', description: 'Les prises de sang qui correspondent à votre zone.' },

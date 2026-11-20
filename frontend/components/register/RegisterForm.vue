@@ -11,6 +11,7 @@
           {{ subtitle }}
         </p>
       </div>
+      <slot name="notice" />
       <form class="space-y-5" @submit.prevent="onSubmit">
         <UFormField label="Email" name="email" required class="w-full">
           <UInput
@@ -154,6 +155,7 @@
         <AddressSelector
           v-model="form.addressSelection"
           label="Adresse"
+          size="lg"
           :required="false"
           class="w-full"
           @update:model-value="onAddressSelect"

@@ -11,7 +11,6 @@
       :primary-cta="{ label: 'Réserver une visite', to: appointmentNewUrl, icon: 'i-lucide-calendar-plus' }"
       :secondary-cta="{ label: 'Voir les infirmiers près de chez moi', to: '/infirmiers' }"
       :stats="patientStats"
-      :quote="patientQuote"
     />
   <LandingMaquetteFeatures initial="patients" />
   <LandingMaquetteMarketingBackdrop>
@@ -87,12 +86,6 @@ const patientStats = [
   { num: 'Souvent', rest: ' le jour même' },
   { num: 'Une équipe', rest: ' qui vous rappelle si besoin' },
 ];
-
-const patientQuote = {
-  text:
-    "J'ai réservé une prise de sang pour ma mère qui ne peut plus se déplacer. L'infirmière était à l'heure et très douce.",
-  author: 'Marie D., patiente',
-};
 
 const trustItems = [
   {

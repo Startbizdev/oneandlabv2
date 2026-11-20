@@ -6,15 +6,18 @@
         :items="proEmploiItems"
         value-key="value"
         :placeholder="placeholder"
-        size="xl"
+        size="lg"
         class="w-full"
-        searchable
         by="value"
         :disabled="disabled"
       >
         <template #default>
           <span v-if="selectValue">{{ selectLabel }}</span>
-          <span v-else class="text-gray-400">{{ placeholder }}</span>
+          <span v-else class="text-dimmed">{{ placeholder }}</span>
+        </template>
+        <template #item-label="{ item }">
+          <span class="block">{{ item.label }}</span>
+          <span v-if="item.description" class="block text-xs text-muted">{{ item.description }}</span>
         </template>
       </USelectMenu>
     </UFormField>
@@ -29,7 +32,7 @@
         <UInput
         v-model="customValue"
         :placeholder="customPlaceholder"
-        size="xl"
+        size="lg"
         class="w-full"
         maxlength="120"
         :disabled="disabled"
@@ -71,7 +74,17 @@ withDefaults(
   },
 );
 
-const proEmploiItems: Array<{ label: string; value: string }> = [...PRO_SANTE_EMPLOIS];
+/** Précision affichée sous les professions dont le compte fonctionne différemment. */
+const emploiHints: Partial<Record<string, string>> = {
+  'Infirmier IPA': 'Compte infirmier : vous recevez aussi des demandes de soins',
+  Pharmacien: 'Vous recevez les commandes pharmacie',
+  [PRO_EMPLOI_OTHER]: 'Vous précisez votre profession',
+};
+const proEmploiItems: Array<{ label: string; value: string; description?: string }> = PRO_SANTE_EMPLOIS.map((item) => ({
+  label: item.label,
+  value: item.value,
+  description: emploiHints[item.value],
+}));
 const selectValue = ref('');
 const customValue = ref('');
 const syncing = ref(false);

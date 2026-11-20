@@ -27,7 +27,7 @@
           class="rounded-xl px-3 py-3.5 text-[15px] font-semibold tracking-[-0.01em] text-ink transition-colors hover:bg-[#F2F4FA] dark:text-white dark:hover:bg-gray-800"
           @click="emit('navigate')"
         >
-          Vous êtes médecin
+          Vous êtes pro de santé
         </NuxtLink>
         <NuxtLink
           to="/contact"

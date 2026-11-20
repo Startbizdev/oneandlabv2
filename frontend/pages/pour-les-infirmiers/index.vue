@@ -11,7 +11,6 @@
       :primary-cta="{ label: 'Recevoir des demandes', to: '/nurse/register', icon: 'i-lucide-user-plus' }"
       :secondary-cta="{ label: 'Voir les tarifs', to: '#tarifs' }"
       :stats="nurseStats"
-      :quote="nurseQuote"
     />
   <LandingMaquetteFeatures initial="nurses" />
   <LandingMaquetteMarketingBackdrop>
@@ -91,12 +90,6 @@ const nurseStats = [
   { num: 'Votre rayon', rest: ' : seulement les demandes qui collent' },
   { num: 'Libre', rest: ' d’accepter ou de refuser' },
 ];
-
-const nurseQuote = {
-  text:
-    "Plateforme fluide, je capte des soins dans ma zone sans paperasse supplémentaire. Le profil rassure les nouveaux patients.",
-  author: 'Sophie M., IDEL à Lyon',
-};
 
 const trustItems = [
   {
