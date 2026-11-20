@@ -13,36 +13,35 @@
       </p>
     </div>
 
-    <div class="mt-14 grid gap-3 px-4 sm:px-6 lg:grid-cols-[320px_1fr] lg:pl-10 lg:pr-0">
+    <div class="mx-auto mt-14 grid max-w-[1600px] items-stretch gap-3 px-4 sm:px-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:px-10">
       <!-- Une seule note : moyenne pondérée des avis Cary et des notes App Store -->
-      <div v-reveal class="flex flex-col justify-between gap-8 rounded-[22px] bg-ink p-6 text-white">
+      <div v-reveal class="flex flex-col justify-between gap-6 rounded-[18px] bg-ink p-6 text-white">
         <p class="text-sm text-white/70">Note moyenne</p>
         <div class="space-y-2">
           <p class="text-6xl font-medium tracking-[-0.03em]">{{ formatScore(overall.average) }}<span class="text-2xl text-white/60">/5</span></p>
           <LandingStars :value="overall.average" class="flex" />
           <p class="text-sm text-white/70">{{ overall.total }} avis de patients</p>
         </div>
-        <p class="text-xs leading-relaxed text-white/50">
-          Avis laissés dans Cary après un rendez-vous et notes de l’application
-          <a v-if="data?.appStore.total" :href="data.appStore.url" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-white">sur l’App Store</a><template v-else>sur l’App Store</template>.
-        </p>
+        <a v-if="data?.appStore.total" :href="data.appStore.url" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-sm font-semibold text-white/80 hover:text-white">
+          Voir l’application<UIcon name="i-lucide-arrow-up-right" class="size-4" aria-hidden="true" />
+        </a>
       </div>
 
       <!-- Tous les avis : deux rangées qui défilent ; pause au survol / au clavier ; défilement manuel si animations réduites -->
       <div
-        class="group min-w-0 space-y-3 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_4%,black_92%,transparent)] motion-reduce:overflow-x-auto motion-reduce:[mask-image:none]"
+        class="group flex min-w-0 flex-col gap-3 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_4%,black_92%,transparent)] motion-reduce:overflow-x-auto motion-reduce:[mask-image:none]"
         aria-label="Avis des patients"
       >
         <div
           v-for="(row, r) in rows"
           :key="r"
-          class="flex w-max gap-3 motion-safe:animate-marquee group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused]"
+          class="flex w-max flex-1 items-stretch gap-3 motion-safe:animate-marquee group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused]"
           :class="r === 1 ? '[animation-direction:reverse]' : ''"
         >
           <figure
             v-for="(item, i) in [...row, ...row]"
             :key="`${r}-${i}`"
-            class="flex w-[300px] shrink-0 flex-col justify-between gap-5 rounded-[18px] p-5"
+            class="flex min-h-[200px] w-[300px] shrink-0 flex-col justify-between gap-5 rounded-[18px] p-5"
             :class="toneFor(i)"
             :aria-hidden="i >= row.length"
           >
