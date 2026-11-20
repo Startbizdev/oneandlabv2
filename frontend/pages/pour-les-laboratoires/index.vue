@@ -5,9 +5,9 @@
       :title-lines="['Vos prélèvements,']"
       highlight="une équipe coordonnée"
       description="Centralisez les demandes à domicile, affectez vos préleveurs et suivez les rendez-vous de votre équipe."
-      image-src="https://images.unsplash.com/photo-1579154341184-22069e4614d2?w=900&h=1200&q=80&auto=format&fit=crop"
-      image-alt="Tubes à essai en laboratoire d'analyses médicales"
-      image-object-class="object-[center_40%]"
+      image-src="/images/landing/pexels/labos-hero.webp"
+      image-alt="Technicienne de laboratoire préparant des échantillons"
+      image-object-class="object-center"
       :primary-cta="{ label: 'Inscrire mon laboratoire', to: '/lab/register', icon: 'i-lucide-building-2' }"
       :secondary-cta="{ label: 'Voir les tarifs', to: '#tarifs' }"
       :stats="labStats"
@@ -16,7 +16,7 @@
   <LandingMaquetteMarketingBackdrop>
 
     <LandingMaquettePillarGrid
-      :images="['/images/landing/pexels/labo-prelevement.webp', '/images/landing/pexels/labo-tube.webp']"
+      :images="['/images/landing/pexels/labos-etiquetage.webp', '/images/landing/pexels/labo-tube.webp']"
       eyebrow="En résumé"
       title="Ce que votre laboratoire gagne"
       subtitle="Des demandes claires. Une équipe qui sait qui va où."
@@ -25,7 +25,7 @@
     />
 
     <LandingMaquettePillarGrid
-      :images="['/images/landing/pexels/labo-centrifugeuse.webp', '/images/landing/pexels/prise-de-sang.webp']"
+      :images="['/images/landing/pexels/labo-centrifugeuse.webp', '/images/landing/pexels/labos-prelevement-bras.webp']"
       eyebrow="Avantages"
       title="De la demande à la tournée, sans circuits informels"
       subtitle="De la réception des demandes au suivi des rendez-vous — sans multiplier les tableurs."
@@ -34,7 +34,7 @@
     />
 
     <LandingMaquetteStepsCards
-      image="/images/landing/pexels/laboratoire-tubes.webp"
+      image="/images/landing/pexels/labos-microscope.webp"
       eyebrow="Intégration"
       :heading-lines="['Trois étapes', 'pour recevoir vos premières demandes']"
       intro="Dossier, préleveurs, puis les demandes dans votre zone."

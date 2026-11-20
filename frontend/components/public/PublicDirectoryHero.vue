@@ -46,7 +46,7 @@
       </div>
       <div class="relative hidden min-h-[420px] animate-photo-in overflow-hidden rounded-[22px] bg-mist md:block">
         <img
-          :src="kind === 'nurses' ? '/images/landing/pexels/soin-domicile-tension.webp' : '/images/landing/pexels/laboratoire-tubes.webp'"
+          :src="kind === 'nurses' ? '/images/landing/pexels/annuaire-infirmiers.webp' : '/images/landing/pexels/annuaire-labos.webp'"
           alt=""
           class="absolute inset-0 size-full object-cover"
           width="900"

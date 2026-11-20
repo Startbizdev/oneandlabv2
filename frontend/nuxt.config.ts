@@ -70,7 +70,7 @@ export default defineNuxtConfig({
       // Core navigation and booking icons remain available without a CDN round trip.
       clientBundle: {
         icons: ['lucide:droplet', 'lucide:syringe', 'lucide:bandage', 'lucide:heart-pulse', 'lucide:shower-head', 'lucide:stethoscope'],
-        scan: { globInclude: ['layouts/*.vue', 'components/shell/*.vue', 'components/rendez-vous/RendezVousCareSelection.vue'] },
+        scan: { globInclude: ['layouts/*.vue', 'components/shell/*.vue', 'components/landing/maquette/LandingMaquetteHeader.vue', 'components/rendez-vous/RendezVousCareSelection.vue'] },
       },
     },
   

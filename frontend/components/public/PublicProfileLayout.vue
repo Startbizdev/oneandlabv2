@@ -102,7 +102,7 @@
         <ClientOnly v-else-if="mapQuery">
           <iframe :src="mapIframeSrc" class="absolute inset-0 size-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Carte" />
         </ClientOnly>
-        <img v-else :src="type === 'lab' ? '/images/landing/pexels/labo-prelevement.webp' : '/images/landing/pexels/soin-domicile-tension.webp'" alt="" class="absolute inset-0 size-full object-cover" />
+        <img v-else :src="type === 'lab' ? '/images/landing/pexels/profil-labo.webp' : '/images/landing/pexels/profil-infirmier.webp'" alt="" class="absolute inset-0 size-full object-cover" />
         <div v-if="address || (radiusKm != null && radiusKm > 0)" class="absolute bottom-4 left-4 right-4 flex items-center gap-3 rounded-2xl bg-white p-2 pr-4 shadow-[0_6px_24px_rgb(15_31_29/0.10)] sm:right-auto">
           <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-mint text-ink" aria-hidden="true"><UIcon name="i-lucide-map-pin" class="size-4" /></span>
           <p class="min-w-0 text-sm leading-tight text-ink">

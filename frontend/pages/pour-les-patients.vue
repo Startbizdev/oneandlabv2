@@ -5,9 +5,9 @@
       :title-lines="['Vos soins,']"
       highlight="chez vous"
       description="Choisissez vos soins et proposez vos disponibilités. Retrouvez la confirmation et vos documents dans votre espace."
-      image-src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=900&h=1200&q=80&auto=format&fit=crop"
-      image-alt="Soins et accompagnement d'un patient à domicile"
-      image-object-class="object-[center_30%]"
+      image-src="/images/landing/pexels/patients-hero.webp"
+      image-alt="Femme âgée chez elle, à sa table"
+      image-object-class="object-[center_25%]"
       :primary-cta="{ label: 'Réserver une visite', to: appointmentNewUrl, icon: 'i-lucide-calendar-plus' }"
       :secondary-cta="{ label: 'Voir les infirmiers près de chez moi', to: '/infirmiers' }"
       :stats="patientStats"
@@ -16,7 +16,7 @@
   <LandingMaquetteMarketingBackdrop>
 
     <LandingMaquettePillarGrid
-      :images="['/images/landing/pexels/soin-domicile-senior.webp', '/images/landing/landing-process-booking.jpg']"
+      :images="['/images/landing/pexels/patients-salon.webp', '/images/landing/landing-process-booking.jpg']"
       eyebrow="Pourquoi Cary"
       title="Conçu pour que ce soit simple"
       subtitle="Du créneau à la sonnette : vous savez où vous en êtes."
@@ -25,7 +25,7 @@
     />
 
     <LandingMaquettePillarGrid
-      :images="['/images/landing/pexels/soin-domicile-patiente.webp', '/images/landing/landing-cary-cta-home-care.png']"
+      :images="['/images/landing/pexels/patients-prelevement.webp', '/images/landing/landing-cary-cta-home-care.png']"
       eyebrow="Avantages"
       title="Ce que vous gagnez vraiment"
       subtitle="Réserver, suivre vos soins et accéder à vos documents depuis un même espace."
@@ -34,7 +34,7 @@
     />
 
     <LandingMaquetteStepsCards
-      image="/images/landing/pexels/prise-de-sang.webp"
+      image="/images/landing/pexels/patients-prise-de-sang.webp"
       section-id="etapes-patient"
       eyebrow="Comment ça marche"
       :heading-lines="['Trois étapes,', 'et c’est chez vous']"

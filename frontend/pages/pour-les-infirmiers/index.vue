@@ -5,9 +5,9 @@
       :title-lines="['Vos tournées,']"
       highlight="bien organisées"
       description="Recevez des demandes près de vous. Choisissez vos rendez-vous et retrouvez tout pour votre tournée."
-      image-src="https://images.unsplash.com/photo-1631815589968-fdb09a223b1e?w=900&h=1200&q=80&auto=format&fit=crop"
-      image-alt="Infirmière souriante en blouse"
-      image-object-class="object-[center_20%]"
+      image-src="/images/landing/pexels/infirmiers-hero.webp"
+      image-alt="Soignante auprès d’un patient alité à son domicile"
+      image-object-class="object-[60%_center]"
       :primary-cta="{ label: 'Recevoir des demandes', to: '/nurse/register', icon: 'i-lucide-user-plus' }"
       :secondary-cta="{ label: 'Voir les tarifs', to: '#tarifs' }"
       :stats="nurseStats"
@@ -16,7 +16,7 @@
   <LandingMaquetteMarketingBackdrop>
 
     <LandingMaquettePillarGrid
-      :images="['/images/landing/pexels/soin-domicile-tension.webp', '/images/landing/landing-bento-nurse.png']"
+      :images="['/images/landing/pexels/infirmiers-tension.webp', '/images/landing/landing-bento-nurse.png']"
       eyebrow="Vos tournées"
       title="Pensé pour vos tournées, pas contre elles"
       subtitle="Moins de paperasse. Vous gardez la main sur vos créneaux et votre rayon."
@@ -25,7 +25,7 @@
     />
 
     <LandingMaquettePillarGrid
-      :images="['/images/landing/pexels/soin-domicile-patiente.webp', '/images/landing/landing-cary-cta-home-care.png']"
+      :images="['/images/landing/pexels/infirmiers-chambre.webp', '/images/landing/pexels/infirmiers-tensiometre.webp']"
       eyebrow="Avantages"
       title="Ce que les infirmiers utilisent vraiment"
       :columns="3"
@@ -33,7 +33,7 @@
     />
 
     <LandingMaquetteStepsCards
-      image="/images/landing/pexels/soin-domicile-senior.webp"
+      image="/images/landing/pexels/infirmiers-tablette.webp"
       eyebrow="Pour commencer"
       :heading-lines="['Trois étapes', 'pour recevoir vos premières demandes']"
       intro="Vous déposez votre dossier. Nous le vérifions. Ensuite, les demandes arrivent."

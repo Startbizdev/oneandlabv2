@@ -7,9 +7,9 @@
   >
     <div
       ref="mapEl"
-      class="relative z-0 isolate w-full overflow-hidden bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 shadow-sm"
+      class="cary-map relative z-0 isolate w-full overflow-hidden bg-mist ring-1 ring-line"
       :class="[
-        fillHeight ? 'flex-1 min-h-0 h-full rounded-xl' : 'rounded-xl',
+        fillHeight ? 'flex-1 min-h-0 h-full rounded-2xl' : 'rounded-2xl',
         mapMinHeight,
       ]"
     />
@@ -31,12 +31,9 @@
 </template>
 
 <script setup lang="ts">
+import { addModernBasemap, MAP_CENTER_STYLE, MAP_ZONE_STYLE } from '~/utils/modernBasemap';
 import {
   clampVertexToMaxKm,
-  COVERAGE_MAP_TILE_ATTRIBUTION,
-  COVERAGE_MAP_TILE_MAX_ZOOM,
-  COVERAGE_MAP_TILE_SUBDOMAINS,
-  COVERAGE_MAP_TILE_URL,
   COVERAGE_VERTEX_COUNT,
   ensureSixVertices,
   maxVertexDistanceKm,
@@ -201,26 +198,14 @@ async function initMap() {
     [props.lat, props.lng],
     zoomForCoverageHalfSideKm(reach),
   );
-  L.tileLayer(COVERAGE_MAP_TILE_URL, {
-    attribution: COVERAGE_MAP_TILE_ATTRIBUTION,
-    subdomains: COVERAGE_MAP_TILE_SUBDOMAINS,
-    maxZoom: COVERAGE_MAP_TILE_MAX_ZOOM,
-  }).addTo(map);
+  map.zoomControl.setPosition('topright');
+  map.attributionControl.setPrefix(false);
+  await addModernBasemap(L, map);
+  if (!map) return;
 
-  polygon = L.polygon(latLngsFrom(vertices), {
-    color: 'var(--color-primary-600, #0d9488)',
-    fillColor: 'var(--color-primary-400, #3DD9CC)',
-    fillOpacity: 0.18,
-    weight: 2.5,
-  }).addTo(map);
+  polygon = L.polygon(latLngsFrom(vertices), MAP_ZONE_STYLE).addTo(map);
 
-  centerMarker = L.circleMarker([props.lat, props.lng], {
-    radius: 7,
-    color: '#fff',
-    fillColor: 'var(--color-primary-500, #1CC7B5)',
-    fillOpacity: 1,
-    weight: 2,
-  }).addTo(map);
+  centerMarker = L.circleMarker([props.lat, props.lng], MAP_CENTER_STYLE).addTo(map);
 
   vertexMarkers = vertices.map((v, idx) => {
     const m = L.marker([v.lat, v.lng], {
@@ -305,9 +290,9 @@ defineExpose({
   width: 16px;
   height: 16px;
   border-radius: 999px;
-  background: var(--color-primary-500, #1cc7b5);
-  border: 2px solid #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  background: #ffffff;
+  border: 3px solid #0f766e;
+  box-shadow: 0 2px 8px rgb(15 31 29 / 0.25);
   cursor: grab;
 }
 :deep(.coverage-poly-handle-dot:active) {

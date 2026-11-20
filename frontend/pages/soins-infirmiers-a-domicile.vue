@@ -6,9 +6,9 @@
       :title-lines="['Les soins', 'viennent']"
       highlight="à domicile"
       description="Pansements, injections et actes prescrits. Choisissez vos disponibilités, un infirmier près de chez vous confirme la visite."
-      image-src="/images/landing/pexels/soin-domicile-patiente.webp"
-      image-alt="Soins infirmiers réalisés à domicile"
-      image-object-class="object-[center_30%]"
+      image-src="/images/landing/pexels/soins-infirmiers-hero.webp"
+      image-alt="Soignante prenant la tension d’une patiente chez elle"
+      image-object-class="object-[30%_center]"
       hide-quote
       :primary-cta="{ label: 'Réserver un soin', to: appointmentNewUrl, icon: 'i-lucide-calendar-plus' }"
       :secondary-cta="{ label: 'Voir les infirmiers', to: '/infirmiers' }"

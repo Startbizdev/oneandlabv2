@@ -1,17 +1,12 @@
 <template>
-  <div ref="mapEl" class="w-full h-[240px] rounded-b-lg overflow-hidden bg-slate-100 dark:bg-slate-900" />
+  <!-- Remplit son conteneur : la hauteur est donnée par le parent. -->
+  <div ref="mapEl" class="cary-map isolate z-0 h-full w-full bg-mist" />
 </template>
 
 <script setup lang="ts">
-import {
-  COVERAGE_MAP_TILE_ATTRIBUTION,
-  COVERAGE_MAP_TILE_MAX_ZOOM,
-  COVERAGE_MAP_TILE_SUBDOMAINS,
-  COVERAGE_MAP_TILE_URL,
-  defaultSquareVertices,
-  zoomForCoverageHalfSideKm,
-  type CoverageVertex,
-} from '@oneandlab/shared-utils';
+import type { Map as LeafletMap } from 'leaflet';
+import { defaultSquareVertices, type CoverageVertex } from '@oneandlab/shared-utils';
+import { addModernBasemap, MAP_CENTER_STYLE, MAP_ZONE_STYLE } from '~/utils/modernBasemap';
 
 const props = defineProps<{
   lat: number;
@@ -21,41 +16,44 @@ const props = defineProps<{
 }>();
 
 const mapEl = ref<HTMLDivElement | null>(null);
+let map: LeafletMap | null = null;
+let resizeObserver: ResizeObserver | null = null;
 
-onMounted(() => {
-  if (!mapEl.value || typeof window === 'undefined') return;
-  if (!props.lat || !props.lng || !props.halfSideKm) return;
+onMounted(async () => {
+  if (!mapEl.value || !props.lat || !props.lng || !props.halfSideKm) return;
+  const L = (await import('leaflet')).default;
+  if (!mapEl.value) return;
 
-  import('leaflet').then((L) => {
-    const verts =
-      props.vertices && props.vertices.length >= 3
-        ? props.vertices
-        : defaultSquareVertices({ lat: props.lat, lng: props.lng }, props.halfSideKm);
-    const map = L.default.map(mapEl.value!).setView(
-      [props.lat, props.lng],
-      zoomForCoverageHalfSideKm(props.halfSideKm),
-    );
-    L.default.tileLayer(COVERAGE_MAP_TILE_URL, {
-      attribution: COVERAGE_MAP_TILE_ATTRIBUTION,
-      subdomains: COVERAGE_MAP_TILE_SUBDOMAINS,
-      maxZoom: COVERAGE_MAP_TILE_MAX_ZOOM,
-    }).addTo(map);
-    L.default.polygon(
-      verts.map((v) => [v.lat, v.lng] as [number, number]),
-      {
-        color: 'var(--color-primary-600)',
-        fillColor: 'var(--color-primary-400)',
-        fillOpacity: 0.18,
-        weight: 2.5,
-      },
-    ).addTo(map);
-    L.default.circleMarker([props.lat, props.lng], {
-      radius: 5,
-      color: '#fff',
-      fillColor: 'var(--color-primary-500)',
-      fillOpacity: 1,
-      weight: 2,
-    }).addTo(map);
+  const verts =
+    props.vertices && props.vertices.length >= 3
+      ? props.vertices
+      : defaultSquareVertices({ lat: props.lat, lng: props.lng }, props.halfSideKm);
+  const latLngs = verts.map((v) => [v.lat, v.lng] as [number, number]);
+
+  // Carte de présentation : pas de zoom à la molette (la page doit pouvoir défiler), zoom par boutons.
+  map = L.map(mapEl.value, { scrollWheelZoom: false, zoomControl: true, attributionControl: false });
+  map.zoomControl.setPosition('topright');
+  // Crédits en haut : la pastille d'adresse occupe le bas de la carte.
+  L.control.attribution({ position: 'topleft', prefix: false }).addTo(map);
+  // La vue doit exister avant d'ajouter le fond (MapLibre se cale dessus).
+  const zone = L.polygon(latLngs, MAP_ZONE_STYLE);
+  const fit = () => map?.fitBounds(zone.getBounds(), { padding: [32, 32] });
+  fit();
+  await addModernBasemap(L, map);
+  if (!map || !mapEl.value) return;
+  zone.addTo(map);
+  L.circleMarker([props.lat, props.lng], MAP_CENTER_STYLE).addTo(map);
+  // Le cadre peut changer de taille (chargement, rotation) : la carte suit.
+  resizeObserver = new ResizeObserver(() => {
+    map?.invalidateSize();
+    fit();
   });
+  resizeObserver.observe(mapEl.value);
+});
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+  map?.remove();
+  map = null;
 });
 </script>

@@ -44,10 +44,10 @@ const route = useRoute();
 
 /** Photo et pastilles adaptées à l'inscription en cours (textes repris des fonctionnalités de chaque rôle). */
 const panels = {
-  patient: { image: '/images/landing/pexels/soignante-hero.webp', title: ['Plusieurs soins', 'en une demande'], tag: 'Votre santé, à domicile', icon: 'i-lucide-folder-open', line: ['Vos documents', 'au même endroit'] },
-  pro: { image: '/images/landing/pexels/soin-domicile-tension.webp', title: ['Vos patients', 'soignés chez eux'], tag: 'Professionnels de santé', icon: 'i-lucide-file-signature', line: ['Ordonnances', 'et résultats au même endroit'] },
-  nurse: { image: '/images/landing/pexels/soin-domicile-senior.webp', title: ['De nouvelles demandes', 'dans votre rayon'], tag: 'Infirmiers libéraux', icon: 'i-lucide-route', line: ['Votre journée', 'd’un coup d’œil'] },
-  lab: { image: '/images/landing/pexels/labo-prelevement.webp', title: ['Les demandes', 'de votre zone'], tag: 'Laboratoires', icon: 'i-lucide-user-check', line: ['Chaque visite', 'au bon préleveur'] },
+  patient: { image: '/images/landing/pexels/auth-patient.webp', title: ['Plusieurs soins', 'en une demande'], tag: 'Votre santé, à domicile', icon: 'i-lucide-folder-open', line: ['Vos documents', 'au même endroit'] },
+  pro: { image: '/images/landing/pexels/auth-pro.webp', title: ['Vos patients', 'soignés chez eux'], tag: 'Professionnels de santé', icon: 'i-lucide-file-signature', line: ['Ordonnances', 'et résultats au même endroit'] },
+  nurse: { image: '/images/landing/pexels/auth-infirmier.webp', title: ['De nouvelles demandes', 'dans votre rayon'], tag: 'Infirmiers libéraux', icon: 'i-lucide-route', line: ['Votre journée', 'd’un coup d’œil'] },
+  lab: { image: '/images/landing/pexels/auth-labo.webp', title: ['Les demandes', 'de votre zone'], tag: 'Laboratoires', icon: 'i-lucide-user-check', line: ['Chaque visite', 'au bon préleveur'] },
 } as const;
 const panel = computed(() => {
   if (route.path.startsWith('/pro/')) return panels.pro;

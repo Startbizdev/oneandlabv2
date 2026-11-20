@@ -5,9 +5,9 @@
       :title-lines="['Vos patients à domicile,']"
       highlight="le suivi avec vous"
       description="Organisez leurs soins à domicile et suivez les rendez-vous des patients liés à votre compte."
-      image-src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=900&h=1200&q=80&auto=format&fit=crop"
-      image-alt="Médecin avec stéthoscope, en blouse blanche"
-      image-object-class="object-[center_20%]"
+      image-src="/images/landing/pexels/pros-hero.webp"
+      image-alt="Médecin prenant la tension d’un patient âgé"
+      image-object-class="object-center"
       :primary-cta="{ label: 'Créer mon compte', to: '/pro/register', icon: 'i-lucide-stethoscope' }"
       :secondary-cta="{ label: 'Voir le parcours patient', to: '/pour-les-patients' }"
       :stats="proStats"
@@ -17,7 +17,7 @@
   <LandingMaquetteMarketingBackdrop>
 
     <LandingMaquettePillarGrid
-      :images="['/images/landing/landing-bento-pro.jpg', '/images/landing/pexels/soignante-vignette.webp']"
+      :images="['/images/landing/pexels/pros-consultation.webp', '/images/landing/pexels/pros-medecin.webp']"
       eyebrow="Synthèse"
       title="Moins de trajet pour eux. Moins de relances pour vous."
       subtitle="Vous restez sur le soin. Cary s’occupe du déplacement à domicile."
@@ -26,7 +26,7 @@
     />
 
     <LandingMaquettePillarGrid
-      :images="['/images/landing/pexels/soin-domicile-tension.webp', '/images/landing/landing-process-booking.jpg']"
+      :images="['/images/landing/pexels/pros-dossier.webp', '/images/landing/pexels/pros-dentiste.webp']"
       eyebrow="Avantages"
       title="Utile au cabinet, sans nouvel usine à gaz"
       subtitle="Plus besoin d’enchaîner les appels pour trouver un infirmier ou un labo à domicile."
@@ -35,7 +35,7 @@
     />
 
     <LandingMaquetteStepsCards
-      image="/images/landing/pexels/soignante-hero.webp"
+      image="/images/landing/pexels/pros-portrait.webp"
       eyebrow="Pour commencer"
       :heading-lines="['Trois étapes', 'pour vos patients qui ne peuvent plus se déplacer']"
       intro="Une fois votre dossier validé, vos patients réservent comme n’importe quel patient Cary."

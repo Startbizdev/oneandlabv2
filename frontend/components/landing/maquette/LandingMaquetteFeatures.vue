@@ -68,7 +68,7 @@ const tabs = [
 
 const content = computed(() => ({
   patients: {
-    image: '/images/landing/pexels/soin-domicile-senior.webp',
+    image: '/images/landing/pexels/fonctionnalites-patients.webp',
     cta: { label: 'Prendre rendez-vous', to: appointmentNewUrl.value },
     items: [
       { icon: 'i-lucide-calendar-plus', title: 'Réserver prend quelques minutes', description: 'Vous choisissez le soin et l’horaire. Nous trouvons le professionnel.' },
@@ -80,7 +80,7 @@ const content = computed(() => ({
     ],
   },
   nurses: {
-    image: '/images/landing/pexels/soin-domicile-tension.webp',
+    image: '/images/landing/pexels/fonctionnalites-infirmiers.webp',
     cta: { label: 'Créer mon compte gratuit', to: '/nurse/register' },
     items: [
       { icon: 'i-lucide-inbox', title: 'De nouvelles demandes dans votre rayon', description: 'Vous acceptez, vous refusez, ou vous proposez un autre horaire.' },

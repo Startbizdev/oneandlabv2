@@ -296,3 +296,29 @@
     scroll-margin-top: calc(var(--marketing-header-offset) + 12px);
   }
 }
+
+/* Cartes Leaflet (profil public, zone d'intervention) : contrôles au style Cary. */
+.cary-map .leaflet-bar {
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgb(15 31 29 / 0.10);
+}
+.cary-map .leaflet-bar a {
+  width: 36px;
+  height: 36px;
+  line-height: 36px;
+  border-bottom-color: var(--color-line, #e3e8e6);
+  color: var(--color-ink, #0f1f1d);
+  font-weight: 500;
+}
+.cary-map .leaflet-bar a:hover { background: var(--color-mist, #f2f5f4); }
+.cary-map .leaflet-control-attribution {
+  margin: 8px;
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: rgb(255 255 255 / 0.85);
+  font-size: 10px;
+  color: var(--color-ink-faint, #8d9895);
+}
+.cary-map .leaflet-control-attribution a { color: inherit; }

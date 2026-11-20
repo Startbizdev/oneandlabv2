@@ -219,37 +219,86 @@
 
     <ClientOnly>
     <Teleport to="body">
+      <!-- Menu mobile « drill » : rubriques, puis sous-pages qui glissent depuis la droite avec retour. -->
       <dialog ref="mobileDialog" id="public-mobile-navigation" aria-labelledby="mobile-navigation-title"
-        class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-gray-900 backdrop:bg-gray-950/35 dark:text-white"
+        class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 font-display text-ink backdrop:bg-ink/30"
         @cancel="mobileOpen = false" @close="mobileOpen = false">
         <button type="button" class="absolute inset-0 h-full w-full cursor-default" aria-label="Fermer le menu en arrière-plan" tabindex="-1" @click="mobileOpen = false" />
-        <div class="relative ml-auto flex h-full w-full max-w-sm flex-col bg-white shadow-xl dark:bg-gray-950">
-          <div class="flex shrink-0 items-center justify-between border-b border-gray-200 px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 dark:border-gray-800">
-            <h2 id="mobile-navigation-title" class="text-lg font-semibold">Explorer Cary</h2>
-            <button autofocus type="button" aria-label="Fermer le menu" class="nav-link size-11 justify-center !p-0" @click="mobileOpen = false"><UIcon name="i-lucide-x" class="size-5" /></button>
+        <div class="relative ml-auto flex h-full w-full max-w-md flex-col overflow-hidden bg-white">
+          <div class="flex h-[72px] shrink-0 items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)]">
+            <button v-if="drillGroup" type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-mist pl-3 pr-4 text-sm font-semibold text-ink" @click="drillKey = null">
+              <UIcon name="i-lucide-chevron-left" class="size-4" aria-hidden="true" />Retour
+            </button>
+            <NuxtLink v-else to="/" class="inline-flex" aria-label="Cary — Accueil" @click="mobileOpen = false">
+              <img src="/images/logo-cary-header.png" alt="Cary" width="132" height="40" class="h-8 w-auto object-contain" />
+            </NuxtLink>
+            <h2 id="mobile-navigation-title" class="sr-only">{{ drillGroup ? drillGroup.label : 'Menu' }}</h2>
+            <button autofocus type="button" aria-label="Fermer le menu" class="flex size-11 items-center justify-center rounded-full bg-mist text-ink" @click="mobileOpen = false">
+              <UIcon name="i-lucide-x" class="size-5" aria-hidden="true" />
+            </button>
           </div>
-          <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
-            <section v-if="isAuthenticated && user" class="mb-4 border-b border-gray-200 pb-4 dark:border-gray-800" aria-label="Mon compte">
-              <p class="break-words text-sm font-semibold">{{ userDisplayName }}</p>
-              <p class="mb-2 text-xs text-gray-500">{{ roleLabel }}</p>
-              <template v-for="(item, index) in userMenuItems" :key="index">
-                <button v-if="item.type !== 'divider'" type="button" class="nav-link w-full gap-3" @click="handleMobileUserItem(item)"><UIcon v-if="item.icon" :name="item.icon" class="size-4" />{{ item.label }}</button>
-              </template>
-            </section>
-            <nav aria-label="Navigation mobile" class="space-y-1">
-              <details v-for="group in navigationGroups" :key="group.label" class="group border-b border-gray-100 dark:border-gray-800">
-                <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between text-base font-semibold [&::-webkit-details-marker]:hidden">{{ group.label }}<UIcon name="i-lucide-plus" class="size-4 group-open:rotate-45" aria-hidden="true" /></summary>
-                <div class="space-y-1 pb-3">
-                  <NuxtLink v-for="item in group.items" :key="item.to" :to="item.to" class="nav-link w-full" :aria-current="route.path === item.to ? 'page' : undefined" @click="mobileOpen = false">{{ item.label }}</NuxtLink>
+
+          <div class="relative min-h-0 flex-1">
+            <Transition :name="drillGroup ? 'drill-in' : 'drill-out'">
+              <!-- Niveau 1 -->
+              <nav v-if="!drillGroup" key="root" aria-label="Navigation mobile" class="absolute inset-0 overflow-y-auto overscroll-contain px-4 pb-6 pt-2">
+                <ul class="space-y-1">
+                  <li v-for="group in drillGroups" :key="group.key">
+                    <button type="button" class="flex min-h-16 w-full items-center justify-between gap-3 rounded-2xl px-3 text-left text-[26px] font-medium tracking-[-0.02em] text-ink transition-colors hover:bg-mist" @click="drillKey = group.key">
+                      {{ group.label }}<span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-mist" aria-hidden="true"><UIcon name="i-lucide-chevron-right" class="size-4" /></span>
+                    </button>
+                  </li>
+                  <li>
+                    <NuxtLink to="/contact" class="flex min-h-16 w-full items-center justify-between gap-3 rounded-2xl px-3 text-[26px] font-medium tracking-[-0.02em] text-ink transition-colors hover:bg-mist" @click="mobileOpen = false">
+                      Contact<span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-mist" aria-hidden="true"><UIcon name="i-lucide-arrow-up-right" class="size-4" /></span>
+                    </NuxtLink>
+                  </li>
+                </ul>
+                <div class="mt-6 rounded-[22px] bg-mint p-4">
+                  <p class="text-sm font-semibold text-ink">Une prise de sang ou un soin à domicile ?</p>
+                  <p class="mt-1 text-xs leading-snug text-ink-soft">Choisissez le soin et l’horaire. Nous trouvons le professionnel.</p>
+                  <NuxtLink :to="appointmentNewUrl" class="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-ink" @click="mobileOpen = false">
+                    Réserver une visite<UIcon name="i-lucide-arrow-right" class="size-4" aria-hidden="true" />
+                  </NuxtLink>
                 </div>
-              </details>
-              <NuxtLink v-for="link in directLinks" :key="link.to" :to="link.to" class="nav-link !min-h-14 w-full !px-0 !text-base !font-semibold" @click="mobileOpen = false">{{ link.label }}</NuxtLink>
-              <NuxtLink to="/contact" class="nav-link !min-h-14 w-full !px-0 !text-base !font-semibold" @click="mobileOpen = false">Contact</NuxtLink>
-            </nav>
+              </nav>
+
+              <!-- Niveau 2 -->
+              <div v-else :key="drillGroup.key" class="absolute inset-0 overflow-y-auto overscroll-contain px-4 pb-6 pt-2">
+                <p class="px-3 text-[26px] font-medium tracking-[-0.02em] text-ink">{{ drillGroup.label }}</p>
+                <p v-if="drillGroup.intro" class="mt-1 px-3 text-sm text-ink-soft">{{ drillGroup.intro }}</p>
+                <ul class="mt-4 space-y-2">
+                  <li v-for="item in drillGroup.items" :key="item.label">
+                    <NuxtLink
+                      v-if="item.to"
+                      :to="item.to"
+                      class="flex w-full items-center gap-3 rounded-2xl bg-mist p-3 text-left transition-colors hover:bg-line aria-[current=page]:bg-mint"
+                      :aria-current="route.path === item.to ? 'page' : undefined"
+                      @click="mobileOpen = false"
+                    >
+                      <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-ink" aria-hidden="true"><UIcon :name="item.icon" class="size-5" /></span>
+                      <span class="min-w-0 flex-1">
+                        <span class="block text-[15px] font-semibold text-ink">{{ item.label }}</span>
+                        <span v-if="item.description" class="block text-xs leading-snug text-ink-soft">{{ item.description }}</span>
+                      </span>
+                      <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
+                    </NuxtLink>
+                    <button v-else type="button" class="flex w-full items-center gap-3 rounded-2xl bg-mist p-3 text-left transition-colors hover:bg-line" @click="item.action?.()">
+                      <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-ink" aria-hidden="true"><UIcon :name="item.icon" class="size-5" /></span>
+                      <span class="min-w-0 flex-1 text-[15px] font-semibold text-ink">{{ item.label }}</span>
+                      <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            </Transition>
           </div>
-          <div class="shrink-0 space-y-2 border-t border-gray-200 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-gray-800">
-            <NuxtLink :to="appointmentNewUrl" class="flex min-h-12 items-center justify-center rounded-full bg-primary-500 px-4 text-sm font-semibold text-primary-950 hover:bg-primary-400" @click="mobileOpen = false">Prendre rendez-vous</NuxtLink>
-            <NuxtLink v-if="!isAuthenticated" :to="loginHref" class="nav-link w-full justify-center" @click="mobileOpen = false">Se connecter</NuxtLink>
+
+          <div class="flex shrink-0 gap-2 border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <NuxtLink v-if="!isAuthenticated" :to="loginHref" class="flex min-h-12 flex-1 items-center justify-center rounded-full bg-mist px-4 text-sm font-semibold text-ink" @click="mobileOpen = false">Se connecter</NuxtLink>
+            <NuxtLink :to="appointmentNewUrl" class="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-ink px-4 text-sm font-semibold text-white" @click="mobileOpen = false">
+              Réserver<UIcon name="i-lucide-plus" class="size-4" aria-hidden="true" />
+            </NuxtLink>
           </div>
         </div>
       </dialog>
@@ -301,6 +350,52 @@ const directLinks = [
   { label: 'Laboratoires', to: '/pour-les-laboratoires' },
   { label: 'Pros de santé', to: '/pour-les-professionnels' },
 ];
+
+type DrillItem = { label: string; description?: string; icon: string; to?: string; action?: () => void };
+type DrillGroup = { key: string; label: string; intro?: string; items: DrillItem[] };
+
+/** Rubriques du menu mobile (mêmes destinations que le menu ordinateur, avec icône et précision). */
+const drillGroups = computed<DrillGroup[]>(() => {
+  const groups: DrillGroup[] = [
+    {
+      key: 'patients',
+      label: 'Patients',
+      intro: 'Prise de sang et soins infirmiers chez vous.',
+      items: [
+        { label: 'Réserver une visite', description: 'Choisissez le soin et l’horaire', icon: 'i-lucide-calendar-plus', to: appointmentNewUrl.value },
+        { label: 'Laboratoires', description: 'Les laboratoires près de chez vous', icon: 'i-lucide-flask-conical', to: '/laboratoires' },
+        { label: 'Infirmiers', description: 'Les infirmiers près de chez vous', icon: 'i-lucide-syringe', to: '/infirmiers' },
+        { label: 'Comment ça marche', description: 'Le parcours, étape par étape', icon: 'i-lucide-route', to: '/pour-les-patients' },
+      ],
+    },
+    {
+      key: 'pros',
+      label: 'Professionnels',
+      intro: 'Recevez des rendez-vous ou orientez vos patients.',
+      items: [
+        { label: 'Infirmiers', description: 'Recevez des demandes de soins dans votre zone', icon: 'i-lucide-syringe', to: '/pour-les-infirmiers' },
+        { label: 'Laboratoires', description: 'Recevez des prises de sang à domicile', icon: 'i-lucide-flask-conical', to: '/pour-les-laboratoires' },
+        { label: 'Pros de santé', description: 'Médecins, sages-femmes, pharmaciens…', icon: 'i-lucide-stethoscope', to: '/pour-les-professionnels' },
+      ],
+    },
+  ];
+  if (isAuthenticated.value && user.value) {
+    groups.unshift({
+      key: 'account',
+      label: 'Mon compte',
+      intro: [userDisplayName.value, roleLabel.value].filter(Boolean).join(' · '),
+      items: (userMenuItems.value as any[])
+        .filter((item) => item.type !== 'divider')
+        .map((item) => ({ label: item.label, icon: item.icon || 'i-lucide-circle', action: () => handleMobileUserItem(item) })),
+    });
+  }
+  return groups;
+});
+const drillKey = ref<string | null>(null);
+const drillGroup = computed(() => drillGroups.value.find((g) => g.key === drillKey.value) ?? null);
+watch(mobileOpen, (open) => {
+  if (!open) drillKey.value = null;
+});
 
 const navigationGroups = computed(() => [
   { label: 'Patients', items: patientMenuItems.value },
@@ -495,4 +590,20 @@ onMounted(async () => {
 .nav-link:hover { background: var(--color-mist); color: var(--color-ink); }
 .nav-link:focus-visible, summary:focus-visible { outline: 2px solid var(--color-primary-900); outline-offset: 2px; }
 .nav-link[aria-current='page'] { color: var(--color-ink); font-weight: 600; }
+</style>
+
+<style scoped>
+.drill-in-enter-active,
+.drill-in-leave-active,
+.drill-out-enter-active,
+.drill-out-leave-active {
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms ease;
+}
+.drill-in-enter-from { transform: translateX(100%); }
+.drill-in-leave-to { transform: translateX(-24%); opacity: 0; }
+.drill-out-enter-from { transform: translateX(-24%); opacity: 0; }
+.drill-out-leave-to { transform: translateX(100%); }
+@media (prefers-reduced-motion: reduce) {
+  .drill-in-enter-active, .drill-in-leave-active, .drill-out-enter-active, .drill-out-leave-active { transition: none; }
+}
 </style>

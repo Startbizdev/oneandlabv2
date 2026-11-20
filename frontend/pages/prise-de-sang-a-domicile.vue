@@ -6,9 +6,9 @@
       :title-lines="['La prise de sang', 'vient']"
       highlight="chez vous"
       description="Ordonnance, créneau choisi, confirmation par SMS et email. Un professionnel près de votre adresse se déplace pour le prélèvement."
-      image-src="/images/landing/pexels/prise-de-sang.webp"
-      image-alt="Prélèvement sanguin réalisé à domicile"
-      image-object-class="object-[center_30%]"
+      image-src="/images/landing/pexels/prise-de-sang-hero.webp"
+      image-alt="Prise de sang au pli du coude"
+      image-object-class="object-center"
       hide-quote
       :primary-cta="{ label: 'Réserver une prise de sang', to: appointmentNewUrl, icon: 'i-lucide-calendar-plus' }"
       :secondary-cta="{ label: 'Voir les laboratoires', to: '/laboratoires' }"
