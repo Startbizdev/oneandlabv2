@@ -14,26 +14,18 @@
     </div>
 
     <div class="mt-14 grid gap-3 px-4 sm:px-6 lg:grid-cols-[320px_1fr] lg:pl-10 lg:pr-0">
-      <!-- Les deux notes -->
+      <!-- Une seule note : moyenne pondérée des avis Cary et des notes App Store -->
       <div v-reveal class="flex flex-col justify-between gap-8 rounded-[22px] bg-ink p-6 text-white">
-        <div v-if="data?.cary.stats.total" class="space-y-2">
-          <p class="text-sm text-white/70">Avis patients Cary</p>
-          <p class="text-5xl font-medium tracking-[-0.03em]">{{ formatScore(data.cary.stats.average) }}<span class="text-2xl text-white/60">/5</span></p>
-          <LandingStars :value="data.cary.stats.average" class="flex" />
-          <p class="text-sm text-white/70">{{ data.cary.stats.total }} avis après un rendez-vous</p>
+        <p class="text-sm text-white/70">Note moyenne</p>
+        <div class="space-y-2">
+          <p class="text-6xl font-medium tracking-[-0.03em]">{{ formatScore(overall.average) }}<span class="text-2xl text-white/60">/5</span></p>
+          <LandingStars :value="overall.average" class="flex" />
+          <p class="text-sm text-white/70">{{ overall.total }} avis de patients</p>
         </div>
-        <div v-if="data?.cary.stats.total && data?.appStore.total" class="h-px bg-white/15" aria-hidden="true" />
-        <a v-if="data?.appStore.total" :href="data.appStore.url" target="_blank" rel="noopener" class="group space-y-2">
-          <span class="inline-flex items-center gap-2 text-sm text-white/70">
-            <svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" /></svg>
-            App Store
-          </span>
-          <p class="text-3xl font-medium tracking-[-0.03em]">{{ formatScore(data.appStore.average) }}<span class="text-lg text-white/60">/5</span></p>
-          <LandingStars :value="data.appStore.average" class="flex" />
-          <p class="inline-flex items-center gap-1.5 text-sm text-white/70 group-hover:text-white">
-            {{ data.appStore.total }} notes · Voir l’application<UIcon name="i-lucide-arrow-up-right" class="size-3.5" aria-hidden="true" />
-          </p>
-        </a>
+        <p class="text-xs leading-relaxed text-white/50">
+          Avis laissés dans Cary après un rendez-vous et notes de l’application
+          <a v-if="data?.appStore.total" :href="data.appStore.url" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-white">sur l’App Store</a><template v-else>sur l’App Store</template>.
+        </p>
       </div>
 
       <!-- Tous les avis : deux rangées qui défilent ; pause au survol / au clavier ; défilement manuel si animations réduites -->
@@ -83,10 +75,17 @@ function formatScore(n: number): string {
   return n.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
-const caryScore = computed(() => {
-  const s = data.value?.cary.stats;
-  return s && s.total > 0 ? `${formatScore(s.average)}/5 sur ${s.total} avis.` : 'des soins appréciés.';
+/** Une seule note pour le visiteur : moyenne des deux sources pondérée par leur nombre d'avis. */
+const overall = computed(() => {
+  const c = data.value?.cary.stats ?? { average: 0, total: 0 };
+  const a = data.value?.appStore ?? { average: 0, total: 0 };
+  const total = c.total + a.total;
+  return { total, average: total > 0 ? (c.average * c.total + a.average * a.total) / total : 0 };
 });
+
+const caryScore = computed(() =>
+  overall.value.total > 0 ? `${formatScore(overall.value.average)}/5 sur ${overall.value.total} avis.` : 'des soins appréciés.',
+);
 
 /** Tous les avis : les plus parlants d'abord, un avis App Store glissé tous les deux avis Cary. */
 const allReviews = computed<ReviewCard[]>(() => {
