@@ -15,22 +15,22 @@
     />
   <LandingMaquetteMarketingBackdrop>
 
-    <section id="message" class="px-6 pb-[72px] pt-[72px] lg:px-12 lg:pb-[100px] lg:pt-[100px]">
-      <div class="mx-auto max-w-[1200px]">
+    <section id="message" class="scroll-mt-24 px-4 py-16 sm:px-6 lg:px-10 lg:py-24">
+      <div class="mx-auto max-w-[1600px]">
         <div
           v-if="sent"
-          class="mx-auto max-w-md rounded-[22px] border border-line bg-white p-10 text-center shadow-[0_4px_24px_-6px_rgb(15_23_42/0.08)] dark:border-gray-800 dark:bg-gray-950"
+          class="mx-auto max-w-md rounded-[22px] bg-mist p-10 text-center"
         >
           <div
-            class="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary-500/10 text-primary-600 dark:text-primary-400"
+            class="mx-auto mb-4 inline-flex size-12 items-center justify-center rounded-full bg-mint text-ink"
           >
             <UIcon name="i-lucide-check" class="h-6 w-6" />
           </div>
-          <h2 class="mb-2 text-lg font-semibold text-ink dark:text-white">Message bien reçu</h2>
+          <h2 class="mb-2 text-2xl font-medium tracking-[-0.02em] text-ink">Message bien reçu</h2>
           <p class="mb-8 text-sm leading-relaxed text-ink-soft dark:text-gray-300">
             Nous vous répondons à l’adresse indiquée, sous 24 heures ouvrées.
           </p>
-          <UButton color="primary" variant="soft" class="font-medium" @click="($event) => { sent = false }">
+          <UButton color="neutral" variant="soft" size="lg" class="rounded-full font-semibold" @click="($event) => { sent = false }">
             Envoyer un autre message
           </UButton>
         </div>
@@ -38,16 +38,16 @@
         <div v-else class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16">
           <div class="order-2 space-y-8 lg:order-1 lg:col-span-5">
             <div>
-              <h2 class="mb-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-primary-500">Motif de contact</h2>
-              <div class="space-y-3">
+              <h2 class="mb-4 text-xl font-medium tracking-[-0.02em] text-ink">Motif de contact</h2>
+              <div class="grid gap-2">
                 <label
                   v-for="opt in contactOptions"
                   :key="opt.value"
-                  class="flex cursor-pointer items-center gap-3 rounded-[18px] border px-4 py-3 transition-colors"
+                  class="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl px-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary-900"
                   :class="
                     form.contactType === opt.value
-                      ? 'border-primary-500 bg-primary-500/[0.06] shadow-[0_1px_2px_0_rgb(15_23_42/_0.04)] dark:border-primary-400 dark:bg-primary-500/10'
-                      : 'border-line bg-white hover:border-[#9090A8] dark:border-gray-800 dark:bg-gray-950 dark:hover:border-gray-600'
+                      ? 'bg-mint ring-1 ring-primary-500/50'
+                      : 'bg-mist hover:bg-line'
                   "
                 >
                   <input
@@ -55,9 +55,10 @@
                     type="radio"
                     :value="opt.value"
                     name="contactType"
-                    class="border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-gray-600"
+                    class="sr-only"
                   />
-                  <span class="text-sm font-medium text-ink dark:text-white">{{ opt.label }}</span>
+                  <span class="flex size-5 shrink-0 items-center justify-center rounded-full ring-1" :class="form.contactType === opt.value ? 'bg-ink ring-ink' : 'bg-white ring-line'" aria-hidden="true"><span v-if="form.contactType === opt.value" class="size-2 rounded-full bg-white" /></span>
+                  <span class="text-sm font-semibold text-ink">{{ opt.label }}</span>
                   <UIcon v-if="opt.icon" :name="opt.icon" class="ml-auto h-4 w-4 text-ink-faint dark:text-gray-500" />
                 </label>
               </div>
@@ -65,9 +66,9 @@
 
             <div
               id="coordonnees"
-              class="scroll-mt-[88px] rounded-[22px] border border-line bg-white p-6 shadow-[0_4px_24px_-6px_rgb(15_23_42/0.06)] dark:border-gray-800 dark:bg-gray-950"
+              class="scroll-mt-[88px] rounded-[22px] bg-mist p-6"
             >
-              <h2 class="mb-4 text-sm font-semibold text-ink dark:text-white">Nos coordonnées</h2>
+              <h2 class="mb-4 text-xl font-medium tracking-[-0.02em] text-ink">Nos coordonnées</h2>
               <address class="not-italic text-sm leading-relaxed text-ink-soft dark:text-gray-300">
                 <p class="font-medium text-ink dark:text-white">Cary — ZENFACT SAS</p>
                 <p class="mt-3">
@@ -77,7 +78,7 @@
                 <p class="mt-3">
                   <a
                     href="mailto:contact@cary.bio"
-                    class="font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400"
+                    class="font-semibold text-ink underline underline-offset-4"
                   >
                     contact@cary.bio
                   </a>
@@ -85,7 +86,7 @@
                 <p class="mt-2">
                   <a
                     href="tel:+33491234567"
-                    class="font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400"
+                    class="font-semibold text-ink underline underline-offset-4"
                   >
                     04 91 23 45 67
                   </a>
@@ -95,7 +96,7 @@
                 </p>
               </address>
               <p class="mt-4 text-xs text-ink-faint dark:text-gray-500">
-                <NuxtLink to="/mentions-legales" class="text-primary-600 hover:underline dark:text-primary-400">
+                <NuxtLink to="/mentions-legales" class="text-ink underline underline-offset-4">
                   Mentions légales
                 </NuxtLink>
               </p>
@@ -104,9 +105,9 @@
 
           <div class="order-1 lg:order-2 lg:col-span-7">
             <div
-              class="rounded-[22px] border border-line bg-white p-6 shadow-[0_4px_24px_-6px_rgb(15_23_42/0.06)] sm:p-10 dark:border-gray-800 dark:bg-gray-950"
+              class="rounded-[22px] bg-mist p-6 sm:p-10"
             >
-              <h2 class="mb-6 text-sm font-semibold text-ink dark:text-white">Votre message</h2>
+              <h2 class="mb-6 text-xl font-medium tracking-[-0.02em] text-ink">Votre message</h2>
               <form class="space-y-5" @submit.prevent="onSubmit">
                 <UFormField label="Nom" name="name" required>
                   <UInput
@@ -154,11 +155,11 @@
                 <div class="flex justify-end pt-2">
                   <UButton
                     type="submit"
-                    color="primary"
+                    color="neutral"
                     size="lg"
                     :loading="loading"
                     :disabled="!canSubmit"
-                    class="min-w-[160px] font-medium"
+                    class="min-w-[160px] justify-center rounded-full font-semibold"
                   >
                     Envoyer le message
                     <template #trailing>

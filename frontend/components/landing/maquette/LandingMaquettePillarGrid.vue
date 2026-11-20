@@ -5,11 +5,11 @@
         <LandingStatement :parts="statementParts(title, items[0]?.icon)" />
         <p v-if="subtitle" class="mx-auto mt-5 max-w-[46ch] text-center text-xs leading-relaxed text-ink-faint">{{ subtitle }}</p>
       </div>
-      <div class="mt-14 grid grid-flow-dense gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="mt-14 grid grid-flow-dense grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         <div
           v-if="images[0]"
           v-reveal
-          class="relative min-h-[300px] overflow-hidden rounded-[18px] sm:col-span-2 lg:row-span-2"
+          class="relative col-span-2 min-h-[240px] overflow-hidden rounded-[18px] sm:min-h-[300px] lg:row-span-2"
         >
           <img :src="images[0]" alt="" class="absolute inset-0 size-full object-cover" loading="lazy" width="900" height="900" />
           <span v-if="eyebrow" class="absolute left-3 top-3 inline-flex items-center gap-2 rounded-full bg-white/95 px-3 py-1.5 text-xs font-medium text-ink backdrop-blur">
@@ -20,13 +20,13 @@
           v-for="(item, i) in items"
           :key="i"
           v-reveal="(i % 4) * 70"
-          class="min-h-[190px]"
+          class="min-h-[150px] sm:min-h-[190px]"
           :icon="item.icon"
           :title="item.title"
           :description="item.description"
           :tone="i === 1 ? 'mint' : i === 4 ? 'lilac' : 'mist'"
         />
-        <div v-if="images[1]" v-reveal class="relative min-h-[190px] overflow-hidden rounded-[18px]">
+        <div v-if="images[1] && secondImageFillsRow" v-reveal class="relative min-h-[150px] overflow-hidden rounded-[18px] sm:min-h-[190px]">
           <img :src="images[1]" alt="" class="absolute inset-0 size-full object-cover" loading="lazy" width="700" height="700" />
         </div>
       </div>
@@ -37,7 +37,7 @@
 <script setup lang="ts">
 import { statementParts } from '~/composables/useStatementParts';
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     eyebrow?: string;
     title: string;
@@ -54,4 +54,13 @@ withDefaults(
     sectionClass: '',
   },
 );
+
+/**
+ * Grande photo = 4 cases (2×2) sur 4 colonnes : la petite photo n'est ajoutée que si elle termine
+ * la dernière ligne (sinon elle resterait seule sur une ligne à moitié vide).
+ */
+const secondImageFillsRow = computed(() => {
+  const used = (props.images[0] ? 4 : 0) + props.items.length;
+  return (used + 1) % 4 === 0;
+});
 </script>

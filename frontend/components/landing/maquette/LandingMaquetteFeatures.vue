@@ -38,9 +38,9 @@
             <span class="flex size-9 items-center justify-center rounded-full bg-ink text-white transition-transform group-hover:translate-x-0.5" aria-hidden="true"><UIcon name="i-lucide-arrow-right" class="size-4" /></span>
           </NuxtLink>
         </div>
-        <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul class="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
           <li v-for="(f, i) in current.items" :key="f.title" class="flex">
-            <LandingMiniTile class="w-full min-h-[170px]" :icon="f.icon" :title="f.title" :description="f.description" :tone="i === 0 ? 'mint' : i === 4 ? 'lilac' : 'mist'" />
+            <LandingMiniTile class="w-full min-h-[150px] sm:min-h-[170px]" :icon="f.icon" :title="f.title" :description="f.description" :tone="i === 0 ? 'mint' : i === 4 ? 'lilac' : 'mist'" />
           </li>
         </ul>
       </div>
