@@ -36,6 +36,15 @@ describe('catalogue pharmacie prioritaire', () => {
     expect(split.others.map((item) => item.id)).toEqual(['a']);
   });
 
+  it('ajoute les favorites après la pharmacie du patient', () => {
+    const split = splitPharmacyCatalog(
+      [row('fav', { is_favorite: true }), row('a'), row('b', { is_patient_pharmacy: true })],
+      '',
+    );
+    expect(split.preferred.map((item) => item.id)).toEqual(['b', 'fav']);
+    expect(split.others.map((item) => item.id)).toEqual(['a']);
+  });
+
   it('garde la pharmacie du compte même hors catalogue', () => {
     const items = withOwnPharmacyOption([row('other')], 'own');
     const split = splitPharmacyCatalog(items, 'own');

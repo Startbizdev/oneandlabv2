@@ -4,24 +4,30 @@ export type PharmacyCatalogRow = PharmacyCatalogItem & {
   is_patient_pharmacy?: boolean;
 };
 
-/** `pinnedPharmacyId` : pharmacie choisie via son QR code, affichée en tête des préférées. */
+/**
+ * `pinnedPharmacyId` : pharmacie choisie via son QR code, affichée en tête des préférées.
+ * Ordre des préférées : QR code, pharmacie du patient / du compte, puis favorites du demandeur.
+ */
 export function splitPharmacyCatalog(
   items: PharmacyCatalogRow[],
   ownPharmacyId: string,
   pinnedPharmacyId = '',
 ): { preferred: PharmacyCatalogRow[]; others: PharmacyCatalogRow[] } {
   const preferred: PharmacyCatalogRow[] = [];
+  const favorites: PharmacyCatalogRow[] = [];
   const others: PharmacyCatalogRow[] = [];
   for (const item of items) {
     if (pinnedPharmacyId !== '' && item.id === pinnedPharmacyId) {
       preferred.unshift(item);
     } else if (item.is_patient_pharmacy === true || (ownPharmacyId !== '' && item.id === ownPharmacyId)) {
       preferred.push(item);
+    } else if (item.is_favorite === true) {
+      favorites.push(item);
     } else {
       others.push(item);
     }
   }
-  return { preferred, others };
+  return { preferred: [...preferred, ...favorites], others };
 }
 
 /** Le compte pharmacie reste choisissable même s'il est absent du catalogue filtré. */

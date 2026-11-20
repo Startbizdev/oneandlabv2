@@ -337,36 +337,8 @@ function handleNotificationClick(item: { disabled?: boolean; click?: () => void 
   notificationsMenuOpen.value = false;
 }
 
-const markAllNotificationsAsRead = async () => {
-  if (!isAuthenticated.value || !notifications.value.length) return;
-
-  const unreadNotifications = notifications.value.filter((n) => !n.read_at);
-  if (!unreadNotifications.length) return;
-
-  try {
-    const now = new Date().toISOString();
-    unreadNotifications.forEach((notif) => {
-      notif.read_at = now;
-    });
-
-    await Promise.all(
-      unreadNotifications.map(async (notif) => {
-        try {
-          await apiFetch(`/notifications/${notif.id}/read`, { method: 'PUT' });
-        } catch {
-          notif.read_at = null;
-        }
-      }),
-    );
-
-    const res = await apiFetch('/notifications?limit=10', { method: 'GET' });
-    if (res && res.success) {
-      notifications.value = res.data;
-    }
-  } catch (e) {
-    console.error('Erreur lors du marquage des notifications:', e);
-  }
-};
+// Cloche : badge = total serveur, « tout lire » en un appel (toutes les non lues, pas seulement les 10 affichées)
+const { unreadCount, refreshUnreadCount, markAllRead: markAllNotificationsAsRead } = useBellUnread();
 
 watch(notificationsMenuOpen, async (isOpen) => {
   if (isOpen) await markAllNotificationsAsRead();
@@ -419,7 +391,6 @@ onUnmounted(() => {
   }
 });
 
-const unreadCount = computed(() => notifications.value.filter((n) => !n.read_at).length);
 
 const notificationItems = computed<Array<{ label: string; description?: string; isRead?: boolean; disabled?: boolean; click?: () => void }>>(() => {
   if (!notifications.value.length) {
@@ -484,6 +455,7 @@ const notificationItems = computed<Array<{ label: string; description?: string; 
 const { start: startPolling } = usePolling(
   async () => {
     if (isAuthenticated.value) {
+      void refreshUnreadCount();
       const res = await apiFetch('/notifications?limit=10', { method: 'GET' });
       if (res && res.success) notifications.value = res.data;
     }
@@ -500,6 +472,7 @@ onMounted(async () => {
   window.addEventListener('scroll', onScroll, { passive: true });
 
   if (isAuthenticated.value) {
+    void refreshUnreadCount();
     const res = await apiFetch('/notifications?limit=10', { method: 'GET' });
     if (res && res.success) notifications.value = res.data;
     startPolling();

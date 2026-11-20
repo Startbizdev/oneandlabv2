@@ -70,11 +70,10 @@
       </div>
       <UFormField v-else-if="!isOwnPharmacy" label="Pharmacie" name="pharmacy" class="mt-3">
         <div class="flex flex-col gap-2">
+          <div v-for="pharmacy in visiblePharmacyRows" :key="pharmacy.id" class="flex items-center gap-2">
           <button
-            v-for="pharmacy in visiblePharmacyRows"
-            :key="pharmacy.id"
             type="button"
-            class="flex items-center gap-3 rounded-xl border px-3 py-2 text-left"
+            class="flex min-w-0 flex-1 items-center gap-3 rounded-xl border px-3 py-2 text-left"
             :class="pharmacyId === pharmacy.id ? 'border-primary bg-primary/5' : 'border-default'"
             :aria-pressed="pharmacyId === pharmacy.id"
             @click="choosePharmacy(pharmacy.id)"
@@ -103,6 +102,18 @@
               aria-hidden="true"
             />
           </button>
+          <UButton
+            type="button"
+            color="neutral"
+            variant="ghost"
+            :icon="pharmacy.is_favorite ? 'i-heroicons-star-solid' : 'i-heroicons-star'"
+            :class="pharmacy.is_favorite ? 'text-amber-500' : 'text-muted'"
+            :loading="favoritePendingId === pharmacy.id"
+            :aria-label="pharmacy.is_favorite ? `Retirer ${pharmacy.display_name} des favoris` : `Ajouter ${pharmacy.display_name} aux favoris`"
+            :aria-pressed="pharmacy.is_favorite === true"
+            @click="toggleFavorite(pharmacy)"
+          />
+          </div>
           <p v-if="pinnedPharmacyMissing" class="text-sm text-muted">
             {{ pinnedPharmacyName || 'La pharmacie du QR code' }} ne propose pas ce mode de retrait.
           </p>
@@ -460,6 +471,34 @@ const visiblePharmacyOptions = computed(() => {
 const otherPharmacyCount = computed(() => (
   pharmacySplit.value.preferred.length > 0 ? pharmacySplit.value.others.length : 0
 ));
+
+const favoritePendingId = ref<string | null>(null);
+
+/** Étoile : favori du demandeur (même API que le mobile) ; les favorites remontent dans les pharmacies proposées. */
+async function toggleFavorite(pharmacy: PharmacyCatalogRow) {
+  if (favoritePendingId.value) return;
+  const wasFavorite = pharmacy.is_favorite === true;
+  favoritePendingId.value = pharmacy.id;
+  try {
+    const res = (await apiFetch(`/pharmacy-favorites/${encodeURIComponent(pharmacy.id)}`, {
+      method: wasFavorite ? 'DELETE' : 'PUT',
+    })) as { success?: boolean; error?: string };
+    if (!res?.success) throw new Error(res?.error || 'La mise à jour du favori a échoué.');
+    pharmacyCatalog.value = pharmacyCatalog.value.map((item) =>
+      item.id === pharmacy.id ? { ...item, is_favorite: !wasFavorite } : item,
+    );
+    // Une pharmacie retirée des favoris reste visible (sinon elle disparaîtrait dans « autres pharmacies »).
+    if (wasFavorite) showOtherPharmacies.value = true;
+  } catch (e: unknown) {
+    toast.add({
+      title: 'Favori',
+      description: e instanceof Error ? e.message : 'La mise à jour du favori a échoué.',
+      color: 'error',
+    });
+  } finally {
+    favoritePendingId.value = null;
+  }
+}
 
 function choosePharmacy(id: string) {
   pharmacyTouched.value = true;

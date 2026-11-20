@@ -477,43 +477,8 @@ const handleNotificationClick = (item: any) => {
   notificationsMenuOpen.value = false;
 };
 
-// Marquer toutes les notifications comme lues quand on ouvre le menu
-const markAllNotificationsAsRead = async () => {
-  if (!notifications.value.length) return
-  
-  const unreadNotifications = notifications.value.filter(n => !n.read_at)
-  if (!unreadNotifications.length) return
-
-  try {
-    // Mettre à jour l'état local immédiatement pour un feedback instantané
-    const now = new Date().toISOString()
-    unreadNotifications.forEach(notif => {
-      notif.read_at = now
-    })
-    
-    // Marquer toutes les notifications non lues comme lues sur le serveur
-    await Promise.all(
-      unreadNotifications.map(async (notif) => {
-        try {
-          await apiFetch(`/notifications/${notif.id}/read`, {
-            method: 'PUT'
-          })
-        } catch (error) {
-          // En cas d'erreur, remettre la notification comme non lue
-          notif.read_at = null
-        }
-      })
-    )
-    
-    // Rafraîchir les notifications depuis le serveur pour synchroniser
-    const res = await apiFetch('/notifications?limit=10', { method: 'GET' })
-    if (res && res.success) {
-      notifications.value = res.data
-    }
-  } catch (error) {
-    console.error('Erreur lors du marquage des notifications:', error)
-  }
-}
+// Cloche : badge = total serveur, « tout lire » en un appel (toutes les non lues, pas seulement les 10 affichées)
+const { unreadCount, refreshUnreadCount, markAllRead: markAllNotificationsAsRead } = useBellUnread();
 
 // Watcher pour marquer les notifications comme lues quand on ouvre le menu
 watch(notificationsMenuOpen, async (isOpen) => {
@@ -604,9 +569,6 @@ watch(
 const lastPendingCount = ref(0);
 const pendingAppointments = useState<any[]>('dashboard.pendingAppointments', () => []);
 
-const unreadCount = computed(
-  () => notifications.value.filter(n => !n.read_at).length
-);
 
 /** Badge cloche : notifications non lues + RDV en attente (nurse, lab, subaccount, preleveur) */
 const bellBadgeCount = computed(() => {
@@ -1422,6 +1384,7 @@ const { start: startPolling, stop: stopPolling } = usePolling(
   async () => {
     console.log('[NotificationPolling] Fetching notifications...');
     try {
+      void refreshUnreadCount();
       const res = await apiFetch("/notifications?limit=10", { method: "GET" });
       if (res && res.success) {
         const oldCount = notifications.value.filter(n => !n.read_at).length;
@@ -1610,6 +1573,7 @@ onMounted(async () => {
     void fetchModuleFlags().catch(() => {});
   }
   // Charger les notifications immédiatement
+  void refreshUnreadCount();
   const res = await apiFetch('/notifications?limit=10', { method: 'GET' })
   if (res && res.success) {
     // Forcer la réactivité en créant un nouveau tableau

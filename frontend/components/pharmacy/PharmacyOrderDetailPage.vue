@@ -147,6 +147,24 @@
               </UButton>
             </div>
             <p v-else class="text-sm text-muted">Aucune ordonnance jointe.</p>
+            <div v-if="order.can_attach_prescriptions" class="mt-3">
+              <input
+                ref="attachInputRef"
+                type="file"
+                class="hidden"
+                :accept="MEDICAL_DOCUMENT_ACCEPT"
+                @change="onAttachFile"
+              />
+              <UButton
+                variant="outline"
+                color="neutral"
+                icon="i-lucide-file-plus-2"
+                :loading="attachingPrescription"
+                @click="attachInputRef?.click()"
+              >
+                Ajouter une ordonnance
+              </UButton>
+            </div>
           </UCard>
 
           <NuxtLink
@@ -304,6 +322,13 @@ import type { PharmacyOrder, PharmacyOrderStatus } from '@oneandlab/shared-types
 import { PHARMACY_FULFILLMENT_LABELS, PHARMACY_ORDER_STATUS_LABELS } from '@oneandlab/shared-constants';
 import { parseAppointmentDateFrance } from '@oneandlab/shared-utils';
 import { downloadMedicalDocument } from '~/utils/download-medical-document';
+import { apiFetch } from '~/utils/api';
+import {
+  MEDICAL_DOCUMENT_ACCEPT,
+  isAllowedMedicalDocumentFile,
+  isMedicalDocumentTooLarge,
+  medicalDocumentFormatError,
+} from '~/utils/medical-document-upload';
 
 const props = defineProps<{
   orderId: string;
@@ -455,6 +480,57 @@ async function openPrescription(documentId: string, index: number) {
       description: e instanceof Error ? e.message : 'Téléchargement impossible',
       color: 'error',
     });
+  }
+}
+
+const attachInputRef = ref<HTMLInputElement | null>(null);
+const attachingPrescription = ref(false);
+
+/** Ajoute une ordonnance à une commande déjà envoyée (même API que le mobile) ; la pharmacie est notifiée. */
+async function onAttachFile(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  const current = order.value;
+  if (!file || !current || attachingPrescription.value) return;
+  if (!isAllowedMedicalDocumentFile(file, 'ordonnance')) {
+    toast.add({ title: medicalDocumentFormatError('ordonnance'), color: 'warning' });
+    return;
+  }
+  if (isMedicalDocumentTooLarge(file)) {
+    toast.add({ title: 'Fichier trop volumineux (25 Mo max)', color: 'warning' });
+    return;
+  }
+  attachingPrescription.value = true;
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('document_type', 'ordonnance');
+    formData.append('patient_id', current.patient_id);
+    if (current.relative_id) formData.append('relative_id', current.relative_id);
+    const uploaded = (await apiFetch('/medical-documents', { method: 'POST', body: formData })) as {
+      success?: boolean;
+      data?: { id?: string };
+      error?: string;
+    };
+    const documentId = uploaded.data?.id ? String(uploaded.data.id) : '';
+    if (!uploaded.success || !documentId) throw new Error(uploaded.error || 'Envoi de l’ordonnance impossible');
+    const res = (await apiFetch(`/pharmacy-orders/${encodeURIComponent(current.id)}/prescriptions`, {
+      method: 'POST',
+      body: { document_ids: [documentId] },
+    })) as { success?: boolean; data?: PharmacyOrder; error?: string };
+    if (!res.success || !res.data) throw new Error(res.error || 'L’ordonnance n’a pas pu être ajoutée.');
+    toast.add({ title: 'Ordonnance ajoutée', color: 'success' });
+    // Relecture complète (noms, libellés) : la réponse de l'ajout ne porte que la commande brute.
+    order.value = await fetchOrder(props.orderId).catch(() => res.data ?? current);
+  } catch (e: unknown) {
+    toast.add({
+      title: 'Ordonnance non ajoutée',
+      description: e instanceof Error ? e.message : 'L’ordonnance n’a pas pu être ajoutée.',
+      color: 'error',
+    });
+  } finally {
+    attachingPrescription.value = false;
   }
 }
 

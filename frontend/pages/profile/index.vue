@@ -918,6 +918,11 @@
             />
             <!-- Staff / admin édition patient : documents médicaux + bouton Enregistrer en dessous -->
             <template v-if="isProEditingPatient || (isAdmin && editingUserId && role === 'patient')">
+              <PatientPhonesPanel
+                v-if="showStaffPatientClinicalFile"
+                :patient-id="effectiveUserId"
+                :editable="canEditPatientPhones"
+              />
               <ProfileDocuments
                 :read-only="pharmacyUiFlags?.is_pharmacy_account === true"
                 :documents="documents"
@@ -1511,6 +1516,12 @@ const showStaffPatientHealthRecord = computed(
     showStaffPatientClinicalFile.value &&
     ['pro', 'nurse', 'lab', 'subaccount', 'preleveur'].includes(user.value?.role ?? '') &&
     // Pharmacie : documents seulement, pas de carnet de santé (refusé par le serveur).
+    pharmacyUiFlags.value?.is_pharmacy_account !== true
+)
+/** Autres numéros du patient : ajout / suppression par infirmier, pro et admin (comme le serveur), pas une pharmacie. */
+const canEditPatientPhones = computed(
+  () =>
+    ['nurse', 'pro', 'super_admin'].includes(user.value?.role ?? '') &&
     pharmacyUiFlags.value?.is_pharmacy_account !== true
 )
 /** Constantes médicales : saisie infirmier / pro uniquement */
