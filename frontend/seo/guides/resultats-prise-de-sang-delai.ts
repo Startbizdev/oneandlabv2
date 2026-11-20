@@ -2,6 +2,8 @@ import type { SeoEditorialArticle } from '../types'
 
 const article: SeoEditorialArticle = {
   path: '/guides/resultats-prise-de-sang-delai',
+  image: '/images/landing/pexels/guide-resultats.webp',
+  category: 'Résultats',
   title: 'Résultats prise de sang : délai et réception | Cary',
   description:
     'Quand arrivent les résultats d’une prise de sang, comment les recevoir (laboratoire, médecin, espace patient, Mon espace santé) et qui les interprète.',

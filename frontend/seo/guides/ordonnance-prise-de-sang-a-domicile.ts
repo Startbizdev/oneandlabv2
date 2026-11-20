@@ -2,6 +2,8 @@ import type { SeoEditorialArticle } from '../types'
 
 const article: SeoEditorialArticle = {
   path: '/guides/ordonnance-prise-de-sang-a-domicile',
+  image: '/images/landing/pexels/guide-ordonnance.webp',
+  category: 'Ordonnance',
   title: 'Ordonnance prise de sang à domicile : le guide | Cary',
   description:
     'Faut-il une ordonnance pour une prise de sang à domicile et être remboursé ? Ce qu’elle doit mentionner, les analyses sans ordonnance, quoi préparer.',

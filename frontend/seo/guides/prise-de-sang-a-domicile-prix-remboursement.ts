@@ -2,6 +2,8 @@ import type { SeoEditorialArticle } from '../types'
 
 const article: SeoEditorialArticle = {
   path: '/guides/prise-de-sang-a-domicile-prix-remboursement',
+  image: '/images/landing/pexels/guide-prix-remboursement.webp',
+  category: 'Remboursement',
   title: 'Prise de sang à domicile : prix et remboursement | Cary',
   description:
     'Ce que coûte une prise de sang à domicile, ce que rembourse l’Assurance Maladie, le rôle de la mutuelle et du tiers payant : les règles officielles.',

@@ -2,6 +2,8 @@ import type { SeoEditorialArticle } from '../types'
 
 const article: SeoEditorialArticle = {
   path: '/guides/prise-de-sang-a-jeun',
+  image: '/images/landing/pexels/guide-a-jeun.webp',
+  category: 'Préparation',
   title: 'Prise de sang à jeun : durée, eau, café, médicaments | Cary',
   description:
     'Faut-il être à jeun pour une prise de sang ? Analyses concernées, durée du jeûne, eau, café, médicaments et conseils pour un prélèvement à domicile.',

@@ -44,6 +44,7 @@
 
     <LandingMaquetteReviews />
 
+    <LandingMaquetteGuides />
     <LandingMaquetteFaq
       anchor-id="faq"
       :items="faqItems"

@@ -10,9 +10,11 @@
       <div class="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16">
         <div class="min-w-0">
           <header>
+            <p v-if="guide.category" class="mb-4 inline-flex rounded-full bg-mint px-3 py-1 text-xs font-medium text-ink">{{ guide.category }}</p>
             <h1 class="max-w-[22ch] text-[clamp(2rem,4vw,3.25rem)] font-medium leading-[1.08] tracking-[-0.035em] text-ink">{{ heading }}</h1>
             <p class="mt-5 max-w-[60ch] text-base leading-relaxed text-ink-soft sm:text-lg">{{ guide.description }}</p>
           </header>
+          <img v-if="guide.image" :src="guide.image" alt="" class="mt-8 aspect-[16/9] w-full rounded-[22px] object-cover" width="1200" height="675" fetchpriority="high" />
 
           <!-- Sommaire : chaque section a une ancre (réponses directes reprises par les moteurs) -->
           <nav v-if="contentSections.length > 2" aria-label="Sommaire" class="mt-8 rounded-[20px] bg-mist p-5">
@@ -71,6 +73,7 @@
     </article>
 
     <LandingMaquetteFaq v-if="guide.faq?.length" anchor-id="faq" :items="guide.faq" />
+    <LandingMaquetteGuides :exclude="guide.path" :limit="3" />
   </div>
 </template>
 
@@ -114,6 +117,7 @@ useHead({
       headline: heading,
       description: guide.description,
       inLanguage: 'fr-FR',
+      ...(guide.image ? { image: `https://cary.bio${guide.image}` } : {}),
       mainEntityOfPage: `https://cary.bio${guide.path}`,
       publisher: { '@type': 'Organization', name: 'Cary', url: 'https://cary.bio' },
       citation: sources.filter((s) => s.url).map((s) => s.url),

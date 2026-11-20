@@ -130,10 +130,6 @@
   :root {
     --workspace-nav-width: 14rem;
   }
-  html {
-    scroll-behavior: smooth;
-  }
-  
   body {
     font-family: var(--font-sans);
     background-color: var(--color-app-canvas);

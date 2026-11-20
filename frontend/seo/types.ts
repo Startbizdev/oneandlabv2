@@ -22,4 +22,7 @@ export type SeoEditorialArticle = {
   breadcrumbs?: Array<{ name: string; path: string }>
   /** Ville desservie pour schema MedicalBusiness / areaServed. */
   areaServed?: string
+  /** Guides : photo de couverture et rubrique affichées dans les cartes « blog ». */
+  image?: string
+  category?: string
 }

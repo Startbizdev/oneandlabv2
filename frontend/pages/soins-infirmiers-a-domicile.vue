@@ -16,6 +16,7 @@
     <LandingMaquettePatientFocus />
 
     <LandingMaquetteMarketingBackdrop>
+      <LandingMaquetteGuides />
       <LandingMaquetteFaq
         v-if="faqItems.length"
         anchor-id="faq"

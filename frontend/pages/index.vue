@@ -5,6 +5,7 @@
     <LandingMaquetteFeatures />
     <LandingMaquetteReviews />
     <LandingMaquettePatientFocus />
+    <LandingMaquetteGuides />
     <LandingMaquetteFaq :items="faqItems" />
     <LandingMaquetteCta />
     <SeoEditorial v-if="editorial" :article="editorial" />

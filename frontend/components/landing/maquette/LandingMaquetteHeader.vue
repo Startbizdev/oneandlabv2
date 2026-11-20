@@ -348,6 +348,7 @@ const patientMenuItems = computed(() => [
   { label: 'Laboratoires', to: '/laboratoires' },
   { label: 'Infirmiers', to: '/infirmiers' },
   { label: 'Comment ça marche', to: '/pour-les-patients' },
+  { label: 'Guides pratiques', to: '/guides' },
 ]);
 
 /** Pages infirmiers / laboratoires (présentation + tarifs sur une seule page) : liens directs, pas de menu. */
@@ -372,6 +373,7 @@ const drillGroups = computed<DrillGroup[]>(() => {
         { label: 'Laboratoires', description: 'Les laboratoires près de chez vous', icon: 'i-lucide-flask-conical', to: '/laboratoires' },
         { label: 'Infirmiers', description: 'Les infirmiers près de chez vous', icon: 'i-lucide-syringe', to: '/infirmiers' },
         { label: 'Comment ça marche', description: 'Le parcours, étape par étape', icon: 'i-lucide-route', to: '/pour-les-patients' },
+        { label: 'Guides pratiques', description: 'Prix, ordonnance, jeûne, résultats', icon: 'i-lucide-book-open', to: '/guides' },
       ],
     },
     {
