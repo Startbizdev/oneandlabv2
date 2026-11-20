@@ -54,6 +54,9 @@ export default defineNuxtConfig({
     routeRules: {
       '/images/care/**': { headers: { 'cache-control': 'public, max-age=604800, stale-while-revalidate=86400' } },
       '/Laboratoire/**': { redirect: { to: '/laboratoire/**', statusCode: 301 } },
+      // Pages tarifs fusionnées dans les pages métier (section #tarifs)
+      '/pour-les-infirmiers/tarifs': { redirect: { to: '/pour-les-infirmiers#tarifs', statusCode: 301 } },
+      '/pour-les-laboratoires/tarifs': { redirect: { to: '/pour-les-laboratoires#tarifs', statusCode: 301 } },
     },
   
     colorMode: {

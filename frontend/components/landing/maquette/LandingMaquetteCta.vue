@@ -5,7 +5,7 @@
         <div class="pointer-events-none absolute -left-24 -top-24 size-72 rounded-full bg-primary-500/20 blur-3xl" aria-hidden="true" />
         <div class="relative">
           <h2 class="max-w-[16ch] text-[clamp(1.875rem,3.4vw,2.875rem)] font-medium leading-[1.12] tracking-[-0.03em] text-white">
-            Votre prochain soin <span class="rounded-[0.3em] bg-primary-500/25 px-[0.16em] box-decoration-clone">commence ici.</span>
+            Votre prochain soin <span class="inline-block rounded-[0.22em] bg-primary-500/25 px-[0.14em] pb-[0.04em] leading-[1.05]">commence ici.</span>
           </h2>
           <p class="mt-5 max-w-[42ch] text-[15px] leading-relaxed text-white/65">Choisissez vos soins et vos disponibilités. Vous pourrez vérifier votre demande avant de l’envoyer.</p>
           <div class="mt-8">

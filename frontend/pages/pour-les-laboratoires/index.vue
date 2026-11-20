@@ -9,13 +9,15 @@
       image-alt="Tubes à essai en laboratoire d'analyses médicales"
       image-object-class="object-[center_40%]"
       :primary-cta="{ label: 'Inscrire mon laboratoire', to: '/lab/register', icon: 'i-lucide-building-2' }"
-      :secondary-cta="{ label: 'Voir les tarifs', to: '/pour-les-laboratoires/tarifs' }"
+      :secondary-cta="{ label: 'Voir les tarifs', to: '#tarifs' }"
       :stats="labStats"
       :quote="labQuote"
     />
+  <LandingMaquetteFeatures initial="labs" />
   <LandingMaquetteMarketingBackdrop>
 
     <LandingMaquettePillarGrid
+      :images="['/images/landing/pexels/labo-prelevement.webp', '/images/landing/pexels/labo-tube.webp']"
       eyebrow="En résumé"
       title="Ce que votre laboratoire gagne"
       subtitle="Des demandes claires. Une équipe qui sait qui va où."
@@ -24,6 +26,7 @@
     />
 
     <LandingMaquettePillarGrid
+      :images="['/images/landing/pexels/labo-centrifugeuse.webp', '/images/landing/pexels/prise-de-sang.webp']"
       eyebrow="Avantages"
       title="De la demande à la tournée, sans circuits informels"
       subtitle="De la réception des demandes au suivi des rendez-vous — sans multiplier les tableurs."
@@ -32,6 +35,7 @@
     />
 
     <LandingMaquetteStepsCards
+      image="/images/landing/pexels/laboratoire-tubes.webp"
       eyebrow="Intégration"
       :heading-lines="['Trois étapes', 'pour recevoir vos premières demandes']"
       intro="Dossier, préleveurs, puis les demandes dans votre zone."
@@ -49,6 +53,8 @@
         />
       </div>
     </section>
+
+    <LabPricingSection />
 
     <LandingMaquetteFaq
       anchor-id="faq"
@@ -71,7 +77,12 @@ import { getSeoStaticPage } from '~/seo/pages'
 
 definePageMeta({ layout: 'default' });
 
-const editorial = getSeoStaticPage('/pour-les-laboratoires')
+// Texte long de la page + celui de l’ancienne page tarifs (fusionnée, redirigée en 301 vers #tarifs).
+const baseEditorial = getSeoStaticPage('/pour-les-laboratoires')
+const tarifsEditorial = getSeoStaticPage('/pour-les-laboratoires/tarifs')
+const editorial = baseEditorial
+  ? { ...baseEditorial, sections: [...baseEditorial.sections, ...(tarifsEditorial?.sections ?? [])] }
+  : tarifsEditorial
 if (editorial) {
   // FAQ schema volontairement omis : LandingMaquetteFaq ci-dessus porte déjà les questions.
   useLandingSeo({
@@ -245,12 +256,37 @@ const faqItems = [
   {
     question: 'Y a-t-il un engagement ?',
     answer:
-      'Les tarifs sont sur la page dédiée. Vous pouvez annuler à tout moment.',
+      'Les tarifs sont détaillés dans la section Tarifs de cette page. Vous pouvez annuler à tout moment.',
   },
   {
     question: 'Les données sont-elles protégées ?',
     answer:
       'Oui. Données de santé, RGPD, traçabilité.',
+  },
+  // Questions de l’ancienne page tarifs (fusionnée)
+  {
+    question: 'Existe-t-il une offre gratuite ?',
+    answer: 'Oui, vous pouvez ouvrir votre espace laboratoire gratuitement. L’ajout de préleveurs nécessite Starter ou Pro ; les sous-comptes sont inclus dans Pro.',
+  },
+  {
+    question: 'Comment marche l’essai de 30 jours ?',
+    answer:
+      'Un premier abonnement éligible bénéficie de 30 jours pour essayer les fonctionnalités de l’offre choisie. Le tarif mensuel s’applique ensuite. Si vous annulez avant la fin de l’essai, vous n’êtes pas facturé.',
+  },
+  {
+    question: 'Puis-je changer d’offre ?',
+    answer:
+      'Oui. Annuler ou passer d’un pack à l’autre, depuis votre espace. Sans engagement.',
+  },
+  {
+    question: 'Starter ou Pro ?',
+    answer:
+      'Starter convient à une petite équipe (2 préleveurs). Pro : équipe illimitée, sous-comptes, chiffres complets, avis.',
+  },
+  {
+    question: 'Comment suis-je facturé ?',
+    answer:
+      'Chaque mois, par carte, via Stripe. Le premier prélèvement intervient à la fin de votre essai éligible, ou dès la souscription si vous avez déjà utilisé un essai.',
   },
 ];
 

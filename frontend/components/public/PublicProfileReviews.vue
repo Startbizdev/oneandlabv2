@@ -1,18 +1,13 @@
 <template>
   <div class="space-y-6">
     <div class="flex items-center justify-between gap-3 mb-6 flex-wrap">
-      <div class="flex items-center gap-3">
-        <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-primary-100 dark:bg-primary-900/30">
-          <UIcon name="i-lucide-message-square" class="w-5 h-5 text-primary-600 dark:text-primary-400" />
-        </div>
-        <h2 class="text-xl font-normal text-gray-900 dark:text-white">Avis des patients</h2>
-      </div>
+      <h2 class="text-xl font-medium tracking-[-0.02em] text-ink">Avis des patients</h2>
       <UButton
         v-if="revieweeId && revieweeType"
-        variant="outline"
-        color="primary"
-        size="sm"
-        class="shrink-0"
+        variant="soft"
+        color="neutral"
+        size="md"
+        class="shrink-0 rounded-full font-semibold"
         icon="i-lucide-pencil"
         @click="openReviewModal"
       >
@@ -21,10 +16,10 @@
     </div>
     
     <!-- Statistiques -->
-    <div v-if="reviews.stats && reviews.stats.total_reviews > 0" class="mb-6 p-4 bg-gray-50 dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800">
+    <div v-if="reviews.stats && reviews.stats.total_reviews > 0" class="mb-6 rounded-[18px] bg-mist p-5">
       <div class="flex items-center gap-6 flex-wrap">
         <div class="flex items-baseline gap-3">
-          <div class="text-5xl font-normal text-gray-900 dark:text-white">
+          <div class="text-5xl font-medium tracking-[-0.03em] text-ink">
             {{ Number(reviews.stats.average_rating).toFixed(1) }}
           </div>
           <div class="flex flex-col gap-1">
@@ -41,7 +36,7 @@
                 ]"
               />
             </div>
-            <div class="text-sm font-medium text-gray-600 dark:text-gray-400">
+            <div class="text-sm font-medium text-ink-soft">
               {{ reviews.stats.total_reviews }} {{ reviews.stats.total_reviews > 1 ? 'avis' : 'avis' }}
             </div>
           </div>
@@ -54,7 +49,7 @@
       <UCard 
         v-for="review in reviews.items" 
         :key="review.id"
-        class="hover:shadow-md transition-all duration-300 border-0 ring-1 ring-gray-200 dark:ring-gray-800"
+        class="!ring-0 !bg-mist"
         :ui="{ body: 'p-5 lg:p-6' }"
       >
         <div class="space-y-4">
@@ -73,34 +68,34 @@
                   ]"
                 />
               </div>
-              <span class="text-sm font-normal text-gray-900 dark:text-white truncate">
+              <span class="truncate text-sm font-semibold text-ink">
                 {{ formatReviewerNameForDisplay(review.patient_name) }}
               </span>
             </div>
-            <span class="text-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap flex-shrink-0">
+            <span class="shrink-0 whitespace-nowrap text-xs font-medium text-ink-faint">
               {{ formatDate(review.created_at) }}
             </span>
           </div>
           
-          <p v-if="review.comment" class="text-gray-700 dark:text-gray-300 leading-relaxed">
+          <p v-if="review.comment" class="text-[15px] leading-relaxed text-ink-soft">
             {{ review.comment }}
           </p>
           
-          <div v-if="review.response" class="mt-4 p-4 bg-primary-50 dark:bg-primary-900/20 rounded-lg border-l-4 border-primary-500 dark:border-primary-400">
+          <div v-if="review.response" class="mt-4 rounded-2xl bg-white p-4">
             <div class="flex items-start gap-2 mb-2">
-              <UIcon name="i-lucide-message-circle-reply" class="w-4 h-4 text-primary-600 dark:text-primary-400 mt-0.5 flex-shrink-0" />
-              <div class="text-sm font-normal text-primary-900 dark:text-primary-100">
+              <UIcon name="i-lucide-message-circle-reply" class="mt-0.5 size-4 shrink-0 text-ink" />
+              <div class="text-sm font-semibold text-ink">
                 Réponse du professionnel
               </div>
             </div>
-            <p class="text-sm text-primary-800 dark:text-primary-200 leading-relaxed ml-6">{{ review.response }}</p>
+            <p class="ml-6 text-sm leading-relaxed text-ink-soft">{{ review.response }}</p>
           </div>
         </div>
       </UCard>
     </div>
 
-    <div v-else class="rounded-xl bg-gray-50 p-4 dark:bg-gray-900">
-      <p class="text-sm text-gray-600 dark:text-gray-300">Aucun avis pour le moment. Les patients peuvent partager leur expérience après un rendez-vous terminé.</p>
+    <div v-else class="rounded-[18px] bg-mist p-5">
+      <p class="text-sm text-ink-soft">Aucun avis pour le moment. Les patients peuvent partager leur expérience après un rendez-vous terminé.</p>
     </div>
 
     <!-- Modal formulaire avis -->

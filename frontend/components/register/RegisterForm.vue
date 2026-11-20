@@ -1,20 +1,16 @@
 <template>
-  <div class="w-full max-w-xl mx-auto">
-    <UCard class="overflow-hidden shadow-xl" :ui="{ body: 'p-6 sm:p-8' }">
-      <template #header>
-        <div class="text-center pb-2">
-          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-4" :class="headerIconBg">
-            <UIcon :name="headerIcon" class="w-7 h-7 text-white" />
-          </div>
-          <h1 class="text-2xl sm:text-3xl font-normal text-foreground">
-            {{ title }}
-          </h1>
-          <p class="text-muted mt-2 text-sm sm:text-base">
-            {{ subtitle }}
-          </p>
-        </div>
-      </template>
-
+  <div class="w-full">
+      <div class="pb-8">
+        <span class="mb-5 inline-flex size-12 items-center justify-center rounded-full bg-mint text-ink" aria-hidden="true">
+          <UIcon :name="headerIcon" class="size-5" />
+        </span>
+        <h1 class="text-[clamp(2rem,3.4vw,2.75rem)] font-medium leading-[1.1] tracking-[-0.03em] text-ink">
+          {{ title }}
+        </h1>
+        <p class="mt-3 text-[15px] leading-relaxed text-ink-soft">
+          {{ subtitle }}
+        </p>
+      </div>
       <form class="space-y-5" @submit.prevent="onSubmit">
         <UFormField label="Email" name="email" required class="w-full">
           <UInput
@@ -169,27 +165,23 @@
           size="lg"
           :loading="loading"
           :disabled="!canSubmit"
-          class="mt-6 w-full py-3 text-base font-medium"
-          :color="resolveUiColor(submitColor)"
+          class="mt-6 w-full rounded-full font-semibold"
+          color="neutral"
         >
           {{ submitLabel }}
         </UButton>
       </form>
 
-      <template #footer>
-        <p class="text-center text-sm text-muted">
-          Déjà un compte ?
-          <NuxtLink :to="'/login'" class="font-medium text-primary hover:underline">
-            Se connecter
-          </NuxtLink>
-        </p>
-      </template>
-    </UCard>
+      <p class="mt-6 text-center text-sm text-ink-soft">
+        Déjà un compte ?
+        <NuxtLink :to="'/login'" class="font-semibold text-ink underline underline-offset-4">
+          Se connecter
+        </NuxtLink>
+      </p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { resolveUiColor } from '~/utils/ui-appearance';
 import ProEmploiField from '~/components/profile/ProEmploiField.vue';
 import {
   isProIpaEmploi,

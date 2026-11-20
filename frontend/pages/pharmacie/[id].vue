@@ -1,16 +1,16 @@
 <template>
-  <div class="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] sm:pt-12">
+  <div class="mx-auto flex w-full max-w-lg flex-1 flex-col px-4 pt-8 font-display text-ink pb-[max(2rem,env(safe-area-inset-bottom))] sm:pt-12">
     <div v-if="pending" class="flex flex-1 items-center justify-center py-16" aria-live="polite">
       <UIcon name="i-lucide-loader-2" class="h-8 w-8 animate-spin text-primary" />
       <span class="sr-only">Chargement de la pharmacie…</span>
     </div>
 
     <div v-else-if="!pharmacy" class="flex flex-1 flex-col items-center justify-center py-16 text-center">
-      <span class="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gray-100 text-gray-500 dark:bg-gray-900">
+      <span class="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gray-100 text-ink-soft dark:bg-gray-900">
         <UIcon name="i-lucide-store" class="h-6 w-6" />
       </span>
-      <h1 class="font-heading text-xl font-semibold text-gray-900 dark:text-white">Pharmacie introuvable</h1>
-      <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">Ce lien n'est plus valide.</p>
+      <h1 class="font-display text-xl font-semibold text-ink">Pharmacie introuvable</h1>
+      <p class="mt-2 text-sm text-ink-soft">Ce lien n'est plus valide.</p>
       <UButton to="/" color="neutral" variant="outline" class="mt-6 min-h-11">
         Retour à l'accueil
       </UButton>
@@ -21,8 +21,8 @@
         <span class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 dark:bg-primary-950/40">
           <UIcon name="i-lucide-store" class="h-7 w-7" />
         </span>
-        <h1 class="font-heading text-2xl font-semibold text-gray-900 dark:text-white">{{ pharmacy.name }}</h1>
-        <p v-if="pharmacy.city" class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ pharmacy.city }}</p>
+        <h1 class="font-display text-2xl font-semibold text-ink">{{ pharmacy.name }}</h1>
+        <p v-if="pharmacy.city" class="mt-1 text-sm text-ink-soft">{{ pharmacy.city }}</p>
       </header>
 
       <div class="mt-8 flex flex-col gap-3">
@@ -33,7 +33,7 @@
           class="flex min-h-[72px] items-center gap-4 rounded-2xl px-4 py-4 text-left transition-colors"
           :class="orderEnabled
             ? 'bg-primary-600 text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700'
-            : 'cursor-not-allowed border border-gray-200 bg-gray-50 text-gray-500 dark:border-gray-800 dark:bg-gray-900'"
+            : 'cursor-not-allowed border border-gray-200 bg-white text-ink-soft dark:border-gray-800 dark:bg-gray-900'"
         >
           <UIcon name="i-lucide-pill" class="h-6 w-6 shrink-0" />
           <span class="min-w-0 flex-1">
@@ -50,7 +50,7 @@
           <UIcon name="i-lucide-calendar-plus" class="h-6 w-6 shrink-0 text-primary-600" />
           <span class="min-w-0 flex-1">
             <span class="block text-base font-semibold">Prendre rendez-vous</span>
-            <span class="mt-0.5 block text-sm text-gray-600 dark:text-gray-400">Prélèvement ou soin à domicile</span>
+            <span class="mt-0.5 block text-sm text-ink-soft">Prélèvement ou soin à domicile</span>
           </span>
           <UIcon name="i-lucide-chevron-right" class="h-5 w-5 shrink-0 text-gray-400" />
         </NuxtLink>

@@ -1,11 +1,11 @@
 <template>
-  <div role="group" :aria-label="ariaLabel" class="mb-5 flex max-w-full gap-2 overflow-x-auto pb-2 sm:flex-wrap">
+  <div role="group" :aria-label="ariaLabel" class="mb-6 inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-mist p-1">
     <button v-for="tab in tabs" :key="tab.value" type="button"
       :aria-pressed="modelValue === tab.value"
-      class="min-h-11 shrink-0 rounded-xl border px-4 py-2 text-sm font-medium transition-colors"
+      class="min-h-10 shrink-0 rounded-full px-4 text-[13px] font-semibold transition-colors"
       :class="modelValue === tab.value
-        ? 'border-primary-700 bg-primary-50 text-primary-950 dark:border-primary-400 dark:bg-primary-950 dark:text-primary-100'
-        : 'border-gray-200 bg-white text-gray-600 hover:border-primary-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300'"
+        ? 'bg-white text-ink shadow-[0_1px_2px_rgb(15_31_29/0.08)]'
+        : 'text-ink-soft hover:text-ink'"
       @click="modelValue = modelValue === tab.value ? deselectTo : tab.value"
     >{{ tab.label }}</button>
   </div>

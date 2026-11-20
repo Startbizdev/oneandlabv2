@@ -2,7 +2,7 @@
   <!-- État de chargement -->
   <div
     v-if="loading"
-    :class="embedded ? 'py-12 flex items-center justify-center' : 'min-h-screen flex items-center justify-center bg-app-canvas dark:bg-gray-950'"
+    :class="embedded ? 'py-12 flex items-center justify-center' : 'min-h-screen flex items-center justify-center bg-white font-display text-ink'"
   >
     <div class="text-center space-y-4">
       <div class="relative">
@@ -18,7 +18,7 @@
   <!-- État d'erreur : empty state marketing (infirmiers / laboratoires) -->
   <div
     v-else-if="error"
-    :class="embedded ? 'px-2 py-4' : 'min-h-screen flex items-center justify-center bg-app-canvas dark:bg-gray-950 px-4 py-12'"
+    :class="embedded ? 'px-2 py-4' : 'min-h-screen flex items-center justify-center bg-white font-display text-ink px-4 py-12'"
   >
     <div v-if="embedded" class="w-full">
       <UAlert
@@ -58,428 +58,125 @@
     </div>
   </div>
 
-  <!-- Contenu principal (design partagé infirmier / lab) -->
-  <div
-    v-else-if="profile"
-    :class="embedded ? 'bg-app-canvas dark:bg-gray-950' : 'min-h-screen bg-app-canvas dark:bg-gray-950'"
-  >
-    <PublicProfileHeader
-      :profile="{ ...profile, reviews: profile.reviews }"
-      :is-accepting="isAccepting"
-      :share-url="shareUrl"
-      :share-profile-name="profile.name || `${profile.first_name || ''} ${profile.last_name || ''}`.trim() || 'Profil'"
-      :share-profile-type="type"
-      :share-address="address ?? undefined"
-    />
-
-    <!-- Mobile : CTA + disponibilité juste sous le hero -->
-    <div class="lg:hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2">
-      <div class="space-y-3">
-        <UButton
-          :to="bookingUrl"
-          color="primary"
-          size="xl"
-          block
-          :disabled="!isAccepting"
-          class="font-medium justify-center text-base py-4"
-        >
-          <UIcon name="i-lucide-calendar-plus" class="h-5 w-5 mr-2" />
-          Réserver une visite
-        </UButton>
-      </div>
-    </div>
-
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-16">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
-        <!-- Colonne principale : Bio, Services, Avis, FAQ (FAQ sous Avis) -->
-        <div class="lg:col-span-2 space-y-6 lg:space-y-8">
-          <!-- À propos : biographie + expérience et diplômes (infirmier) -->
-          <UCard
-            v-if="aboutSectionHasContent(profile)"
-            class="shadow-sm hover:shadow-md transition-shadow duration-300 border-0 ring-1 ring-gray-200 dark:ring-gray-800"
-            :ui="{ body: 'p-6 lg:p-8' }"
-          >
-            <PublicProfileBio :biography="profile.biography" :about-title="aboutTitle(profile)" />
-          </UCard>
-
-          <!-- Mobile : Expérience + Diplômes juste sous À propos (infirmier) -->
-          <UCard
-            v-if="type === 'nurse' && (profile.years_experience || (profile.qualifications?.length > 0))"
-            class="lg:hidden shadow-sm border-0 ring-1 ring-gray-200 dark:ring-gray-800"
-            :ui="{ body: 'p-5 sm:p-6' }"
-          >
-            <div class="space-y-4">
-              <div v-if="profile.years_experience">
-                <div class="flex items-center gap-2 mb-2">
-                  <UIcon name="i-lucide-briefcase" class="w-4 h-4 text-gray-500 dark:text-gray-400 shrink-0" />
-                  <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Expérience</p>
-                </div>
-                <ul class="space-y-1.5 text-sm text-gray-700 dark:text-gray-300">
-                  <li class="flex items-start gap-2">
-                    <span class="text-primary-500 dark:text-primary-400 mt-0.5 shrink-0">·</span>
-                    <span>{{ yearsExperienceLabel(profile.years_experience) }}</span>
-                  </li>
-                </ul>
-              </div>
-              <div v-if="profile.qualifications?.length" :class="profile.years_experience ? 'pt-3 border-t border-gray-200 dark:border-gray-700' : ''">
-                <div class="flex items-center gap-2 mb-2">
-                  <UIcon name="i-lucide-graduation-cap" class="w-4 h-4 text-gray-500 dark:text-gray-400 shrink-0" />
-                  <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Diplômes et formations</p>
-                </div>
-                <ul class="space-y-1.5 text-sm text-gray-700 dark:text-gray-300">
-                  <li v-for="q in profile.qualifications" :key="q.code" class="flex items-start gap-2">
-                    <span class="text-primary-500 dark:text-primary-400 mt-0.5 shrink-0">·</span>
-                    <span>{{ q.label }}</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </UCard>
-
-          <UCard
-            v-if="type === 'pro' && profile.emploi"
-            class="shadow-sm border-0 ring-1 ring-gray-200 dark:ring-gray-800"
-            :ui="{ body: 'p-5 sm:p-6' }"
-          >
-            <div class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-              <UIcon name="i-lucide-briefcase-medical" class="w-4 h-4 text-primary-500 shrink-0" />
-              <span>{{ profile.emploi }}</span>
-            </div>
-          </UCard>
-
-          <!-- Infirmier / pro : site + réseaux -->
-          <UCard
-            v-if="(type === 'nurse' || type === 'pro') && nurseExtraHasContent(profile)"
-            class="shadow-sm hover:shadow-md transition-shadow duration-300 border-0 ring-1 ring-gray-200 dark:ring-gray-800"
-            :ui="{ body: 'p-6 lg:p-8' }"
-          >
-            <div class="space-y-5">
-              <h3 class="text-xl font-normal text-gray-900 dark:text-white flex items-center gap-2">
-                <UIcon name="i-lucide-link" class="w-5 h-5 text-primary-500" />
-                Liens utiles
-              </h3>
-              <div v-if="profile.website_url" class="flex items-center gap-2">
-                <UIcon name="i-lucide-globe" class="w-5 h-5 text-gray-500 dark:text-gray-400 shrink-0" />
-                <a :href="profile.website_url" target="_blank" rel="noopener noreferrer" class="text-primary-600 dark:text-primary-400 hover:underline">
-                  Visiter le site
-                </a>
-              </div>
-              <div v-if="socialLinksCount(profile.social_links) > 0" class="flex flex-wrap items-center gap-3">
-                <a
-                  v-if="profile.social_links?.facebook"
-                  :href="profile.social_links.facebook"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-primary-50 dark:hover:bg-primary-900/30 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
-                  aria-label="Facebook"
-                >
-                  <UIcon name="i-simple-icons-facebook" class="w-5 h-5" />
-                </a>
-                <a
-                  v-if="profile.social_links?.linkedin"
-                  :href="profile.social_links.linkedin"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-primary-50 dark:hover:bg-primary-900/30 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
-                  aria-label="LinkedIn"
-                >
-                  <UIcon name="i-simple-icons-linkedin" class="w-5 h-5" />
-                </a>
-                <a
-                  v-if="profile.social_links?.instagram"
-                  :href="profile.social_links.instagram"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-primary-50 dark:hover:bg-primary-900/30 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
-                  aria-label="Instagram"
-                >
-                  <UIcon name="i-simple-icons-instagram" class="w-5 h-5" />
-                </a>
-              </div>
-            </div>
-          </UCard>
-
-          <!-- Mobile : site web & réseaux (sidebar masquée sur mobile) -->
-          <div
-            v-if="type === 'lab' && labExtraHasContent(profile)"
-            class="lg:hidden w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 overflow-hidden"
-          >
-            <div class="px-3 py-2 border-b border-gray-100 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-800/50">
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                Site web & réseaux
-              </p>
-            </div>
-            <div class="divide-y divide-gray-100 dark:divide-gray-800">
-              <div v-if="hasWebsiteUrl(profile)" class="px-3 pt-3 pb-0">
-                <a
-                  :href="normalizeUrl(profile.website_url)"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="flex items-center justify-center gap-2 w-full min-w-0 py-3 rounded-xl bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 hover:bg-primary-200 dark:hover:bg-primary-800/50 transition-colors active:scale-[0.98] box-border"
-                >
-                  <UIcon name="i-lucide-globe" class="h-5 w-5 shrink-0" />
-                  <span class="text-sm font-medium truncate">Visiter le site web</span>
-                </a>
-              </div>
-              <div
-                v-if="socialLinksCount(profile.social_links) > 0"
-                class="grid grid-cols-3 gap-2 px-3 py-3 w-full"
-              >
-                <a
-                  v-if="profile.social_links?.facebook"
-                  :href="profile.social_links.facebook"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="flex flex-col items-center justify-center gap-2 min-w-0 w-full rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-[#1877f2] hover:text-white dark:hover:bg-[#1877f2] dark:hover:text-white transition-colors py-3 px-2"
-                  aria-label="Facebook"
-                >
-                  <UIcon name="i-simple-icons-facebook" class="h-6 w-6 shrink-0" />
-                  <span class="text-xs font-medium truncate w-full text-center">Facebook</span>
-                </a>
-                <a
-                  v-if="profile.social_links?.instagram"
-                  :href="profile.social_links.instagram"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="flex flex-col items-center justify-center gap-2 min-w-0 w-full rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gradient-to-br hover:from-[#f58529] hover:via-[#dd2a7b] hover:to-[#8134af] hover:text-white dark:hover:from-[#f58529] dark:hover:via-[#dd2a7b] dark:hover:to-[#8134af] dark:hover:text-white transition-colors py-3 px-2"
-                  aria-label="Instagram"
-                >
-                  <UIcon name="i-simple-icons-instagram" class="h-6 w-6 shrink-0" />
-                  <span class="text-xs font-medium truncate w-full text-center">Instagram</span>
-                </a>
-                <a
-                  v-if="profile.social_links?.linkedin"
-                  :href="profile.social_links.linkedin"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="flex flex-col items-center justify-center gap-2 min-w-0 w-full rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-[#0a66c2] hover:text-white dark:hover:bg-[#0a66c2] dark:hover:text-white transition-colors py-3 px-2"
-                  aria-label="LinkedIn"
-                >
-                  <UIcon name="i-simple-icons-linkedin" class="h-6 w-6 shrink-0" />
-                  <span class="text-xs font-medium truncate w-full text-center">LinkedIn</span>
-                </a>
-              </div>
-            </div>
+  <!-- Contenu principal : refait avec l'identité du site public (photo/carte à droite, blocs doux, pas de cartes imbriquées) -->
+  <div v-else-if="profile" class="bg-white pb-20 font-display text-ink" :class="embedded ? '' : 'min-h-screen'">
+    <!-- En-tête -->
+    <section class="grid gap-6 px-4 pt-6 sm:px-6 lg:grid-cols-[1fr_1.04fr] lg:gap-10 lg:px-10 lg:pt-10" :class="embedded ? '!grid-cols-1 !px-4' : ''">
+      <div class="flex flex-col justify-center lg:py-10">
+        <div class="flex items-center gap-4">
+          <div class="size-20 shrink-0 overflow-hidden rounded-full bg-mist sm:size-24">
+            <img v-if="profile.profile_image_url" :src="profile.profile_image_url" :alt="`Photo de ${displayName}`" class="size-full object-cover" />
+            <span v-else class="flex size-full items-center justify-center text-ink" aria-hidden="true"><UIcon :name="type === 'nurse' ? 'i-lucide-stethoscope' : type === 'pro' ? 'i-lucide-user-round' : 'i-lucide-flask-conical'" class="size-8" /></span>
           </div>
-
-          <UCard
-            v-if="servicesToShow.length > 0"
-            class="shadow-sm hover:shadow-md transition-shadow duration-300 border-0 ring-1 ring-gray-200 dark:ring-gray-800"
-            :ui="{ body: 'p-6 lg:p-8' }"
+          <span class="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold" :class="isAccepting ? 'bg-mint text-ink' : 'bg-mist text-ink-soft'">
+            <span class="size-1.5 rounded-full" :class="isAccepting ? 'bg-primary-500' : 'bg-ink-faint'" aria-hidden="true" />{{ isAccepting ? 'Accepte les rendez-vous' : 'Indisponible pour le moment' }}
+          </span>
+        </div>
+        <h1 class="mt-6 text-[clamp(2.25rem,4.2vw,3.5rem)] font-medium leading-[1.08] tracking-[-0.035em] text-ink">{{ displayName }}</h1>
+        <p class="mt-3 text-[15px] text-ink-soft">
+          <template v-if="type === 'pro' && profile.emploi">{{ profile.emploi }} · </template>
+          <template v-if="profile.reviews?.stats?.total_reviews > 0">
+            <UIcon name="i-lucide-star" class="inline size-4 -translate-y-px text-amber-500" aria-hidden="true" />
+            {{ Number(profile.reviews.stats.average_rating).toFixed(1) }} / 5 · {{ profile.reviews.stats.total_reviews }} avis
+          </template>
+          <template v-else-if="type !== 'pro'">Aucun avis pour le moment</template>
+          <template v-if="cityDirectoryHref && cityDirectoryLabel"> · <NuxtLink :to="cityDirectoryHref" class="font-semibold text-ink underline underline-offset-4">{{ cityDirectoryLabel }}</NuxtLink></template>
+        </p>
+        <div class="mt-8 flex flex-wrap items-center gap-2">
+          <NuxtLink
+            v-if="isAccepting"
+            :to="bookingUrl"
+            class="group inline-flex min-h-12 items-center gap-2 rounded-full bg-ink px-6 text-sm font-semibold text-white transition-colors hover:bg-ink/85"
           >
-            <PublicProfileServices
-              :specializations="servicesToShow"
-              :title="type === 'nurse' ? 'Soins proposés' : 'Services proposés'"
-              :icon="type === 'nurse' ? 'i-lucide-stethoscope' : 'i-lucide-flask-conical'"
-            />
-          </UCard>
+            Réserver une visite<UIcon name="i-lucide-arrow-right" class="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </NuxtLink>
+          <span v-else class="inline-flex min-h-12 items-center rounded-full bg-mist px-6 text-sm font-semibold text-ink-faint">Réserver une visite</span>
+          <PublicProfileShare v-if="shareUrl" :share-url="shareUrl" :profile-name="displayName" :profile-type="type" :address="address ?? undefined" compact />
+        </div>
+      </div>
+      <div v-if="!embedded" class="relative min-h-[300px] overflow-hidden rounded-[22px] bg-mist lg:min-h-[440px]">
+        <ClientOnly v-if="mapCenter && radiusKm != null && radiusKm > 0">
+          <PublicProfileMapSquare class="absolute inset-0 size-full" :lat="mapCenter.lat" :lng="mapCenter.lng" :half-side-km="radiusKm" />
+          <template #fallback><div class="absolute inset-0 flex items-center justify-center"><UIcon name="i-lucide-map-pin" class="size-8 text-ink-faint" /></div></template>
+        </ClientOnly>
+        <ClientOnly v-else-if="mapQuery">
+          <iframe :src="mapIframeSrc" class="absolute inset-0 size-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Carte" />
+        </ClientOnly>
+        <img v-else :src="type === 'lab' ? '/images/landing/pexels/labo-prelevement.webp' : '/images/landing/pexels/soin-domicile-tension.webp'" alt="" class="absolute inset-0 size-full object-cover" />
+        <div v-if="address || (radiusKm != null && radiusKm > 0)" class="absolute bottom-4 left-4 right-4 flex items-center gap-3 rounded-2xl bg-white p-2 pr-4 shadow-[0_6px_24px_rgb(15_31_29/0.10)] sm:right-auto">
+          <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-mint text-ink" aria-hidden="true"><UIcon name="i-lucide-map-pin" class="size-4" /></span>
+          <p class="min-w-0 text-sm leading-tight text-ink">
+            <span class="block font-semibold">{{ type === 'nurse' ? 'Zone d’intervention' : 'Adresse' }}</span>
+            <span class="block whitespace-pre-line text-ink-soft">{{ address || '' }}<template v-if="radiusKm != null && radiusKm > 0">{{ address ? ' · ' : '' }}{{ Math.round(radiusKm) }} km autour</template></span>
+          </p>
+        </div>
+      </div>
+    </section>
 
-          <UCard
-            v-if="type !== 'pro' && profile?.reviews"
-            class="shadow-sm hover:shadow-md transition-shadow duration-300 border-0 ring-1 ring-gray-200 dark:ring-gray-800"
-            :ui="{ body: 'p-6 lg:p-8' }"
-          >
-            <PublicProfileReviews
-              :reviews="profile.reviews"
-              :reviewee-id="profile.id"
-              :reviewee-type="type === 'nurse' ? 'nurse' : 'subaccount'"
-              @submitted="$emit('review-submitted')"
-            />
-          </UCard>
+    <!-- Contenu -->
+    <div class="mt-12 grid gap-10 px-4 sm:px-6 lg:mt-16 lg:grid-cols-[1fr_360px] lg:gap-12 lg:px-10" :class="embedded ? '!grid-cols-1 !px-4' : ''">
+      <div class="min-w-0 space-y-14">
+        <section v-if="aboutSectionHasContent(profile)">
+          <PublicProfileBio :biography="profile.biography" :about-title="aboutTitle(profile)" />
+        </section>
+        <PublicProfileServices
+          v-if="servicesToShow.length > 0"
+          :specializations="servicesToShow"
+          :title="type === 'nurse' ? 'Soins proposés' : 'Services proposés'"
+          :icon="type === 'nurse' ? 'i-lucide-stethoscope' : 'i-lucide-flask-conical'"
+          :narrow-panel="embedded"
+        />
+        <PublicProfileReviews
+          v-if="type !== 'pro' && profile?.reviews"
+          :reviews="profile.reviews"
+          :reviewee-id="profile.id"
+          :reviewee-type="type === 'nurse' ? 'nurse' : 'subaccount'"
+          @submitted="$emit('review-submitted')"
+        />
+        <PublicProfileFAQ v-if="faqItems && faqItems.length > 0" :faq="faqItems" />
+      </div>
 
-          <!-- FAQ : section sous Avis (pas dans la sidebar) -->
-          <UCard
-            v-if="faqItems && faqItems.length > 0"
-            class="shadow-sm hover:shadow-md transition-shadow duration-300 border-0 ring-1 ring-gray-200 dark:ring-gray-800"
-            :ui="{ body: 'p-6 lg:p-8' }"
+      <aside class="space-y-3 lg:sticky lg:top-24 lg:self-start">
+        <div class="rounded-[22px] bg-ink p-6 text-white">
+          <p class="text-lg font-medium leading-snug">{{ isAccepting ? 'Prenez rendez-vous à domicile.' : 'Indisponible pour le moment' }}</p>
+          <p class="mt-2 text-sm text-white/65">{{ acceptanceLabel }}</p>
+          <NuxtLink
+            v-if="isAccepting"
+            :to="bookingUrl"
+            class="mt-6 flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary-500 text-sm font-semibold text-primary-950 transition-colors hover:bg-primary-400"
           >
-            <PublicProfileFAQ :faq="faqItems" />
-          </UCard>
+            Réserver une visite<UIcon name="i-lucide-arrow-right" class="size-4" aria-hidden="true" />
+          </NuxtLink>
         </div>
 
-        <!-- Sidebar : CTA, Stats, Adresse + carte -->
-        <div class="lg:col-span-1">
-          <div class="sticky top-20 sm:top-24 space-y-6 z-40">
-            <!-- CTA + Disponibilité : masqué sur mobile (affiché sous le hero) -->
-            <div class="hidden lg:block space-y-3">
-              <UButton
-                :to="bookingUrl"
-                color="primary"
-                size="xl"
-                block
-                :disabled="!isAccepting"
-                class="font-medium justify-center text-base py-4"
-              >
-                <UIcon name="i-lucide-calendar-plus" class="h-5 w-5 mr-2" />
-                Réserver une visite
-              </UButton>
-              <!-- Lab : horaires juste en dessous -->
-              <OpeningHoursWeek
-                v-if="type === 'lab' && openingHoursRows(profile?.opening_hours).length > 0"
-                :opening-hours="profile?.opening_hours"
-              />
-              <!-- Lab : site web & réseaux (sous les horaires, même style compact) -->
-              <div
-                v-if="type === 'lab' && labExtraHasContent(profile)"
-                class="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 overflow-hidden"
-              >
-                <div class="px-2.5 py-1.5 border-b border-gray-100 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-800/50">
-                  <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                    Site web & réseaux
-                  </p>
-                </div>
-                <div class="divide-y divide-gray-100 dark:divide-gray-800">
-                  <div v-if="hasWebsiteUrl(profile)" class="px-2.5 pt-2.5 pb-0">
-                    <a
-                      :href="normalizeUrl(profile.website_url)"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="flex items-center justify-center gap-2 w-full min-w-0 py-2.5 rounded-lg bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 hover:bg-primary-200 dark:hover:bg-primary-800/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 box-border"
-                    >
-                      <UIcon name="i-lucide-globe" class="h-4 w-4 shrink-0" />
-                      <span class="text-sm font-medium truncate">Visiter le site web</span>
-                    </a>
-                  </div>
-                  <div
-                    v-if="socialLinksCount(profile.social_links) > 0"
-                    class="grid grid-cols-3 gap-1.5 px-2.5 py-2.5 w-full"
-                  >
-                    <a
-                      v-if="profile.social_links?.facebook"
-                      :href="profile.social_links.facebook"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="flex flex-col items-center justify-center gap-1 min-w-0 w-full rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-[#1877f2] hover:text-white dark:hover:bg-[#1877f2] dark:hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 py-2 px-1"
-                      aria-label="Facebook"
-                    >
-                      <UIcon name="i-simple-icons-facebook" class="h-5 w-5 shrink-0" />
-                      <span class="text-[10px] font-medium truncate w-full text-center leading-tight">Facebook</span>
-                    </a>
-                    <a
-                      v-if="profile.social_links?.instagram"
-                      :href="profile.social_links.instagram"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="flex flex-col items-center justify-center gap-1 min-w-0 w-full rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gradient-to-br hover:from-[#f58529] hover:via-[#dd2a7b] hover:to-[#8134af] hover:text-white dark:hover:from-[#f58529] dark:hover:via-[#dd2a7b] dark:hover:to-[#8134af] dark:hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 py-2 px-1"
-                      aria-label="Instagram"
-                    >
-                      <UIcon name="i-simple-icons-instagram" class="h-5 w-5 shrink-0" />
-                      <span class="text-[10px] font-medium truncate w-full text-center leading-tight">Instagram</span>
-                    </a>
-                    <a
-                      v-if="profile.social_links?.linkedin"
-                      :href="profile.social_links.linkedin"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="flex flex-col items-center justify-center gap-1 min-w-0 w-full rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-[#0a66c2] hover:text-white dark:hover:bg-[#0a66c2] dark:hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 py-2 px-1"
-                      aria-label="LinkedIn"
-                    >
-                      <UIcon name="i-simple-icons-linkedin" class="h-5 w-5 shrink-0" />
-                      <span class="text-[10px] font-medium truncate w-full text-center leading-tight">LinkedIn</span>
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Carte Expérience + Diplômes (infirmier, sidebar ; masquée sur mobile, affichée sous À propos) -->
-            <UCard
-              v-if="type === 'nurse' && (profile.years_experience || (profile.qualifications?.length > 0))"
-              class="hidden lg:block shadow-sm border-0 ring-1 ring-gray-200 dark:ring-gray-800"
-              :ui="{ body: 'p-5 sm:p-6' }"
-            >
-              <div class="space-y-4">
-                <div v-if="profile.years_experience">
-                  <div class="flex items-center gap-2 mb-2">
-                    <UIcon name="i-lucide-briefcase" class="w-4 h-4 text-gray-500 dark:text-gray-400 shrink-0" />
-                    <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Expérience</p>
-                  </div>
-                  <ul class="space-y-1.5 text-sm text-gray-700 dark:text-gray-300">
-                    <li class="flex items-start gap-2">
-                      <span class="text-primary-500 dark:text-primary-400 mt-0.5 shrink-0">·</span>
-                      <span>{{ yearsExperienceLabel(profile.years_experience) }}</span>
-                    </li>
-                  </ul>
-                </div>
-                <div v-if="profile.qualifications?.length" :class="profile.years_experience ? 'pt-3 border-t border-gray-200 dark:border-gray-700' : ''">
-                  <div class="flex items-center gap-2 mb-2">
-                    <UIcon name="i-lucide-graduation-cap" class="w-4 h-4 text-gray-500 dark:text-gray-400 shrink-0" />
-                    <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Diplômes et formations</p>
-                  </div>
-                  <ul class="space-y-1.5 text-sm text-gray-700 dark:text-gray-300">
-                    <li v-for="q in profile.qualifications" :key="q.code" class="flex items-start gap-2">
-                      <span class="text-primary-500 dark:text-primary-400 mt-0.5 shrink-0">·</span>
-                      <span>{{ q.label }}</span>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </UCard>
-
-            <!-- Adresse / Zone d'intervention : même design que Horaires (compact, homogène) -->
-            <div class="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 overflow-hidden">
-              <div class="px-2.5 py-1.5 border-b border-gray-100 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-800/50">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                  {{ type === 'nurse' ? "Zone d'intervention" : 'Adresse' }}
-                </p>
-              </div>
-              <!-- Carte -->
-              <div v-if="mapQuery" class="rounded-none overflow-hidden bg-gray-100 dark:bg-gray-800 h-[200px] w-full border-b border-gray-100 dark:border-gray-800">
-                <ClientOnly v-if="mapCenter && radiusKm != null && radiusKm > 0">
-                  <PublicProfileMapSquare
-                    :lat="mapCenter.lat"
-                    :lng="mapCenter.lng"
-                    :half-side-km="radiusKm"
-                  />
-                  <template #fallback>
-                    <div class="w-full h-[200px] flex items-center justify-center">
-                      <UIcon name="i-lucide-map-pin" class="w-10 h-10 text-gray-400" />
-                    </div>
-                  </template>
-                </ClientOnly>
-                <ClientOnly v-else>
-                  <iframe
-                    :src="mapIframeSrc"
-                    class="w-full h-[200px] border-0 block"
-                    loading="lazy"
-                    referrerpolicy="no-referrer-when-downgrade"
-                    title="Carte"
-                  />
-                  <template #fallback>
-                    <div class="w-full h-[200px] flex items-center justify-center">
-                      <UIcon name="i-lucide-map-pin" class="w-10 h-10 text-gray-400" />
-                    </div>
-                  </template>
-                </ClientOnly>
-              </div>
-              <ul class="divide-y divide-gray-100 dark:divide-gray-800">
-                <li class="flex items-start justify-between gap-2 px-2.5 py-1.5">
-                  <span class="w-16 shrink-0 text-xs font-medium text-gray-700 dark:text-gray-300">Adresse</span>
-                  <span v-if="address" class="text-xs text-gray-600 dark:text-gray-300 whitespace-pre-line text-right leading-relaxed">
-                    {{ address }}
-                  </span>
-                  <span v-else class="text-xs text-gray-400 dark:text-gray-500">Non renseignée</span>
-                </li>
-                <li v-if="cityDirectoryHref && cityDirectoryLabel" class="flex items-center justify-between gap-2 px-2.5 py-1.5">
-                  <span class="w-16 shrink-0 text-xs font-medium text-gray-700 dark:text-gray-300">Ville</span>
-                  <NuxtLink
-                    :to="cityDirectoryHref"
-                    class="text-xs text-primary-600 dark:text-primary-400 hover:underline text-right"
-                  >
-                    {{ cityDirectoryLabel }}
-                  </NuxtLink>
-                </li>
-                <li v-if="(type === 'nurse' || type === 'lab') && radiusKm != null && radiusKm > 0" class="flex items-center justify-between gap-2 px-2.5 py-1.5">
-                  <span class="w-24 shrink-0 text-xs font-medium text-gray-700 dark:text-gray-300">Zone carrée</span>
-                  <span class="text-xs tabular-nums text-primary-600 dark:text-primary-400 font-medium text-right">
-                    {{ Math.round(radiusKm) }} km du centre au bord
-                  </span>
-                </li>
-              </ul>
+        <div v-if="type === 'nurse' && (profile.years_experience || profile.qualifications?.length)" class="space-y-4 rounded-[22px] bg-mist p-6">
+          <div v-if="profile.years_experience" class="flex items-start gap-3">
+            <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-white" aria-hidden="true"><UIcon name="i-lucide-briefcase" class="size-4" /></span>
+            <div><p class="text-xs text-ink-faint">Expérience</p><p class="text-sm font-semibold">{{ yearsExperienceLabel(profile.years_experience) }}</p></div>
+          </div>
+          <div v-if="profile.qualifications?.length" class="flex items-start gap-3">
+            <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-white" aria-hidden="true"><UIcon name="i-lucide-graduation-cap" class="size-4" /></span>
+            <div>
+              <p class="text-xs text-ink-faint">Diplômes et formations</p>
+              <ul class="mt-1 space-y-1 text-sm font-semibold"><li v-for="q in profile.qualifications" :key="q.code">{{ q.label }}</li></ul>
             </div>
           </div>
         </div>
-      </div>
+
+        <OpeningHoursWeek v-if="type === 'lab' && openingHoursRows(profile?.opening_hours).length > 0" :opening-hours="profile?.opening_hours" />
+
+        <div v-if="hasWebsiteUrl(profile) || socialLinksCount(profile.social_links) > 0" class="rounded-[22px] bg-mist p-6">
+          <p class="text-xs text-ink-faint">Site web et réseaux</p>
+          <a v-if="hasWebsiteUrl(profile)" :href="normalizeUrl(profile.website_url)" target="_blank" rel="noopener noreferrer" class="mt-3 flex min-h-11 items-center justify-between gap-2 rounded-full bg-white px-4 text-sm font-semibold text-ink hover:bg-line">
+            Visiter le site<UIcon name="i-lucide-arrow-up-right" class="size-4" aria-hidden="true" />
+          </a>
+          <div v-if="socialLinksCount(profile.social_links) > 0" class="mt-2 flex gap-2">
+            <a v-if="profile.social_links?.facebook" :href="profile.social_links.facebook" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="flex size-11 items-center justify-center rounded-full bg-white text-ink hover:bg-line"><UIcon name="i-lucide-facebook" class="size-4" /></a>
+            <a v-if="profile.social_links?.instagram" :href="profile.social_links.instagram" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="flex size-11 items-center justify-center rounded-full bg-white text-ink hover:bg-line"><UIcon name="i-lucide-instagram" class="size-4" /></a>
+            <a v-if="profile.social_links?.linkedin" :href="profile.social_links.linkedin" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" class="flex size-11 items-center justify-center rounded-full bg-white text-ink hover:bg-line"><UIcon name="i-lucide-linkedin" class="size-4" /></a>
+          </div>
+        </div>
+      </aside>
     </div>
   </div>
 </template>
@@ -515,6 +212,7 @@ const props = defineProps<{
 const embedded = computed(() => props.embedded === true)
 
 const type = toRef(() => props.type)
+const displayName = computed(() => props.profile?.name || `${props.profile?.first_name || ''} ${props.profile?.last_name || ''}`.trim() || 'Profil')
 
 const cityDirectoryHref = computed(() => {
   if (props.type === 'pro') return null

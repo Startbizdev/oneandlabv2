@@ -1,8 +1,8 @@
 <template>
-  <div class="container mx-auto px-4 py-6 sm:py-8 max-w-lg">
+  <div class="mx-auto max-w-lg px-4 py-6 font-display text-ink sm:py-8">
       <div v-if="loading" class="flex flex-col items-center justify-center py-8">
         <UIcon name="i-lucide-loader-2" class="w-7 h-7 animate-spin text-primary-500 mb-1.5" />
-        <p class="text-xs text-gray-500 dark:text-gray-400">Chargement...</p>
+        <p class="text-xs text-ink-soft">Chargement...</p>
       </div>
 
       <UEmpty
@@ -16,23 +16,23 @@
 
       <template v-else-if="data">
         <div class="text-center mb-3 shrink-0">
-          <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 mb-2">
-            <UIcon name="i-lucide-heart-pulse" class="w-6 h-6 text-primary-600 dark:text-primary-400" />
+          <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-mint mb-2">
+            <UIcon name="i-lucide-heart-pulse" class="w-6 h-6 text-ink" />
           </div>
-          <h1 class="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white leading-tight">
+          <h1 class="text-2xl font-medium tracking-[-0.02em] text-ink leading-tight">
             {{ data.isBatch && careItemsList.length > 1 ? 'Plusieurs soins à domicile' : 'Demande de soins à domicile' }}
           </h1>
-          <p class="text-sm sm:text-base text-gray-500 dark:text-gray-400 mt-1">
+          <p class="text-sm sm:text-base text-ink-soft mt-1">
             Connectez-vous pour voir le détail et l’accepter.
           </p>
         </div>
         <div class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden flex flex-col">
         <div v-if="data.addressFull" class="px-4 pt-4 pb-2 shrink-0">
-          <div class="flex items-center gap-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50 min-w-0">
+          <div class="flex items-center gap-3 p-3 rounded-lg bg-white dark:bg-gray-800/50 min-w-0">
             <UIcon name="i-lucide-map-pin" class="w-5 h-5 text-primary-500 flex-shrink-0" />
             <div class="min-w-0">
-              <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 leading-tight">Adresse</p>
-              <p class="text-sm font-medium text-gray-900 dark:text-white line-clamp-2">{{ data.addressFull }}</p>
+              <p class="text-xs sm:text-sm text-ink-soft leading-tight">Adresse</p>
+              <p class="text-sm font-medium text-ink line-clamp-2">{{ data.addressFull }}</p>
             </div>
           </div>
         </div>
@@ -43,7 +43,7 @@
           class="px-4 pb-3 space-y-2 shrink-0"
           :class="{ 'pt-4': !data.addressFull }"
         >
-          <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+          <p class="text-xs font-medium text-ink-soft uppercase tracking-wide">
             Soins prévus ({{ careItemsList.length }})
           </p>
           <ul class="space-y-2">
@@ -52,21 +52,21 @@
               :key="item.appointmentId"
               class="rounded-lg border border-gray-100 dark:border-gray-800 bg-gray-50/80 dark:bg-gray-800/40 p-3"
             >
-              <p class="text-sm font-semibold text-gray-900 dark:text-white">
+              <p class="text-sm font-semibold text-ink">
                 {{ idx + 1 }}. {{ item.categoryName }}
               </p>
               <div class="mt-2 grid grid-cols-2 gap-2 text-xs">
                 <div>
-                  <span class="text-gray-500 dark:text-gray-400">Date</span>
-                  <p class="font-medium text-gray-900 dark:text-white">{{ item.dateShort }}</p>
+                  <span class="text-ink-soft">Date</span>
+                  <p class="font-medium text-ink">{{ item.dateShort }}</p>
                 </div>
                 <div>
-                  <span class="text-gray-500 dark:text-gray-400">Créneau</span>
-                  <p class="font-medium text-gray-900 dark:text-white">{{ item.slotLabel }}</p>
+                  <span class="text-ink-soft">Créneau</span>
+                  <p class="font-medium text-ink">{{ item.slotLabel }}</p>
                 </div>
                 <div v-if="item.durationLabel" class="col-span-2">
-                  <span class="text-gray-500 dark:text-gray-400">Durée</span>
-                  <p class="font-medium text-gray-900 dark:text-white">{{ item.durationLabel }}</p>
+                  <span class="text-ink-soft">Durée</span>
+                  <p class="font-medium text-ink">{{ item.durationLabel }}</p>
                 </div>
               </div>
             </li>
@@ -79,32 +79,32 @@
           class="px-4 pb-3 grid grid-cols-2 gap-2 shrink-0"
           :class="{ 'pt-4': !data.addressFull }"
         >
-          <div class="flex items-center gap-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50 min-w-0">
+          <div class="flex items-center gap-3 p-3 rounded-lg bg-white dark:bg-gray-800/50 min-w-0">
             <UIcon name="i-lucide-calendar" class="w-5 h-5 text-primary-500 flex-shrink-0" />
             <div class="min-w-0">
-              <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 leading-tight">Date</p>
-              <p class="text-sm font-medium text-gray-900 dark:text-white">{{ data.dateShort }}</p>
+              <p class="text-xs sm:text-sm text-ink-soft leading-tight">Date</p>
+              <p class="text-sm font-medium text-ink">{{ data.dateShort }}</p>
             </div>
           </div>
-          <div class="flex items-center gap-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50 min-w-0">
+          <div class="flex items-center gap-3 p-3 rounded-lg bg-white dark:bg-gray-800/50 min-w-0">
             <UIcon name="i-lucide-clock" class="w-5 h-5 text-primary-500 flex-shrink-0" />
             <div class="min-w-0">
-              <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 leading-tight">Créneau</p>
-              <p class="text-sm font-medium text-gray-900 dark:text-white">{{ data.slotLabel }}</p>
+              <p class="text-xs sm:text-sm text-ink-soft leading-tight">Créneau</p>
+              <p class="text-sm font-medium text-ink">{{ data.slotLabel }}</p>
             </div>
           </div>
-          <div class="flex items-center gap-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50 min-w-0">
+          <div class="flex items-center gap-3 p-3 rounded-lg bg-white dark:bg-gray-800/50 min-w-0">
             <UIcon name="i-lucide-stethoscope" class="w-5 h-5 text-primary-500 flex-shrink-0" />
             <div class="min-w-0">
-              <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 leading-tight">Type</p>
-              <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ data.categoryName }}</p>
+              <p class="text-xs sm:text-sm text-ink-soft leading-tight">Type</p>
+              <p class="text-sm font-medium text-ink truncate">{{ data.categoryName }}</p>
             </div>
           </div>
-          <div v-if="data.durationLabel" class="flex items-center gap-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50 min-w-0">
+          <div v-if="data.durationLabel" class="flex items-center gap-3 p-3 rounded-lg bg-white dark:bg-gray-800/50 min-w-0">
             <UIcon name="i-lucide-calendar-range" class="w-5 h-5 text-primary-500 flex-shrink-0" />
             <div class="min-w-0">
-              <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 leading-tight">Durée</p>
-              <p class="text-sm font-medium text-gray-900 dark:text-white">{{ data.durationLabel }}</p>
+              <p class="text-xs sm:text-sm text-ink-soft leading-tight">Durée</p>
+              <p class="text-sm font-medium text-ink">{{ data.durationLabel }}</p>
             </div>
           </div>
         </div>
@@ -112,16 +112,16 @@
           v-if="data.patientAge != null"
           class="px-4 pb-3 shrink-0"
         >
-          <div class="flex items-center gap-3 p-3 rounded-lg bg-gray-50 dark:bg-gray-800/50 min-w-0">
+          <div class="flex items-center gap-3 p-3 rounded-lg bg-white dark:bg-gray-800/50 min-w-0">
             <UIcon name="i-lucide-user" class="w-5 h-5 text-primary-500 flex-shrink-0" />
             <div class="min-w-0">
-              <p class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 leading-tight">Âge patient</p>
-              <p class="text-sm font-medium text-gray-900 dark:text-white">{{ data.patientAge }} ans</p>
+              <p class="text-xs sm:text-sm text-ink-soft leading-tight">Âge patient</p>
+              <p class="text-sm font-medium text-ink">{{ data.patientAge }} ans</p>
             </div>
           </div>
         </div>
         <div class="p-4 pt-3 pb-4 space-y-4 shrink-0">
-          <p class="text-xs sm:text-sm text-center text-gray-500 dark:text-gray-400">
+          <p class="text-xs sm:text-sm text-center text-ink-soft">
             Infirmier(ère) ? Connectez-vous ou inscrivez-vous.
           </p>
           <div class="flex flex-col gap-3 w-full">
@@ -134,7 +134,7 @@
             </NuxtLink>
             <NuxtLink
               :to="registerUrl"
-              class="w-full flex items-center justify-center gap-2 rounded-xl border border-gray-300 dark:border-gray-600 px-4 py-3.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+              class="w-full flex items-center justify-center gap-2 rounded-xl border border-gray-300 dark:border-gray-600 px-4 py-3.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-800 transition-colors"
             >
               <UIcon name="i-lucide-user-plus" class="w-4 h-4 shrink-0" />
               M'inscrire

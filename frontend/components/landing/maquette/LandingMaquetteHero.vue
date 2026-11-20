@@ -21,20 +21,33 @@
       </div>
 
       <div v-if="!compact" class="mt-14 flex animate-fade-up flex-col gap-4 [animation-delay:260ms] lg:mt-auto">
-        <div class="flex items-center gap-3">
+        <div v-if="resolvedStats[1]" class="flex items-center gap-3">
           <div v-if="proAvatars.length" class="flex -space-x-2.5" aria-hidden="true">
             <img v-for="a in proAvatars" :key="a" :src="a" alt="" class="size-10 rounded-full bg-mist object-cover ring-2 ring-white" width="80" height="80" loading="lazy" />
           </div>
           <span v-else class="flex size-10 items-center justify-center rounded-full bg-mint text-ink" aria-hidden="true"><UIcon name="i-lucide-users" class="size-4" /></span>
-          <p v-if="resolvedStats[1]" class="text-sm leading-tight">
+          <p class="text-sm leading-tight">
             <strong class="block font-semibold text-ink">{{ resolvedStats[1].num }}</strong>
             <span class="text-ink-faint">{{ resolvedStats[1].rest.trim() }}</span>
           </p>
         </div>
-        <NuxtLink :to="partnerLink.to" class="group inline-flex min-h-11 items-center gap-3 self-start rounded-full bg-mist py-1.5 pl-4 pr-1.5 text-sm text-ink-soft transition-colors hover:bg-line">
-          {{ partnerLink.label }}
-          <span class="flex size-8 items-center justify-center rounded-full bg-mint text-ink transition-transform group-hover:translate-x-0.5" aria-hidden="true"><UIcon name="i-lucide-arrow-right" class="size-4" /></span>
-        </NuxtLink>
+        <nav class="w-full max-w-md rounded-[20px] bg-mist p-1.5" aria-label="Rejoindre Cary en tant que professionnel">
+          <p class="px-3 pb-1.5 pt-1 text-xs font-medium text-ink-soft">{{ partnerLabel }}</p>
+          <ul class="grid gap-1.5" :class="partnerLinks.length === 3 ? 'grid-cols-3' : 'grid-cols-2'">
+            <li v-for="link in partnerLinks" :key="link.to">
+              <NuxtLink
+                :to="link.to"
+                class="group flex h-full min-h-[72px] flex-col justify-between gap-2 rounded-[14px] bg-white p-2.5 transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-mint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-900"
+              >
+                <span class="flex items-center justify-between">
+                  <span class="flex size-7 items-center justify-center rounded-full bg-mint text-ink transition-colors group-hover:bg-white" aria-hidden="true"><UIcon :name="link.icon" class="size-3.5" /></span>
+                  <UIcon name="i-lucide-arrow-up-right" class="size-3.5 text-ink-faint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden="true" />
+                </span>
+                <span class="text-[13px] font-semibold leading-tight text-ink">{{ link.label }}</span>
+              </NuxtLink>
+            </li>
+          </ul>
+        </nav>
       </div>
     </div>
 
@@ -169,10 +182,11 @@ const titleParts = computed<[string, string] | null>(() => {
   const i = t.indexOf(h);
   return i < 0 ? null : [t.slice(0, i), t.slice(i + h.length)];
 });
-/** Pilule « partenaires » : renvoie vers l'espace pro (texte repris de la FAQ). */
-const partnerLink = computed(() =>
-  props.audience === 'nurses' || props.audience === 'labs' || props.audience === 'professionals'
-    ? { label: 'Contacter le support', to: '/contact' }
-    : { label: 'Je suis infirmier ou laboratoire, comment rejoindre ?', to: '/pour-les-professionnels' },
-);
+/** Pilule « partenaires » : infirmiers et laboratoires reçoivent des RDV, chacun a sa page (les médecins ont la leur). */
+const partnerLabel = computed(() => (props.audience === 'contact' ? 'Vous êtes professionnel ?' : 'Professionnel ? Rejoignez Cary'));
+const partnerLinks = computed(() => [
+  { label: 'Infirmier', to: '/pour-les-infirmiers', icon: 'i-lucide-stethoscope', audience: 'nurses' },
+  { label: 'Laboratoire', to: '/pour-les-laboratoires', icon: 'i-lucide-flask-conical', audience: 'labs' },
+  { label: 'Pro de santé', to: '/pour-les-professionnels', icon: 'i-lucide-user-round', audience: 'professionals' },
+].filter((l) => l.audience !== props.audience));
 </script>

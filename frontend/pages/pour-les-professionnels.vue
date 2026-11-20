@@ -16,6 +16,7 @@
   <LandingMaquetteMarketingBackdrop>
 
     <LandingMaquettePillarGrid
+      :images="['/images/landing/landing-bento-pro.jpg', '/images/landing/pexels/soignante-vignette.webp']"
       eyebrow="Synthèse"
       title="Moins de trajet pour eux. Moins de relances pour vous."
       subtitle="Vous restez sur le soin. Cary s’occupe du déplacement à domicile."
@@ -24,6 +25,7 @@
     />
 
     <LandingMaquettePillarGrid
+      :images="['/images/landing/pexels/soin-domicile-tension.webp', '/images/landing/landing-process-booking.jpg']"
       eyebrow="Avantages"
       title="Utile au cabinet, sans nouvel usine à gaz"
       subtitle="Plus besoin d’enchaîner les appels pour trouver un infirmier ou un labo à domicile."
@@ -32,6 +34,7 @@
     />
 
     <LandingMaquetteStepsCards
+      image="/images/landing/pexels/soignante-hero.webp"
       eyebrow="Pour commencer"
       :heading-lines="['Trois étapes', 'pour vos patients qui ne peuvent plus se déplacer']"
       intro="Une fois votre dossier validé, vos patients réservent comme n’importe quel patient Cary."

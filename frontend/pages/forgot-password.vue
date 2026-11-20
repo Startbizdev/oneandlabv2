@@ -1,31 +1,23 @@
 <template>
-  <div
-    class="flex min-h-screen flex-col bg-app-canvas px-4 pb-10 pt-[max(1.5rem,env(safe-area-inset-top))] dark:bg-gray-950"
-  >
-    <div class="mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center">
-      <div class="mb-6 text-center">
-        <NuxtLink to="/login">
-          <img src="/images/logo-cary-header.png" width="132" height="40" alt="Cary" class="mx-auto h-8 w-auto" />
-        </NuxtLink>
-      </div>
-
-      <div class="rounded-xl border border-gray-200/90 bg-white px-5 py-6 dark:border-gray-800 dark:bg-gray-950">
+  <div>
+    <div>
+      <div>
         <template v-if="!sent">
-          <h1 class="text-[15px] font-semibold text-gray-900 dark:text-gray-100">Mot de passe oublié</h1>
-          <p class="mt-1 text-[13px] text-gray-500">Nous vous envoyons un lien et un code par email.</p>
+          <h1 class="text-[clamp(2rem,3.4vw,2.75rem)] font-medium leading-[1.1] tracking-[-0.03em] text-ink">Mot de passe oublié</h1>
+          <p class="mt-3 text-[15px] leading-relaxed text-ink-soft">Nous vous envoyons un lien et un code par email.</p>
           <form class="mt-5 space-y-4" @submit.prevent="onSubmit">
             <UFormField label="Email" name="email">
               <UInput v-model="email" type="email" autocomplete="email" class="w-full" />
             </UFormField>
-            <UButton type="submit" block :loading="loading" :disabled="!email.trim()">Envoyer</UButton>
+            <UButton type="submit" block color="neutral" size="lg" class="rounded-full" :loading="loading" :disabled="!email.trim()">Envoyer</UButton>
           </form>
         </template>
         <template v-else>
-          <h1 class="text-[15px] font-semibold text-gray-900 dark:text-gray-100">Regardez votre boîte mail</h1>
-          <p class="mt-2 text-[13px] leading-relaxed text-gray-500">
+          <h1 class="text-[clamp(2rem,3.4vw,2.75rem)] font-medium leading-[1.1] tracking-[-0.03em] text-ink">Regardez votre boîte mail</h1>
+          <p class="mt-3 text-[15px] leading-relaxed text-ink-soft">
             Si un compte existe à cette adresse, vous recevrez un lien et un code.
           </p>
-          <UButton to="/login?mode=password" block class="mt-5" variant="outline">Retour à la connexion</UButton>
+          <UButton to="/login?mode=password" block size="lg" class="mt-6 rounded-full" color="neutral" variant="soft">Retour à la connexion</UButton>
         </template>
       </div>
     </div>
@@ -33,7 +25,7 @@
 </template>
 
 <script setup lang="ts">
-definePageMeta({ layout: false })
+definePageMeta({ layout: 'auth' })
 
 const { forgotPassword } = useAuth()
 const toast = useAppToast()

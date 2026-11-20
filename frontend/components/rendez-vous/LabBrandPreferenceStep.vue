@@ -1,11 +1,11 @@
 <template>
-  <div class="min-h-[calc(100vh-4rem)] bg-app-canvas pb-32 dark:bg-gray-950">
+  <div class="min-h-[calc(100vh-4rem)] bg-white pb-32 font-display text-ink">
     <div class="mx-auto w-full max-w-3xl px-4 pt-3 pb-5 sm:px-6 sm:pt-4 sm:pb-6">
       <header class="mb-6 text-left">
-        <h1 class="text-lg font-semibold tracking-tight text-gray-900 dark:text-white sm:text-xl">
+        <h1 class="text-[clamp(2rem,3.4vw,2.75rem)] font-medium leading-[1.1] tracking-[-0.03em] text-ink">
           Choix du laboratoire
         </h1>
-        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+        <p class="mt-3 text-[15px] leading-relaxed text-ink-soft">
           Choisissez comment organiser le prélèvement à domicile.
         </p>
       </header>
@@ -70,7 +70,7 @@
           class="mb-4"
         ><template #actions><UButton color="neutral" variant="outline" @click="loadBrands">Réessayer</UButton></template></UAlert>
 
-        <p v-else-if="!brands.length" class="rounded-xl border border-gray-200 p-4 text-sm text-gray-600 dark:border-gray-800 dark:text-gray-300">Aucun réseau n’est disponible pour le moment. Vous pouvez demander une mise en relation avec Cary.</p>
+        <p v-else-if="!brands.length" class="rounded-2xl bg-mist p-4 text-sm text-ink-soft">Aucun réseau n’est disponible pour le moment. Vous pouvez demander une mise en relation avec Cary.</p>
 
         <div v-else class="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
           <button

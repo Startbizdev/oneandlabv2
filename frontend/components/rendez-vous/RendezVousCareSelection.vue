@@ -1,18 +1,17 @@
 <template>
-  <div class="min-h-[calc(100vh-4rem)] bg-app-canvas pb-32 dark:bg-gray-950">
+  <div class="min-h-[calc(100vh-4rem)] bg-white pb-32 font-display text-ink">
     <div
       :class="[
         'mx-auto w-full max-w-5xl px-0 pt-3 pb-5 sm:px-6 sm:pt-4 sm:pb-6',
-        !dashboardLayout && 'md:max-w-3xl',
       ]"
     >
       <!-- En-tête : aligné marges/titre avec RendezVousFormStep -->
       <header class="mb-6 px-4 pt-4 text-left sm:mb-8 sm:px-0 sm:pt-6">
-        <p class="mb-3 text-xs font-semibold tracking-wide text-primary-700 dark:text-primary-300">Votre sélection</p>
-        <h1 class="text-3xl font-semibold leading-tight tracking-[-0.04em] text-gray-900 dark:text-white sm:text-4xl">
+        <LandingEyebrow class="mb-5">Votre sélection</LandingEyebrow>
+        <h1 class="text-[clamp(2rem,3.4vw,2.75rem)] font-medium leading-[1.1] tracking-[-0.03em] text-ink">
           {{ selectionTitle || 'Quels soins vous concernent ?' }}
         </h1>
-        <p class="mt-2 max-w-xl text-sm leading-relaxed text-gray-600 dark:text-gray-400">
+        <p class="mt-3 max-w-xl text-[15px] leading-relaxed text-ink-soft">
           Sélectionnez vos soins, puis le lieu et les dates.
         </p>
         <p
@@ -28,16 +27,16 @@
       <!-- Chargement : grille alignée sur la liste (1 col mobile, 2 cols à partir de md) -->
       <div
         v-if="loading"
-        class="grid grid-cols-1 gap-2 sm:gap-2.5 md:grid-cols-2"
+        class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
         aria-busy="true"
       >
-        <div v-for="i in 7" :key="i" class="h-[4.5rem] animate-pulse rounded-lg bg-gray-100 dark:bg-gray-900/80" />
+        <div v-for="i in 9" :key="i" class="h-14 animate-pulse rounded-2xl bg-mist" />
       </div>
 
       <template v-else>
         <p
           v-if="showFilterTabs"
-          class="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
+          class="mb-3 text-xs font-medium text-ink-faint"
         >
           Par catégorie
         </p>
@@ -62,19 +61,19 @@
         </ClientOnly>
 
         <p
-          class="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
+          class="mb-3 text-xs font-medium text-ink-faint"
           :class="showFilterTabs ? '-mt-1 sm:mt-0' : ''"
         >
           {{ careListSectionHeading }}
         </p>
 
         <!-- Liste : toute la carte ajoute ou retire le soin. -->
-        <ul class="grid grid-cols-1 gap-1.5 sm:gap-2 md:grid-cols-2" role="list" aria-label="Liste des soins">
+        <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" role="list" aria-label="Liste des soins">
           <li v-for="item in filteredMainList" :key="item.id" class="list-none min-w-0" role="presentation">
             <button
               type="button"
               :ref="(el) => setCareCardEl(item.id, el)"
-              class="group flex w-full min-h-[5rem] items-center gap-3 rounded-xl px-4 py-3 text-left transition-colors duration-150"
+              class="group flex min-h-14 w-full items-center gap-3 rounded-2xl py-2 pl-2 pr-2 text-left transition-colors duration-150"
               :aria-pressed="isRowSelected(item.raw, item.id)"
               :aria-label="
                 isRowSelected(item.raw, item.id)
@@ -83,32 +82,32 @@
               "
               :class="
                 isRowSelected(item.raw, item.id)
-                  ? 'border border-primary-600 bg-primary-50 dark:border-primary-500 dark:bg-primary-950/25'
-                  : 'border border-gray-200 bg-white hover:border-primary-400 dark:border-gray-800 dark:bg-gray-950'
+                  ? 'bg-mint ring-1 ring-primary-500/50'
+                  : 'bg-mist hover:bg-[#eaefed]'
               "
               @click="onAjouterChipClick(item, $event)"
             >
               <div
-                class="care-add-flight-visual flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-gray-100/90 bg-gray-50/90 dark:border-gray-700/80 dark:bg-gray-900/60"
+                class="care-add-flight-visual flex size-10 shrink-0 items-center justify-center rounded-xl bg-white"
                 aria-hidden="true"
               >
                 <CareCategoryVisual :image-src="item.imageSrc" :icon-name="item.iconName" img-class="h-8 w-8 object-contain" icon-class="h-5 w-5 text-primary-900 dark:text-primary-300" />
               </div>
-              <span class="min-w-0 flex-1 break-words text-left text-sm font-medium text-gray-900 dark:text-white">
+              <span class="min-w-0 flex-1 break-words text-left text-sm font-semibold text-ink">
                 {{ item.label }}
               </span>
               <span class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center self-center" aria-hidden="true">
                 <span
                   v-if="!isRowSelected(item.raw, item.id)"
-                  class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-primary-200/90 bg-primary-50/80 text-primary-700 dark:border-primary-500/30 dark:bg-primary-950/40 dark:text-primary-300"
+                  class="inline-flex size-8 items-center justify-center rounded-full bg-white text-ink"
                 >
                   <UIcon name="i-lucide-plus" class="h-4 w-4 shrink-0 opacity-90" />
                 </span>
                 <span
                   v-else
-                  class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-primary-400/60 bg-white text-primary-700 shadow-sm dark:border-primary-500/40 dark:bg-gray-900 dark:text-primary-300"
+                  class="inline-flex size-8 items-center justify-center rounded-full bg-ink text-white"
                 >
-                  <UIcon name="i-lucide-check" class="h-4 w-4 shrink-0 text-primary-600 dark:text-primary-400" />
+                  <UIcon name="i-lucide-check" class="h-4 w-4 shrink-0" />
                 </span>
               </span>
             </button>
@@ -117,7 +116,7 @@
 
         <p
           v-if="filteredMainList.length === 0"
-          class="rounded-lg border border-dashed border-gray-200 bg-gray-50/50 px-4 py-10 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900/40 dark:text-gray-400"
+          class="rounded-2xl bg-mist px-4 py-10 text-center text-sm text-ink-soft"
         >
           Aucun soin dans cette vue. Essayez un autre filtre.
         </p>
@@ -164,7 +163,7 @@
               />
             </div>
           </div>
-          <p v-else class="max-w-[18ch] text-sm leading-snug text-gray-500 dark:text-gray-400">Ajoutez un soin pour commencer</p>
+          <p v-else class="max-w-[22ch] text-sm leading-snug text-ink-soft">Ajoutez un soin pour commencer</p>
         </template>
       </RendezVousStickyFooter>
     </Transition>

@@ -20,17 +20,25 @@
 
       <span v-if="isBooking" class="flex min-w-0 items-center gap-2 border-l border-gray-200 pl-3 text-xs font-semibold text-primary-800 dark:border-gray-700 dark:text-primary-200 sm:pl-5 sm:text-sm"><UIcon name="i-lucide-calendar" class="hidden size-4 shrink-0 sm:block" aria-hidden="true" />Votre rendez-vous</span>
       <nav v-else class="hidden min-w-0 flex-1 items-center gap-0 lg:flex" aria-label="Navigation principale">
-        <UPopover v-for="group in navigationGroups" :key="group.label">
-          <button type="button" class="nav-link gap-1" :class="{ 'text-primary-700 dark:text-primary-300': group.items.some(item => route.path === item.to) }">
-            {{ group.label }}<UIcon name="i-lucide-chevron-down" class="size-3.5" aria-hidden="true" />
+        <UPopover v-for="group in navigationGroups" :key="group.label" :content="{ align: 'start', sideOffset: 10 }" :ui="{ content: 'rounded-2xl bg-white ring-1 ring-line shadow-[0_16px_40px_rgb(15_31_29/0.10)]' }">
+          <button type="button" class="nav-link group gap-1" :class="{ '!text-ink !font-semibold': group.items.some(item => route.path === item.to) }">
+            {{ group.label }}<UIcon name="i-lucide-chevron-down" class="size-3.5 transition-transform duration-200 group-data-[state=open]:rotate-180" aria-hidden="true" />
           </button>
           <template #content>
-            <div class="w-60 space-y-1 p-2">
-              <NuxtLink v-for="item in group.items" :key="item.to" :to="item.to" class="nav-link w-full" :aria-current="route.path === item.to ? 'page' : undefined">{{ item.label }}</NuxtLink>
+            <div class="w-64 p-1.5">
+              <NuxtLink
+                v-for="item in group.items"
+                :key="item.to"
+                :to="item.to"
+                class="flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 text-[13px] font-medium text-ink transition-colors hover:bg-mist aria-[current=page]:bg-mint"
+                :aria-current="route.path === item.to ? 'page' : undefined"
+              >
+                {{ item.label }}<UIcon name="i-lucide-arrow-up-right" class="size-3.5 text-ink-faint" aria-hidden="true" />
+              </NuxtLink>
             </div>
           </template>
         </UPopover>
-        <NuxtLink to="/pour-les-professionnels" class="nav-link" :aria-current="route.path === '/pour-les-professionnels' ? 'page' : undefined">Médecins</NuxtLink>
+        <NuxtLink v-for="link in directLinks" :key="link.to" :to="link.to" class="nav-link" :aria-current="route.path === link.to ? 'page' : undefined">{{ link.label }}</NuxtLink>
         <NuxtLink to="/contact" class="nav-link" :aria-current="route.path === '/contact' ? 'page' : undefined">Contact</NuxtLink>
       </nav>
 
@@ -235,7 +243,7 @@
                   <NuxtLink v-for="item in group.items" :key="item.to" :to="item.to" class="nav-link w-full" :aria-current="route.path === item.to ? 'page' : undefined" @click="mobileOpen = false">{{ item.label }}</NuxtLink>
                 </div>
               </details>
-              <NuxtLink to="/pour-les-professionnels" class="nav-link !min-h-14 w-full !px-0 !text-base !font-semibold" @click="mobileOpen = false">Médecins</NuxtLink>
+              <NuxtLink v-for="link in directLinks" :key="link.to" :to="link.to" class="nav-link !min-h-14 w-full !px-0 !text-base !font-semibold" @click="mobileOpen = false">{{ link.label }}</NuxtLink>
               <NuxtLink to="/contact" class="nav-link !min-h-14 w-full !px-0 !text-base !font-semibold" @click="mobileOpen = false">Contact</NuxtLink>
             </nav>
           </div>
@@ -287,20 +295,15 @@ const patientMenuItems = computed(() => [
   { label: 'Comment ça marche', to: '/pour-les-patients' },
 ]);
 
-const nurseMenuItems = [
-  { label: 'Pourquoi Cary', to: '/pour-les-infirmiers' },
-  { label: 'Tarifs', to: '/pour-les-infirmiers/tarifs' },
-];
-
-const labMenuItems = [
-  { label: 'Pourquoi Cary', to: '/pour-les-laboratoires' },
-  { label: 'Tarifs', to: '/pour-les-laboratoires/tarifs' },
+/** Pages infirmiers / laboratoires (présentation + tarifs sur une seule page) : liens directs, pas de menu. */
+const directLinks = [
+  { label: 'Infirmiers', to: '/pour-les-infirmiers' },
+  { label: 'Laboratoires', to: '/pour-les-laboratoires' },
+  { label: 'Médecins', to: '/pour-les-professionnels' },
 ];
 
 const navigationGroups = computed(() => [
   { label: 'Patients', items: patientMenuItems.value },
-  { label: 'Infirmiers', items: nurseMenuItems },
-  { label: 'Laboratoires', items: labMenuItems },
 ]);
 
 function toggleNotificationsMenu() {

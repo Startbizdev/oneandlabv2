@@ -9,15 +9,14 @@
   >
     <div
       :class="[
-        'mx-auto flex w-full max-w-5xl items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-[0_8px_40px_rgba(17,46,43,0.12)] dark:border-gray-700 dark:bg-gray-950 sm:gap-6 sm:p-4',
-        !dashboardLayout && 'md:max-w-3xl',
+        'mx-auto flex w-full max-w-5xl items-center justify-between gap-3 rounded-[20px] bg-white p-2 pl-4 font-display ring-1 ring-line shadow-[0_12px_40px_rgb(15_31_29/0.12)] sm:gap-6',
       ]"
     >
       <!-- Le retour reste lisible et accessible au toucher sur toutes les tailles. -->
       <button
         v-if="showBack"
         type="button"
-        class="flex min-h-12 shrink-0 items-center justify-center gap-1 rounded-xl px-2 text-gray-600 transition-colors hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:pointer-events-none disabled:opacity-40 dark:text-gray-300 dark:hover:bg-gray-800 sm:px-4"
+        class="flex min-h-12 shrink-0 items-center justify-center gap-1 rounded-full px-2 text-ink-soft transition-colors hover:bg-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:pointer-events-none disabled:opacity-40 dark:text-gray-300 dark:hover:bg-gray-800 sm:px-4"
         :disabled="backDisabled"
         aria-label="Retour"
         @click="emit('back')"
@@ -33,7 +32,8 @@
       <UButton
         :type="primarySubmit ? 'submit' : 'button'"
         size="md"
-        class="min-h-12 min-w-0 flex-1 justify-center whitespace-normal rounded-xl px-4 py-3 text-center text-sm font-semibold leading-snug sm:max-w-xs sm:min-w-44 sm:flex-none"
+        class="min-h-12 min-w-0 flex-1 justify-center whitespace-normal rounded-full px-5 py-3 text-center text-sm font-semibold leading-snug sm:max-w-xs sm:min-w-44 sm:flex-none"
+        color="neutral"
         :disabled="primaryDisabled"
         :loading="primaryLoading"
         @click="onPrimaryClick"

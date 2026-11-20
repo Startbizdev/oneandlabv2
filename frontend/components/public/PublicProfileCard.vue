@@ -1,12 +1,12 @@
 <template>
   <NuxtLink
     :to="profileUrl"
-    class="group flex flex-col h-full rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 overflow-hidden shadow-sm hover:shadow-md hover:border-primary-200 dark:hover:border-primary-800 transition-all duration-200 text-center"
+    class="group flex h-full flex-col overflow-hidden rounded-[22px] bg-mist text-center transition-transform duration-300 hover:-translate-y-0.5"
   >
     <!-- Contenu centré en long (vertical) -->
     <div class="flex flex-col items-center flex-1 p-5 sm:p-6">
       <!-- Logo centré -->
-      <div class="flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-800 ring-2 ring-gray-100 dark:ring-gray-800">
+      <div class="size-20 shrink-0 overflow-hidden rounded-full bg-white sm:size-24">
         <img
           v-if="profileImageUrl"
           :src="profileImageUrl"
@@ -54,7 +54,7 @@
     <!-- Bouton lg pleine largeur -->
     <div class="p-4 sm:p-5 pt-0 w-full">
       <span
-        class="flex items-center justify-center w-full rounded-lg py-3 px-4 text-base font-medium bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300 group-hover:bg-primary-200 dark:group-hover:bg-primary-800/50 transition-colors"
+        class="flex min-h-11 w-full items-center justify-center rounded-full bg-ink px-4 text-sm font-semibold text-white transition-colors group-hover:bg-ink/85"
       >
         <UIcon name="i-lucide-calendar-plus" class="w-5 h-5 mr-2" />
         Réserver une visite

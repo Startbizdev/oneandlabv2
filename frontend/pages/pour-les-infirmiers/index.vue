@@ -9,13 +9,15 @@
       image-alt="Infirmière souriante en blouse"
       image-object-class="object-[center_20%]"
       :primary-cta="{ label: 'Recevoir des demandes', to: '/nurse/register', icon: 'i-lucide-user-plus' }"
-      :secondary-cta="{ label: 'Voir les tarifs', to: '/pour-les-infirmiers/tarifs' }"
+      :secondary-cta="{ label: 'Voir les tarifs', to: '#tarifs' }"
       :stats="nurseStats"
       :quote="nurseQuote"
     />
+  <LandingMaquetteFeatures initial="nurses" />
   <LandingMaquetteMarketingBackdrop>
 
     <LandingMaquettePillarGrid
+      :images="['/images/landing/pexels/soin-domicile-tension.webp', '/images/landing/landing-bento-nurse.png']"
       eyebrow="Vos tournées"
       title="Pensé pour vos tournées, pas contre elles"
       subtitle="Moins de paperasse. Vous gardez la main sur vos créneaux et votre rayon."
@@ -24,6 +26,7 @@
     />
 
     <LandingMaquettePillarGrid
+      :images="['/images/landing/pexels/soin-domicile-patiente.webp', '/images/landing/landing-cary-cta-home-care.png']"
       eyebrow="Avantages"
       title="Ce que les infirmiers utilisent vraiment"
       :columns="3"
@@ -31,6 +34,7 @@
     />
 
     <LandingMaquetteStepsCards
+      image="/images/landing/pexels/soin-domicile-senior.webp"
       eyebrow="Pour commencer"
       :heading-lines="['Trois étapes', 'pour recevoir vos premières demandes']"
       intro="Vous déposez votre dossier. Nous le vérifions. Ensuite, les demandes arrivent."
@@ -48,6 +52,8 @@
         />
       </div>
     </section>
+
+    <NursePricingSection />
 
     <LandingMaquetteFaq
       anchor-id="faq"
@@ -70,7 +76,12 @@ import { getSeoStaticPage } from '~/seo/pages'
 
 definePageMeta({ layout: 'default' });
 
-const editorial = getSeoStaticPage('/pour-les-infirmiers')
+// Texte long de la page + celui de l’ancienne page tarifs (fusionnée, redirigée en 301 vers #tarifs).
+const baseEditorial = getSeoStaticPage('/pour-les-infirmiers')
+const tarifsEditorial = getSeoStaticPage('/pour-les-infirmiers/tarifs')
+const editorial = baseEditorial
+  ? { ...baseEditorial, sections: [...baseEditorial.sections, ...(tarifsEditorial?.sections ?? [])] }
+  : tarifsEditorial
 useLandingSeo({
   title:
     editorial?.title
@@ -242,16 +253,37 @@ const faqItems = [
   {
     question: 'Combien ça coûte ?',
     answer:
-      'Une offre gratuite limitée, et une offre Pro. Détail sur la page tarifs. Sans engagement.',
+      'Une offre gratuite limitée, et une offre Pro. Détail dans la section Tarifs de cette page. Sans engagement.',
   },
   {
     question: 'Puis-je refuser ?',
     answer: 'Oui. Vous restez libre d’accepter ou non.',
   },
+  // Questions de l’ancienne page tarifs (fusionnée)
+  {
+    question: 'Comment marche l’essai de 30 jours ?',
+    answer:
+      'Lors d’un premier abonnement éligible, vous découvrez Pro pendant 30 jours. Les dates et le montant à venir sont indiqués avant confirmation du paiement. Un essai déjà utilisé ne se renouvelle pas.',
+  },
+  {
+    question: 'Puis-je changer d’offre ?',
+    answer:
+      'Vous pouvez annuler Pro depuis votre espace et retrouver le pack Découverte à la fin de la période déjà souscrite. Votre compte reste accessible.',
+  },
+  {
+    question: 'Comment suis-je facturé ?',
+    answer:
+      'Sur le site, le paiement mensuel est géré par Stripe. Le premier paiement intervient à la fin d’un essai éligible, ou dès la souscription si vous avez déjà utilisé votre essai. Dans l’application, retrouvez les conditions indiquées par l’App Store ou Google Play avant de confirmer.',
+  },
+  {
+    question: 'Et après les 30 jours ?',
+    answer:
+      'Pro continue au tarif en vigueur, sauf si vous avez annulé.',
+  },
 ];
 
 const ctaButtons = [
   { label: 'Recevoir des demandes', to: '/nurse/register', icon: 'i-lucide-user-plus', variant: 'solid' as const },
-  { label: 'Voir les tarifs', to: '/pour-les-infirmiers/tarifs', variant: 'outline' as const },
+  { label: 'Voir les tarifs', to: '#tarifs', variant: 'outline' as const },
 ];
 </script>

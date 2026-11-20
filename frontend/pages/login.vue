@@ -1,40 +1,17 @@
 <template>
-  <div
-    class="flex min-h-screen flex-col bg-app-canvas dark:bg-gray-950 px-4 pb-10 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6 sm:pb-12 sm:pt-10"
-  >
-    <div class="mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center">
-      <!-- Logo + lien discret -->
-      <div class="mb-8 flex flex-col items-center gap-4">
-        <NuxtLink to="/" class="transition-opacity hover:opacity-90" aria-label="Cary — Accueil">
-          <img
-            src="/images/logo-cary-header.png" width="132" height="40"
-            alt="Cary"
-            class="h-7 w-auto max-w-[120px] object-contain sm:h-8 sm:max-w-[132px] dark:opacity-95"
-            loading="eager"
-          />
-        </NuxtLink>
-        <NuxtLink
-          to="/"
-          class="text-[11px] font-medium text-gray-500 transition-colors hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
-        >
-          ← Retour au site
-        </NuxtLink>
-      </div>
-
+  <div>
       <!-- Carte -->
-      <div
-        class="rounded-xl border border-gray-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-gray-800 dark:bg-gray-950 dark:shadow-none"
-      >
+      <div>
         <!-- En-tête compact -->
-        <div class="border-b border-gray-100 px-5 pb-4 pt-5 dark:border-gray-800">
+        <div class="pb-6">
           <Transition name="fade-slide" mode="out-in">
             <div :key="step">
-              <h1 class="text-[15px] font-semibold tracking-tight text-gray-900 dark:text-gray-100">
+              <h1 class="text-[clamp(2rem,3.4vw,2.75rem)] font-medium leading-[1.1] tracking-[-0.03em] text-ink">
                 {{ stepHeaderConfig.title }}
               </h1>
               <p
                 v-if="stepHeaderConfig.subtitle"
-                class="mt-1 text-[13px] leading-snug text-gray-500 dark:text-gray-400"
+                class="mt-3 text-[15px] leading-relaxed text-ink-soft"
               >
                 {{ stepHeaderConfig.subtitle }}
               </p>
@@ -42,21 +19,21 @@
           </Transition>
         </div>
 
-        <div class="px-5 py-5">
+        <div>
           <div
             v-if="step === 'email' || step === 'otp'"
-            class="mb-4 flex rounded-lg border border-gray-200/90 bg-gray-50 p-0.5 dark:border-gray-800 dark:bg-gray-900/50"
+            class="mb-6 flex rounded-full bg-mist p-1"
             role="tablist"
           >
             <button
               type="button"
               role="tab"
               :aria-selected="loginMode === 'code'"
-              class="flex-1 rounded-md px-2 py-2 text-[12px] font-medium transition-colors"
+              class="min-h-10 flex-1 rounded-full px-3 text-[13px] font-semibold transition-colors"
               :class="
                 loginMode === 'code'
-                  ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-950 dark:text-gray-100'
-                  : 'text-gray-500 hover:text-gray-800 dark:text-gray-400'
+                  ? 'bg-white text-ink shadow-[0_1px_2px_rgb(15_31_29/0.08)]'
+                  : 'text-ink-soft hover:text-ink'
               "
               @click="loginMode = 'code'"
             >
@@ -66,11 +43,11 @@
               type="button"
               role="tab"
               :aria-selected="loginMode === 'password'"
-              class="flex-1 rounded-md px-2 py-2 text-[12px] font-medium transition-colors"
+              class="min-h-10 flex-1 rounded-full px-3 text-[13px] font-semibold transition-colors"
               :class="
                 loginMode === 'password'
-                  ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-950 dark:text-gray-100'
-                  : 'text-gray-500 hover:text-gray-800 dark:text-gray-400'
+                  ? 'bg-white text-ink shadow-[0_1px_2px_rgb(15_31_29/0.08)]'
+                  : 'text-ink-soft hover:text-ink'
               "
               @click="loginMode = 'password'"
             >
@@ -102,7 +79,7 @@
                 </button>
                 ou créez-en un depuis Mon profil après connexion.
               </div>
-              <UButton type="submit" block :loading="loading" :disabled="!email.trim() || !password">
+              <UButton type="submit" block color="neutral" size="lg" class="rounded-full" :loading="loading" :disabled="!email.trim() || !password">
                 Se connecter
               </UButton>
               <NuxtLink
@@ -131,10 +108,10 @@
               <UButton
                 type="submit"
                 block
-                size="md"
+                size="lg"
                 :loading="loading"
                 :disabled="!email.trim()"
-                class="font-medium"
+                color="neutral" class="rounded-full font-semibold"
               >
                 Continuer
               </UButton>
@@ -195,10 +172,10 @@
               <UButton
                 type="submit"
                 block
-                size="md"
+                size="lg"
                 :loading="otpLoading"
                 :disabled="otpString.length !== 6"
-                class="font-medium"
+                color="neutral" class="rounded-full font-semibold"
               >
                 Valider
               </UButton>
@@ -233,10 +210,6 @@
         </div>
       </div>
 
-      <p class="mt-8 text-center text-[11px] text-gray-400 dark:text-gray-500">
-        © {{ new Date().getFullYear() }} Cary
-      </p>
-    </div>
   </div>
 </template>
 
@@ -245,7 +218,7 @@ import { apiFetch } from '~/utils/api'
 import { resolvePostLoginPathWithOnboarding } from '~/utils/onboarding-redirect'
 
 definePageMeta({
-  layout: false,
+  layout: 'auth',
 })
 
 const { login, loginWithPassword, verifyOTP, isAuthenticated, user } = useAuth()

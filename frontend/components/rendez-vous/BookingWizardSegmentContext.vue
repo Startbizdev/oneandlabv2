@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="intro"
-    class="mb-4 w-full max-w-full overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-950"
+    class="mb-4 w-full max-w-full overflow-hidden rounded-2xl bg-mist"
   >
     <!-- Récap (étape 2+) -->
     <div

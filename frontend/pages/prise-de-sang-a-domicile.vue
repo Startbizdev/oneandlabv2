@@ -1,20 +1,19 @@
 <template>
   <div>
     <LandingMaquetteHero
-      compact
       audience="patients"
       eyebrow="Prélèvement sanguin"
       :title-lines="['La prise de sang', 'vient']"
       highlight="chez vous"
       description="Ordonnance, créneau choisi, confirmation par SMS et email. Un professionnel près de votre adresse se déplace pour le prélèvement."
-      image-src="https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=900&h=1200&q=80&auto=format&fit=crop"
+      image-src="/images/landing/pexels/prise-de-sang.webp"
       image-alt="Prélèvement sanguin réalisé à domicile"
       image-object-class="object-[center_30%]"
       hide-quote
-      hide-stats
       :primary-cta="{ label: 'Réserver une prise de sang', to: appointmentNewUrl, icon: 'i-lucide-calendar-plus' }"
       :secondary-cta="{ label: 'Voir les laboratoires', to: '/laboratoires' }"
     />
+    <LandingMaquettePatientFocus />
 
     <LandingMaquetteMarketingBackdrop>
       <LandingMaquetteFaq

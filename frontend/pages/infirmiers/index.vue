@@ -2,10 +2,10 @@
   <div>
     <PublicDirectoryHero kind="nurses" :city="searchCity" :appointment-url="appointmentNewUrl" @search="onCitySearch" />
 
-    <section class="relative py-12 sm:py-16 md:py-20 overflow-hidden bg-app-canvas dark:bg-gray-950">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+    <section class="relative overflow-hidden pb-20 pt-4">
+      <div class="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-10">
         <div v-if="loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          <div v-for="i in 6" :key="i" class="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 overflow-hidden animate-pulse">
+          <div v-for="i in 6" :key="i" class="h-72 animate-pulse overflow-hidden rounded-[22px] bg-mist">
             <div class="h-40 bg-gray-200 dark:bg-gray-700" />
             <div class="p-4 space-y-2">
               <div class="h-5 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />

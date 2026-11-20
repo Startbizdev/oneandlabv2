@@ -1,45 +1,45 @@
 <template>
   <div>
     <!-- Hero bleu clair SEO : Infirmiers à [Ville] -->
-    <section class="relative py-12 sm:py-16 md:py-20 overflow-hidden bg-white dark:bg-gray-950 border-b border-gray-200 dark:border-gray-800">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl text-center">
-        <h1 class="text-3xl sm:text-4xl md:text-5xl font-normal tracking-tight text-gray-900 dark:text-white mb-4">
+    <section class="relative overflow-hidden px-4 pb-14 pt-10 sm:px-6 lg:px-10 lg:pb-20 lg:pt-16">
+      <div class="mx-auto max-w-4xl text-center">
+        <h1 class="mx-auto mb-5 max-w-[18ch] text-[clamp(2.25rem,4.4vw,3.75rem)] font-medium leading-[1.08] tracking-[-0.035em] text-ink">
           Infirmier à domicile à {{ cityLabel }}
         </h1>
-        <p class="text-lg sm:text-xl text-gray-700 dark:text-gray-300 max-w-2xl mx-auto mb-8">
+        <p class="mx-auto mb-8 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg">
           Un infirmier près de chez vous, à {{ cityLabel }}. Soins et prises de sang. Vous réservez en ligne.
         </p>
         <UButton
           :to="appointmentNewUrl"
-          color="primary"
+          color="neutral"
           size="xl"
           variant="solid"
-          icon="i-lucide-calendar-plus"
-          class="w-full sm:w-auto px-8 py-4 text-base sm:text-lg font-medium"
+          trailing-icon="i-lucide-arrow-right"
+          class="w-full justify-center rounded-full px-7 font-semibold sm:w-auto"
         >
           Réserver une visite
         </UButton>
-        <ul class="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-gray-600 dark:text-gray-400">
-          <li class="inline-flex items-center gap-1.5">
-            <UIcon name="i-lucide-badge-check" class="w-4 h-4 text-primary-500" />
+        <ul class="mt-8 flex flex-wrap justify-center gap-2 text-[13px] font-medium text-ink">
+          <li class="inline-flex items-center gap-1.5 rounded-full bg-mist px-3 py-1.5">
+            <UIcon name="i-lucide-badge-check" class="size-4 text-primary-700" />
             Demande en ligne
           </li>
-          <li class="inline-flex items-center gap-1.5">
-            <UIcon name="i-lucide-shield-check" class="w-4 h-4 text-primary-500" />
+          <li class="inline-flex items-center gap-1.5 rounded-full bg-mist px-3 py-1.5">
+            <UIcon name="i-lucide-shield-check" class="size-4 text-primary-700" />
             Sans engagement
           </li>
-          <li class="inline-flex items-center gap-1.5">
-            <UIcon name="i-lucide-clock" class="w-4 h-4 text-primary-500" />
+          <li class="inline-flex items-center gap-1.5 rounded-full bg-mist px-3 py-1.5">
+            <UIcon name="i-lucide-clock" class="size-4 text-primary-700" />
             Réservation en quelques minutes
           </li>
         </ul>
       </div>
     </section>
 
-    <section class="relative py-12 sm:py-16 md:py-20 overflow-hidden bg-app-canvas dark:bg-gray-950">
-      <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+    <section class="relative overflow-hidden pb-20 pt-4">
+      <div class="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-10">
         <div v-if="loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          <div v-for="i in 6" :key="i" class="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 overflow-hidden animate-pulse">
+          <div v-for="i in 6" :key="i" class="h-72 animate-pulse overflow-hidden rounded-[22px] bg-mist">
             <div class="h-40 bg-gray-200 dark:bg-gray-700" />
             <div class="p-4 space-y-2">
               <div class="h-5 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />

@@ -427,7 +427,8 @@
 
     <!-- Contenu : une zone scroll principale (évite double bandeau + scroll fragmenté sur mobile) -->
     <main
-      class="relative z-0 flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-app-canvas dark:bg-gray-950 px-4 py-4 md:px-6 md:py-6"
+      :class="route.path.startsWith('/rendez-vous') ? 'bg-white' : 'bg-app-canvas'"
+      class="relative z-0 flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 py-4 md:px-6 md:py-6"
     >
       <slot />
     </main>

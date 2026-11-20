@@ -4,12 +4,12 @@
     <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <div class="flex items-start justify-between gap-4">
         <div class="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
-          <div class="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-900 sm:h-24 sm:w-24">
+          <div class="size-20 shrink-0 overflow-hidden rounded-full bg-mist sm:size-24">
             <img v-if="profile.profile_image_url && !profileImageError" :src="profile.profile_image_url" :alt="`Photo de ${profile.name}`" class="h-full w-full object-cover" @error="handleProfileImageError" />
             <div v-else class="flex h-full w-full items-center justify-center text-primary-700 dark:text-primary-400"><UIcon :name="profile.role === 'nurse' ? 'i-lucide-stethoscope' : profile.role === 'pro' ? 'i-lucide-user-round' : 'i-lucide-flask-conical'" class="h-9 w-9" aria-hidden="true" /></div>
           </div>
           <div class="min-w-0 flex-1 space-y-2">
-            <h1 class="break-words text-2xl font-semibold leading-tight text-gray-950 dark:text-white sm:text-3xl">{{ profile.name }}</h1>
+            <h1 class="break-words text-[clamp(2rem,3.4vw,2.75rem)] font-medium leading-[1.1] tracking-[-0.03em] text-ink">{{ profile.name }}</h1>
             <div v-if="profile.reviews?.stats && profile.reviews.stats.total_reviews > 0" class="flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
               <UIcon name="i-lucide-star" class="h-4 w-4 text-amber-500" aria-hidden="true" />
               <span>{{ Number(profile.reviews.stats.average_rating).toFixed(1) }} / 5 · {{ profile.reviews.stats.total_reviews }} avis</span>

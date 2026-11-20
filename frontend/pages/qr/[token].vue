@@ -39,10 +39,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="flex min-h-screen items-center justify-center bg-gray-50">
+  <div class="flex min-h-screen items-center justify-center bg-white">
     <div class="text-center">
-      <UIcon name="i-lucide-loader-2" class="mx-auto mb-3 h-8 w-8 animate-spin text-teal-600" />
-      <p class="text-sm text-gray-600">Redirection en cours…</p>
+      <UIcon name="i-lucide-loader-2" class="mx-auto mb-3 h-8 w-8 animate-spin text-primary-600" />
+      <p class="text-sm text-ink-soft">Redirection en cours…</p>
     </div>
   </div>
 </template>

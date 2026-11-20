@@ -1,20 +1,19 @@
 <template>
   <div>
     <LandingMaquetteHero
-      compact
       audience="patients"
       eyebrow="Soins infirmiers"
       :title-lines="['Les soins', 'viennent']"
       highlight="à domicile"
       description="Pansements, injections et actes prescrits. Choisissez vos disponibilités, un infirmier près de chez vous confirme la visite."
-      image-src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=900&h=1200&q=80&auto=format&fit=crop"
+      image-src="/images/landing/pexels/soin-domicile-patiente.webp"
       image-alt="Soins infirmiers réalisés à domicile"
       image-object-class="object-[center_30%]"
       hide-quote
-      hide-stats
       :primary-cta="{ label: 'Réserver un soin', to: appointmentNewUrl, icon: 'i-lucide-calendar-plus' }"
       :secondary-cta="{ label: 'Voir les infirmiers', to: '/infirmiers' }"
     />
+    <LandingMaquettePatientFocus />
 
     <LandingMaquetteMarketingBackdrop>
       <LandingMaquetteFaq

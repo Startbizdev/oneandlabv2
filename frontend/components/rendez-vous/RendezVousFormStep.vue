@@ -1,6 +1,6 @@
 <template>
-  <div class="min-h-[calc(100vh-4rem)] bg-app-canvas dark:bg-gray-950 pb-32">
-    <div class="mx-auto w-full max-w-5xl px-0 pt-3 pb-5 sm:px-6 sm:pt-4 sm:pb-6 md:max-w-3xl">
+  <div class="min-h-[calc(100vh-4rem)] bg-white pb-32 font-display text-ink">
+    <div class="mx-auto w-full max-w-5xl px-0 pt-3 pb-5 sm:px-6 sm:pt-4 sm:pb-6">
       <template v-if="selectedServices.length > 0">
         <div>
               <header
@@ -12,7 +12,7 @@
               >
                 <h1
                   :class="[
-                    'text-lg font-semibold tracking-tight text-gray-900 dark:text-white sm:text-xl',
+                    'text-[clamp(2rem,3.4vw,2.75rem)] font-medium leading-[1.1] tracking-[-0.03em] text-ink',
                     'text-balance',
                   ]"
                 >
@@ -45,7 +45,7 @@
                   wizardBookingHeaderIntro ? 'mb-1.5 sm:mb-2' : 'mb-4 sm:mb-6',
                 ]"
               >
-                <h1 class="text-lg font-semibold tracking-tight text-gray-900 dark:text-white sm:text-xl">
+                <h1 class="text-[clamp(2rem,3.4vw,2.75rem)] font-medium leading-[1.1] tracking-[-0.03em] text-ink">
                   {{ wizardBookingPageHeading }}
                 </h1>
                 <p
@@ -100,7 +100,7 @@
               <div class="flex items-start gap-2.5 px-1">
                 <UIcon name="i-lucide-users" class="mt-0.5 h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400 sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
                 <div class="min-w-0 flex-1 space-y-0.5">
-                  <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                  <p class="text-xs font-medium text-ink-faint">
                     Bénéficiaire
                   </p>
                   <h3 class="text-sm font-semibold leading-snug text-gray-900 dark:text-white">
@@ -204,9 +204,9 @@
 
                 <div
                   v-if="showRelativesSelector"
-                  class="rounded-lg border border-gray-100 bg-gray-50/40 p-3 dark:border-gray-800 dark:bg-gray-900/25"
+                  class="rounded-2xl bg-mist p-4"
                 >
-                  <label class="mb-2 block text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                  <label class="mb-2 block text-xs font-medium text-ink-faint">
                     Proche concerné
                   </label>
 
@@ -284,7 +284,7 @@
                     ((selectedRelative === null && !showRelativesSelector) || (typeof selectedRelative === 'string' && selectedRelative.length > 0)) &&
                     !showFullForm
                   "
-                  class="rounded-lg border border-gray-100 bg-gray-50/40 p-3 dark:border-gray-800 dark:bg-gray-900/25"
+                  class="rounded-2xl bg-mist p-4"
                 >
                   <div class="mb-2 flex justify-end">
                     <UButton type="button" variant="outline" size="xs" color="neutral" icon="i-lucide-pencil" @click="emit('show-full-form')">

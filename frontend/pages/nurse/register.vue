@@ -1,6 +1,6 @@
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/30 dark:from-gray-950 dark:via-gray-900 dark:to-emerald-950/20 py-12 px-4 sm:px-6">
-    <div class="container mx-auto max-w-2xl">
+  <div>
+    <div>
       <RegisterForm
         ref="formRef"
         role="nurse"
@@ -19,7 +19,7 @@
 
 <script setup lang="ts">
 definePageMeta({
-  layout: 'default',
+  layout: 'auth',
 });
 
 useHead({

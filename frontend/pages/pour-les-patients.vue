@@ -13,9 +13,11 @@
       :stats="patientStats"
       :quote="patientQuote"
     />
+  <LandingMaquetteFeatures initial="patients" />
   <LandingMaquetteMarketingBackdrop>
 
     <LandingMaquettePillarGrid
+      :images="['/images/landing/pexels/soin-domicile-senior.webp', '/images/landing/landing-process-booking.jpg']"
       eyebrow="Pourquoi Cary"
       title="Conçu pour que ce soit simple"
       subtitle="Du créneau à la sonnette : vous savez où vous en êtes."
@@ -24,6 +26,7 @@
     />
 
     <LandingMaquettePillarGrid
+      :images="['/images/landing/pexels/soin-domicile-patiente.webp', '/images/landing/landing-cary-cta-home-care.png']"
       eyebrow="Avantages"
       title="Ce que vous gagnez vraiment"
       subtitle="Réserver, suivre vos soins et accéder à vos documents depuis un même espace."
@@ -32,6 +35,7 @@
     />
 
     <LandingMaquetteStepsCards
+      image="/images/landing/pexels/prise-de-sang.webp"
       section-id="etapes-patient"
       eyebrow="Comment ça marche"
       :heading-lines="['Trois étapes,', 'et c’est chez vous']"

@@ -1,60 +1,60 @@
 <template>
-  <div class="min-h-screen bg-[#fafafa]">
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+  <div class="bg-white">
+    <div class="mx-auto max-w-3xl px-4 pb-20 pt-8 sm:px-6 lg:pt-14">
       <NuxtLink
         v-if="!embedded"
         to="/"
-        class="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 transition-colors mb-8"
+        class="mb-10 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-mist px-4 text-[13px] font-medium text-ink-soft transition-colors hover:bg-line hover:text-ink"
       >
         <UIcon name="i-lucide-arrow-left" class="w-4 h-4" />
         Retour à l'accueil
       </NuxtLink>
 
       <header class="mb-10">
-        <h1 class="text-2xl sm:text-3xl font-semibold text-gray-900 tracking-tight">
+        <h1 class="text-[clamp(2rem,3.6vw,3rem)] font-medium leading-[1.1] tracking-[-0.03em] text-ink">
           Conditions générales de vente
         </h1>
-        <p class="mt-2 text-sm text-gray-500">
+        <p class="mt-4 inline-flex rounded-full bg-mint px-3 py-1 text-xs font-medium text-ink">
           Abonnements professionnels Cary — Dernière mise à jour : octobre 2026
         </p>
       </header>
 
-      <div class="space-y-10 text-[15px] text-gray-600 leading-relaxed">
-        <section class="border-b border-gray-200 pb-10">
-          <h2 class="text-lg font-semibold text-gray-900 mb-4">
+      <div class="space-y-10 text-[15px] leading-relaxed text-ink-soft">
+        <section class="border-b border-line pb-10">
+          <h2 class="mb-4 text-xl font-medium tracking-[-0.01em] text-ink">
             1. Objet et champ d’application
           </h2>
           <p>
-            Les présentes Conditions Générales de Vente (CGV) s’appliquent aux abonnements souscrits sur la plateforme Cary (le « Site »), exploité par <strong class="text-gray-700">ZENFACT</strong> (SAS, 230 B avenue Corot, 13014 Marseille), pour les offres destinées aux <strong class="text-gray-700">infirmiers libéraux</strong> et aux <strong class="text-gray-700">laboratoires d’analyses</strong>. Elles régissent l’accès aux services et fonctionnalités liés à chaque formule d’abonnement (Découverte, Pro pour les infirmiers ; Starter, Pro pour les laboratoires). En souscrivant à un abonnement payant, le professionnel accepte sans réserve les présentes CGV.
+            Les présentes Conditions Générales de Vente (CGV) s’appliquent aux abonnements souscrits sur la plateforme Cary (le « Site »), exploité par <strong class="text-ink-soft">ZENFACT</strong> (SAS, 230 B avenue Corot, 13014 Marseille), pour les offres destinées aux <strong class="text-ink-soft">infirmiers libéraux</strong> et aux <strong class="text-ink-soft">laboratoires d’analyses</strong>. Elles régissent l’accès aux services et fonctionnalités liés à chaque formule d’abonnement (Découverte, Pro pour les infirmiers ; Starter, Pro pour les laboratoires). En souscrivant à un abonnement payant, le professionnel accepte sans réserve les présentes CGV.
           </p>
         </section>
 
-        <section class="border-b border-gray-200 pb-10">
-          <h2 class="text-lg font-semibold text-gray-900 mb-4">
+        <section class="border-b border-line pb-10">
+          <h2 class="mb-4 text-xl font-medium tracking-[-0.01em] text-ink">
             2. Offres et tarifs
           </h2>
           <p class="mb-4">
             Les tarifs sont indiqués en euros TTC. Cary se réserve le droit de modifier les prix en appliquant les tarifs en vigueur au moment du renouvellement ; les abonnés en cours sont informés dans les conditions prévues par la loi.
           </p>
-          <h3 class="text-base font-medium text-gray-900 mt-6 mb-2">
+          <h3 class="mb-2 mt-6 text-base font-semibold text-ink">
             Infirmiers
           </h3>
           <ul class="list-disc pl-5 space-y-1 mb-4">
-            <li><strong class="text-gray-700">Découverte :</strong> 0 €/mois — offre gratuite (rayon 20 km, tous les types de soins, 10 rendez-vous/mois).</li>
-            <li><strong class="text-gray-700">Pro :</strong> 29 €/mois — rayon 100 km, types de soins et rendez-vous illimités. Essai gratuit de 30 jours.</li>
+            <li><strong class="text-ink-soft">Découverte :</strong> 0 €/mois — offre gratuite (rayon 20 km, tous les types de soins, 10 rendez-vous/mois).</li>
+            <li><strong class="text-ink-soft">Pro :</strong> 29 €/mois — rayon 100 km, types de soins et rendez-vous illimités. Essai gratuit de 30 jours.</li>
           </ul>
           <h3 class="text-base font-medium text-gray-900 mt-4 mb-2">
             Laboratoires
           </h3>
           <ul class="list-disc pl-5 space-y-1">
-            <li><strong class="text-gray-700">Sans abonnement payant :</strong> accès limité (0 préleveur / 0 sous-compte).</li>
-            <li><strong class="text-gray-700">Starter :</strong> 49 €/mois — jusqu’à 2 préleveurs. Essai gratuit de 30 jours.</li>
-            <li><strong class="text-gray-700">Pro :</strong> 129 €/mois — préleveurs et sous-comptes illimités. Essai gratuit de 30 jours.</li>
+            <li><strong class="text-ink-soft">Sans abonnement payant :</strong> accès limité (0 préleveur / 0 sous-compte).</li>
+            <li><strong class="text-ink-soft">Starter :</strong> 49 €/mois — jusqu’à 2 préleveurs. Essai gratuit de 30 jours.</li>
+            <li><strong class="text-ink-soft">Pro :</strong> 129 €/mois — préleveurs et sous-comptes illimités. Essai gratuit de 30 jours.</li>
           </ul>
         </section>
 
-        <section class="border-b border-gray-200 pb-10">
-          <h2 class="text-lg font-semibold text-gray-900 mb-4">
+        <section class="border-b border-line pb-10">
+          <h2 class="mb-4 text-xl font-medium tracking-[-0.01em] text-ink">
             3. Formation du contrat et acceptation
           </h2>
           <p>
@@ -62,29 +62,29 @@
           </p>
         </section>
 
-        <section class="border-b border-gray-200 pb-10">
-          <h2 class="text-lg font-semibold text-gray-900 mb-4">
+        <section class="border-b border-line pb-10">
+          <h2 class="mb-4 text-xl font-medium tracking-[-0.01em] text-ink">
             4. Durée, renouvellement et essai gratuit
           </h2>
           <p class="mb-3">
             L’abonnement est souscrit pour une durée d’un mois, renouvelée tacitement par période mensuelle, sauf résiliation par l’abonné ou par Cary dans les conditions des présentes CGV.
           </p>
           <p class="mb-3">
-            Lorsqu’un <strong class="text-gray-700">essai gratuit de 30 jours</strong> est proposé, aucune somme n’est débitée pendant cette période. À l’issue des 30 jours, l’abonnement est renouvelé automatiquement au tarif en vigueur et le paiement est prélevé, sauf résiliation avant la fin de l’essai. L’abonné peut annuler l’abonnement ou désactiver le renouvellement automatique à tout moment depuis son espace personnel ou via le portail client de paiement (Stripe).
+            Lorsqu’un <strong class="text-ink-soft">essai gratuit de 30 jours</strong> est proposé, aucune somme n’est débitée pendant cette période. À l’issue des 30 jours, l’abonnement est renouvelé automatiquement au tarif en vigueur et le paiement est prélevé, sauf résiliation avant la fin de l’essai. L’abonné peut annuler l’abonnement ou désactiver le renouvellement automatique à tout moment depuis son espace personnel ou via le portail client de paiement (Stripe).
           </p>
         </section>
 
-        <section class="border-b border-gray-200 pb-10">
-          <h2 class="text-lg font-semibold text-gray-900 mb-4">
+        <section class="border-b border-line pb-10">
+          <h2 class="mb-4 text-xl font-medium tracking-[-0.01em] text-ink">
             5. Paiement
           </h2>
           <p class="mb-3">
-            Les paiements sont traités par notre partenaire sécurisé <strong class="text-gray-700">Stripe</strong> (cartes bancaires, moyens de paiement proposés sur la page de souscription). Les montants sont prélevés au début de chaque période d’abonnement. En cas d’échec de paiement, Cary peut suspendre l’accès aux services après mise en demeure restée infructueuse. Les factures sont disponibles dans l’espace abonné et/ou envoyées par email. Les frais bancaires éventuels restent à la charge du client.
+            Les paiements sont traités par notre partenaire sécurisé <strong class="text-ink-soft">Stripe</strong> (cartes bancaires, moyens de paiement proposés sur la page de souscription). Les montants sont prélevés au début de chaque période d’abonnement. En cas d’échec de paiement, Cary peut suspendre l’accès aux services après mise en demeure restée infructueuse. Les factures sont disponibles dans l’espace abonné et/ou envoyées par email. Les frais bancaires éventuels restent à la charge du client.
           </p>
         </section>
 
-        <section class="border-b border-gray-200 pb-10">
-          <h2 class="text-lg font-semibold text-gray-900 mb-4">
+        <section class="border-b border-line pb-10">
+          <h2 class="mb-4 text-xl font-medium tracking-[-0.01em] text-ink">
             6. Droit de rétractation
           </h2>
           <p>
@@ -92,8 +92,8 @@
           </p>
         </section>
 
-        <section class="border-b border-gray-200 pb-10">
-          <h2 class="text-lg font-semibold text-gray-900 mb-4">
+        <section class="border-b border-line pb-10">
+          <h2 class="mb-4 text-xl font-medium tracking-[-0.01em] text-ink">
             7. Résiliation et remboursement
           </h2>
           <p class="mb-3">
@@ -101,8 +101,8 @@
           </p>
         </section>
 
-        <section class="border-b border-gray-200 pb-10">
-          <h2 class="text-lg font-semibold text-gray-900 mb-4">
+        <section class="border-b border-line pb-10">
+          <h2 class="mb-4 text-xl font-medium tracking-[-0.01em] text-ink">
             8. Obligations du professionnel
           </h2>
           <p>
@@ -110,25 +110,25 @@
           </p>
           <p class="mt-4">
             L’assistant Cary (intelligence artificielle) peut aider le professionnel à préparer ses passages, résumer un dossier, mettre en forme une transmission ou retrouver une règle de cotation dans la nomenclature officielle de l’Assurance Maladie (NGAP). Ces réponses sont indicatives : le professionnel les vérifie et reste seul responsable de ses décisions de soin, de la cotation et de la facturation de ses actes. Les conditions d’utilisation de l’assistant figurent dans les
-            <NuxtLink to="/mentions-legales" class="text-primary-600 hover:underline font-medium">mentions légales</NuxtLink>.
+            <NuxtLink to="/mentions-legales" class="font-semibold text-ink underline underline-offset-4">mentions légales</NuxtLink>.
           </p>
         </section>
 
-        <section class="border-b border-gray-200 pb-10">
-          <h2 class="text-lg font-semibold text-gray-900 mb-4">
+        <section class="border-b border-line pb-10">
+          <h2 class="mb-4 text-xl font-medium tracking-[-0.01em] text-ink">
             9. Données personnelles
           </h2>
           <p>
             Les données personnelles collectées dans le cadre de la souscription et de l’utilisation des services sont traitées conformément à notre
-            <NuxtLink to="/politique-confidentialite" class="text-primary-600 hover:underline font-medium">
+            <NuxtLink to="/politique-confidentialite" class="font-semibold text-ink underline underline-offset-4">
               politique de confidentialité
             </NuxtLink>
             et au RGPD. Les données de paiement sont gérées par Stripe selon sa propre politique de confidentialité.
           </p>
         </section>
 
-        <section class="border-b border-gray-200 pb-10">
-          <h2 class="text-lg font-semibold text-gray-900 mb-4">
+        <section class="border-b border-line pb-10">
+          <h2 class="mb-4 text-xl font-medium tracking-[-0.01em] text-ink">
             10. Droit applicable et litiges
           </h2>
           <p>
@@ -137,11 +137,11 @@
         </section>
 
         <section>
-          <h2 class="text-lg font-semibold text-gray-900 mb-4">
+          <h2 class="mb-4 text-xl font-medium tracking-[-0.01em] text-ink">
             11. Contact
           </h2>
           <p>
-            Pour toute question relative aux abonnements ou aux présentes CGV : <a href="mailto:contact@cary.bio" class="text-primary-600 hover:underline">contact@cary.bio</a>, ou par courrier à ZENFACT, 230 B avenue Corot, 13014 Marseille. Pour la gestion du paiement et de l’abonnement (facturation, changement de carte, annulation), vous pouvez également utiliser le lien « Gérer mon abonnement » dans votre espace ou le portail client Stripe fourni lors de la souscription.
+            Pour toute question relative aux abonnements ou aux présentes CGV : <a href="mailto:contact@cary.bio" class="text-ink underline underline-offset-4">contact@cary.bio</a>, ou par courrier à ZENFACT, 230 B avenue Corot, 13014 Marseille. Pour la gestion du paiement et de l’abonnement (facturation, changement de carte, annulation), vous pouvez également utiliser le lien « Gérer mon abonnement » dans votre espace ou le portail client Stripe fourni lors de la souscription.
           </p>
         </section>
       </div>

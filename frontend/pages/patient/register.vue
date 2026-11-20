@@ -1,20 +1,18 @@
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-primary-50/80 via-white to-blue-50/30 dark:from-gray-950 dark:via-gray-900 dark:to-primary-950/20 py-12 px-4 sm:px-6">
-    <div class="container mx-auto max-w-xl">
-      <UCard class="overflow-hidden shadow-xl" :ui="{ body: 'p-6 sm:p-8' }">
-        <template #header>
-          <div class="text-center pb-2">
-            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-4 bg-primary-500">
-              <UIcon name="i-lucide-user" class="w-7 h-7 text-white" />
-            </div>
-            <h1 class="text-2xl sm:text-3xl font-normal text-foreground">
-              {{ step === 'form' ? 'Votre compte patient' : 'Votre code' }}
-            </h1>
-            <p class="text-muted mt-2 text-sm sm:text-base">
-              {{ step === 'form' ? 'Quelques informations, et vous pourrez suivre vos visites.' : 'Entrez le code reçu par email' }}
-            </p>
-          </div>
-        </template>
+  <div>
+    <div>
+      <div>
+        <div class="pb-8">
+          <span class="mb-5 inline-flex size-12 items-center justify-center rounded-full bg-mint text-ink" aria-hidden="true">
+            <UIcon name="i-lucide-user" class="size-5" />
+          </span>
+          <h1 class="text-[clamp(2rem,3.4vw,2.75rem)] font-medium leading-[1.1] tracking-[-0.03em] text-ink">
+            {{ step === 'form' ? 'Votre compte patient' : 'Votre code' }}
+          </h1>
+          <p class="mt-3 text-[15px] leading-relaxed text-ink-soft">
+            {{ step === 'form' ? 'Quelques informations, et vous pourrez suivre vos visites.' : 'Entrez le code reçu par email' }}
+          </p>
+        </div>
 
         <!-- Étape 1 : Formulaire -->
         <form v-if="step === 'form'" class="space-y-5" @submit.prevent="onSubmitForm">
@@ -66,8 +64,8 @@
             size="lg"
             :loading="loading"
             :disabled="!canSubmit"
-            class="mt-6 w-full py-3 text-base font-medium"
-            color="primary"
+            class="mt-6 w-full rounded-full font-semibold"
+            color="neutral"
           >
             Créer mon compte
           </UButton>
@@ -75,9 +73,9 @@
 
         <!-- Étape 2 : OTP -->
         <form v-else class="space-y-5" @submit.prevent="onVerifyOTP">
-          <div class="bg-primary-50/50 border border-primary-100 rounded-xl p-4 text-center">
-            <p class="text-sm text-primary-700">Un code à 6 chiffres a été envoyé à</p>
-            <p class="font-normal text-primary-900 mt-1">{{ form.email }}</p>
+          <div class="rounded-2xl bg-mint p-4 text-center">
+            <p class="text-sm text-ink-soft">Un code à 6 chiffres a été envoyé à</p>
+            <p class="mt-1 font-semibold text-ink">{{ form.email }}</p>
           </div>
           <UFormField name="otp">
             <div class="flex justify-center">
@@ -90,8 +88,8 @@
             size="lg"
             :loading="otpLoading"
             :disabled="otpString.length !== 6"
-            class="w-full font-medium"
-            color="primary"
+            class="w-full rounded-full font-semibold"
+            color="neutral"
           >
             <UIcon name="i-lucide-shield-check" class="w-5 h-5 mr-2" />
             Valider le code
@@ -108,20 +106,18 @@
           </div>
         </form>
 
-        <template #footer>
-          <p class="text-center text-sm text-muted">
-            Déjà un compte ?
-            <NuxtLink to="/login" class="font-medium text-primary hover:underline">Se connecter</NuxtLink>
-          </p>
-        </template>
-      </UCard>
+        <p class="mt-6 text-center text-sm text-ink-soft">
+          Déjà un compte ?
+          <NuxtLink to="/login" class="font-semibold text-ink underline underline-offset-4">Se connecter</NuxtLink>
+        </p>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 definePageMeta({
-  layout: 'default',
+  layout: 'auth',
 });
 
 useHead({

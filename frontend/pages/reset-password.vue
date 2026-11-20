@@ -1,11 +1,9 @@
 <template>
-  <div
-    class="flex min-h-screen flex-col bg-app-canvas px-4 pb-10 pt-[max(1.5rem,env(safe-area-inset-top))] dark:bg-gray-950"
-  >
-    <div class="mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center">
-      <div class="rounded-xl border border-gray-200/90 bg-white px-5 py-6 dark:border-gray-800 dark:bg-gray-950">
-        <h1 class="text-[15px] font-semibold text-gray-900 dark:text-gray-100">Choisissez un nouveau mot de passe</h1>
-        <p class="mt-1 text-[13px] text-gray-500">Au moins 8 caractères, une lettre et un chiffre.</p>
+  <div>
+    <div>
+      <div>
+        <h1 class="text-[clamp(2rem,3.4vw,2.75rem)] font-medium leading-[1.1] tracking-[-0.03em] text-ink">Choisissez un nouveau mot de passe</h1>
+        <p class="mt-3 text-[15px] leading-relaxed text-ink-soft">Au moins 8 caractères, une lettre et un chiffre.</p>
 
         <div class="mt-4 flex gap-2">
           <UButton
@@ -38,7 +36,7 @@
             <PasswordInput v-model="confirmPassword" autocomplete="new-password" />
           </UFormField>
           <p v-if="error" class="text-sm text-red-600">{{ error }}</p>
-          <UButton type="submit" block :loading="loading">Enregistrer</UButton>
+          <UButton type="submit" block color="neutral" size="lg" class="rounded-full" :loading="loading">Enregistrer</UButton>
         </form>
       </div>
     </div>
@@ -48,7 +46,7 @@
 <script setup lang="ts">
 import { validatePasswordStrength, passwordsMatch } from '@oneandlab/shared-utils'
 
-definePageMeta({ layout: false })
+definePageMeta({ layout: 'auth' })
 
 const route = useRoute()
 const router = useRouter()

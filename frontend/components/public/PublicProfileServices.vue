@@ -1,50 +1,35 @@
 <template>
-  <div v-if="serviceRows.length > 0" class="space-y-4">
-    <p class="text-[11px] font-semibold uppercase tracking-[0.06em] text-gray-500 dark:text-gray-400">
-      {{ title }}
-    </p>
-    <!-- narrowPanel : panneau latéral étroit — 1 colonne (les breakpoints sm: du viewport forcent 2 cols dans un sheet étroit). -->
-    <ul
-      :class="[
-        'grid gap-3',
-        narrowPanel ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2',
-      ]"
-    >
-      <li
-        v-for="row in serviceRows"
-        :key="row.id"
-        class="min-w-0 rounded-lg border border-gray-200/90 bg-white px-3 py-3 dark:border-gray-700/90 dark:bg-gray-900/40"
-      >
-        <div class="flex items-start gap-3">
-          <span
-            class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-gray-200 bg-gray-50 dark:border-gray-600 dark:bg-gray-800"
-          >
-            <CareCategoryVisual
-              :emoji="null"
-              :image-src="row.imageSrc"
-              :icon-name="row.iconName"
-              icon-class="h-4 w-4 text-gray-600 dark:text-gray-400"
-              img-class="h-7 w-7 object-contain"
-            />
-          </span>
-          <div class="min-w-0 flex-1">
-            <span class="text-sm font-medium leading-snug text-gray-900 dark:text-white break-words">{{
-              row.name
-            }}</span>
-            <p
-              v-if="row.description"
-              class="mt-1 text-xs leading-relaxed text-gray-600 dark:text-gray-400 break-words"
-            >
-              {{ row.description }}
-            </p>
-          </div>
-        </div>
+  <section v-if="serviceRows.length > 0" aria-labelledby="profile-services-title">
+    <h2 id="profile-services-title" class="text-xl font-medium tracking-[-0.02em] text-ink">{{ title }}</h2>
+    <ul class="mt-5 grid gap-2" :class="narrowPanel ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'">
+      <li v-for="row in visibleRows" :key="row.id" class="flex min-w-0 items-center gap-3 rounded-2xl bg-mist p-2 pr-4">
+        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white">
+          <CareCategoryVisual :emoji="null" :image-src="row.imageSrc" :icon-name="row.iconName" icon-class="h-4 w-4 text-ink" img-class="h-8 w-8 object-contain" />
+        </span>
+        <span class="min-w-0">
+          <span class="block break-words text-sm font-semibold leading-snug text-ink">{{ row.name }}</span>
+          <span v-if="row.description" class="mt-0.5 block break-words text-xs leading-snug text-ink-soft">{{ row.description }}</span>
+        </span>
       </li>
     </ul>
-  </div>
+    <button
+      v-if="serviceRows.length > VISIBLE_COUNT"
+      type="button"
+      class="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-mist px-5 text-sm font-semibold text-ink transition-colors hover:bg-line"
+      :aria-expanded="showAll"
+      @click="showAll = !showAll"
+    >
+      {{ showAll ? 'Voir moins' : `Voir les ${serviceRows.length - VISIBLE_COUNT} autres soins` }}
+      <UIcon name="i-lucide-chevron-down" class="size-4 transition-transform" :class="showAll ? 'rotate-180' : ''" aria-hidden="true" />
+    </button>
+  </section>
 </template>
 
 <script setup lang="ts">
+/** Longue liste repliée : les 10 premiers soins, le reste au clic. */
+const VISIBLE_COUNT = 10;
+const showAll = ref(false);
+
 import { computed } from 'vue';
 
 import { resolveCareIconFromCategory, resolveCareCategoryImageSrc } from '~/utils/care-icons';
@@ -94,4 +79,5 @@ const serviceRows = computed((): ServiceRow[] =>
     };
   }),
 );
+const visibleRows = computed(() => (showAll.value ? serviceRows.value : serviceRows.value.slice(0, VISIBLE_COUNT)));
 </script>
