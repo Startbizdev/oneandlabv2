@@ -43,6 +43,8 @@ const footerBlocks = computed(() => {
       { label: 'Prise de sang à domicile', to: '/prise-de-sang-a-domicile', external: false },
       { label: 'Soins infirmiers à domicile', to: '/soins-infirmiers-a-domicile', external: false },
       { label: 'Pour les patients', to: '/pour-les-patients', external: false },
+      { label: 'Trouver un infirmier', to: '/infirmiers', external: false },
+      { label: 'Trouver un laboratoire', to: '/laboratoires', external: false },
       { label: 'Comment réserver', to: `${rdv}`, external: false },
     ],
   },
@@ -58,9 +60,10 @@ const footerBlocks = computed(() => {
   {
     title: 'Aide',
     links: [
-      { label: 'Contact', to: '/contact', external: false },
+      { label: 'Guides pratiques', to: '/guides', external: false },
       { label: 'Questions fréquentes', to: '/#faq', external: false },
-
+      { label: 'À propos', to: '/a-propos', external: false },
+      { label: 'Contact', to: '/contact', external: false },
     ],
   },
   ];

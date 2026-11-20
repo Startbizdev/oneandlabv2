@@ -1,6 +1,7 @@
 import { listSeoStaticPaths } from '../../seo/pages'
 import { listNurseCitySlugs } from '../../seo/cities/nurses'
 import { listLabCitySlugs } from '../../seo/cities/labs'
+import { listGuidePaths } from '../../seo/guides'
 
 type DirectoryCity = { city: string; slug: string; count: number }
 type SitemapProfile = { type: 'nurse' | 'lab' | 'pro'; slug: string; updated_at: string | null }
@@ -57,6 +58,9 @@ export default defineEventHandler(async (event) => {
     '/mentions-legales',
     '/cgv',
     '/politique-confidentialite',
+    '/a-propos',
+    '/guides',
+    ...listGuidePaths(),
   ]
   // Les anciennes pages tarifs redirigent (301) vers la page métier : elles ne vont pas dans le sitemap.
   const redirected = new Set(['/pour-les-infirmiers/tarifs', '/pour-les-laboratoires/tarifs'])
