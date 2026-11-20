@@ -41,17 +41,7 @@
       :cards="stepCards"
     />
 
-    <section class="border-y border-line/80 bg-white py-[72px] dark:border-gray-800 dark:bg-gray-950 lg:py-[100px]">
-      <div class="mx-auto max-w-[1200px] px-6 lg:px-12">
-        <Reviews
-          title="Ils sont sur Cary"
-          subtitle="Des retours d’infirmiers libéraux qui reçoivent des demandes dans leur rayon."
-          :reviews="landingReviews"
-          :max-reviews="6"
-          background-class="!bg-transparent"
-        />
-      </div>
-    </section>
+    <LandingMaquetteReviews />
 
     <NursePricingSection />
 
@@ -183,56 +173,6 @@ const stepCards = [
   },
 ];
 
-const landingReviews = [
-  {
-    id: '1',
-    patientName: 'Sophie M., IDEL Lyon',
-    rating: 5,
-    comment: 'Interface claire pour voir mes créneaux et mes demandes sans perdre de temps.',
-    response: 'Merci Sophie — Cary',
-    date: new Date(Date.now() - 5 * 86400000),
-  },
-  {
-    id: '2',
-    patientName: 'Marc D., IDEL',
-    rating: 5,
-    comment: 'Les patients arrivent avec le contexte nécessaire : ça facilite la préparation avant le déplacement.',
-    response: 'Merci Marc.',
-    date: new Date(Date.now() - 12 * 86400000),
-  },
-  {
-    id: '3',
-    patientName: 'Julie B., IDEL',
-    rating: 5,
-    comment: 'Le profil public aide à expliquer mes spécialités sans multiplier les appels.',
-    response: 'Merci Julie.',
-    date: new Date(Date.now() - 19 * 86400000),
-  },
-  {
-    id: '4',
-    patientName: 'Thomas L., IDEL rural',
-    rating: 5,
-    comment: 'Utile pour densifier mon planning sur des secteurs où je me déplace déjà.',
-    response: 'Merci Thomas.',
-    date: new Date(Date.now() - 25 * 86400000),
-  },
-  {
-    id: '5',
-    patientName: 'Nathalie R., IDEL',
-    rating: 5,
-    comment: "J'apprécie de pouvoir ajuster mon rayon quand ma charge change.",
-    response: 'Merci Nathalie.',
-    date: new Date(Date.now() - 32 * 86400000),
-  },
-  {
-    id: '6',
-    patientName: 'Philippe F., IDEL',
-    rating: 5,
-    comment: 'Bon complément pour développer mon activité libérale tout en maîtrisant mon agenda.',
-    response: 'Merci Philippe.',
-    date: new Date(Date.now() - 40 * 86400000),
-  },
-];
 
 const faqItems = [
   {

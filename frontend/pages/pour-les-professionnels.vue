@@ -13,6 +13,7 @@
       :stats="proStats"
       :quote="proQuote"
     />
+  <LandingMaquetteFeatures initial="pros" />
   <LandingMaquetteMarketingBackdrop>
 
     <LandingMaquettePillarGrid
@@ -41,17 +42,7 @@
       :cards="stepCards"
     />
 
-    <section class="border-y border-line/80 bg-white py-[72px] dark:border-gray-800 dark:bg-gray-950 lg:py-[100px]">
-      <div class="mx-auto max-w-[1200px] px-6 lg:px-12">
-        <Reviews
-          title="Ils orientent leurs patients vers Cary"
-          subtitle="Médecins et soignants qui envoient leurs patients réserver un soin à domicile."
-          :reviews="landingReviews"
-          :max-reviews="6"
-          background-class="!bg-transparent"
-        />
-      </div>
-    </section>
+    <LandingMaquetteReviews />
 
     <LandingMaquetteFaq anchor-id="faq" :items="faqItems" />
 
@@ -162,60 +153,6 @@ const stepCards = [
   },
 ];
 
-const landingReviews = [
-  {
-    id: '1',
-    patientName: 'Dr. Pierre M., médecin généraliste',
-    rating: 5,
-    comment:
-      "J'oriente mes patients âgés ou à mobilité réduite vers Cary pour les prises de sang. Ils sont ravis, plus besoin de les accompagner au labo.",
-    response: 'Merci Docteur pour votre confiance. — Cary',
-    date: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '2',
-    patientName: 'Marie L., kinésithérapeute',
-    rating: 5,
-    comment:
-      'Plusieurs de mes patients ont des soins infirmiers à domicile : je leur recommande Cary pour la coordination simple.',
-    response: 'Merci Marie. — Équipe Cary',
-    date: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '3',
-    patientName: 'Dr. Sophie R., médecin',
-    rating: 5,
-    comment:
-      'Inscription rapide, interface claire. Pour certains patients, je prépare moi-même le rendez-vous depuis mon espace et ils reçoivent la confirmation automatiquement.',
-    response: 'Content que cette utilisation puisse fonctionner ainsi. — Cary',
-    date: new Date(Date.now() - 21 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '4',
-    patientName: 'Thomas B., infirmier coordinateur',
-    rating: 5,
-    comment:
-      'Nous orientons vers Cary pour des soins à domicile quand notre équipe ne peut intervenir nous-même sur la zone géographique',
-    response: 'Merci Thomas.',
-    date: new Date(Date.now() - 27 * 86400000),
-  },
-  {
-    id: '5',
-    patientName: 'Dr. Isabelle F., généraliste',
-    rating: 5,
-    comment: 'Réduction forte des trajets perdus lorsque plusieurs examens peuvent passer par un unique passage infirmier',
-    response: 'Merci Docteur',
-    date: new Date(Date.now() - 35 * 86400000),
-  },
-  {
-    id: '6',
-    patientName: 'Nathalie D., médecin',
-    rating: 5,
-    comment: 'Simple, orienté confidentialité, je la recommande à mes confrères ayant des patients en mobilité très réduite',
-    response: 'Merci Nathalie',
-    date: new Date(Date.now() - 42 * 86400000),
-  },
-];
 
 const faqItems = [
   {

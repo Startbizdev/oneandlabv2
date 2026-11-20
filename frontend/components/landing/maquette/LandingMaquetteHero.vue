@@ -31,22 +31,16 @@
             <span class="text-ink-faint">{{ resolvedStats[1].rest.trim() }}</span>
           </p>
         </div>
-        <nav class="w-full max-w-md rounded-[20px] bg-mist p-1.5" aria-label="Rejoindre Cary en tant que professionnel">
-          <p class="px-3 pb-1.5 pt-1 text-xs font-medium text-ink-soft">{{ partnerLabel }}</p>
-          <ul class="grid gap-1.5" :class="partnerLinks.length === 3 ? 'grid-cols-3' : 'grid-cols-2'">
-            <li v-for="link in partnerLinks" :key="link.to">
-              <NuxtLink
-                :to="link.to"
-                class="group flex h-full min-h-[72px] flex-col justify-between gap-2 rounded-[14px] bg-white p-2.5 transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-mint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-900"
-              >
-                <span class="flex items-center justify-between">
-                  <span class="flex size-7 items-center justify-center rounded-full bg-mint text-ink transition-colors group-hover:bg-white" aria-hidden="true"><UIcon :name="link.icon" class="size-3.5" /></span>
-                  <UIcon name="i-lucide-arrow-up-right" class="size-3.5 text-ink-faint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden="true" />
-                </span>
-                <span class="text-[13px] font-semibold leading-tight text-ink">{{ link.label }}</span>
-              </NuxtLink>
-            </li>
-          </ul>
+        <nav class="flex max-w-full flex-wrap items-center gap-1 self-start rounded-full bg-mist p-1 pl-4" aria-label="Rejoindre Cary en tant que professionnel">
+          <span class="mr-1 text-[13px] text-ink-soft">{{ partnerLabel }}</span>
+          <NuxtLink
+            v-for="link in partnerLinks"
+            :key="link.to"
+            :to="link.to"
+            class="group inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white px-3 text-[13px] font-semibold text-ink transition-colors hover:bg-mint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-900"
+          >
+            <UIcon :name="link.icon" class="size-3.5 text-primary-700" aria-hidden="true" />{{ link.label }}
+          </NuxtLink>
         </nav>
       </div>
     </div>
@@ -183,7 +177,7 @@ const titleParts = computed<[string, string] | null>(() => {
   return i < 0 ? null : [t.slice(0, i), t.slice(i + h.length)];
 });
 /** Pilule « partenaires » : infirmiers et laboratoires reçoivent des RDV, chacun a sa page (les médecins ont la leur). */
-const partnerLabel = computed(() => (props.audience === 'contact' ? 'Vous êtes professionnel ?' : 'Professionnel ? Rejoignez Cary'));
+const partnerLabel = computed(() => 'Professionnel ?');
 const partnerLinks = computed(() => [
   { label: 'Infirmier', to: '/pour-les-infirmiers', icon: 'i-lucide-stethoscope', audience: 'nurses' },
   { label: 'Laboratoire', to: '/pour-les-laboratoires', icon: 'i-lucide-flask-conical', audience: 'labs' },

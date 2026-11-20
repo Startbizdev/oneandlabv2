@@ -42,17 +42,7 @@
       :cards="stepCards"
     />
 
-    <section class="border-y border-line/80 bg-white py-[72px] dark:border-gray-800 dark:bg-gray-950 lg:py-[100px]">
-      <div class="mx-auto max-w-[1200px] px-6 lg:px-12">
-        <Reviews
-          title="Ce que disent les laboratoires partenaires"
-          subtitle="Laboratoires qui proposent la prise de sang à domicile avec Cary."
-          :reviews="landingReviews"
-          :max-reviews="6"
-          background-class="!bg-transparent"
-        />
-      </div>
-    </section>
+    <LandingMaquetteReviews />
 
     <LabPricingSection />
 
@@ -180,62 +170,6 @@ const stepCards = [
   },
 ];
 
-const landingReviews = [
-  {
-    id: '1',
-    patientName: 'Dr. Laurent G., Labo BioSanté',
-    rating: 5,
-    comment:
-      'On a intégré Cary pour les prélèvements à domicile. Les demandes arrivent bien géolocalisées, on assigne à nos préleveurs en un clic. Gain de temps énorme.',
-    response: 'Merci pour votre retour. — Équipe Cary',
-    date: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '2',
-    patientName: 'Marie T., responsable labo',
-    rating: 5,
-    comment:
-      'Tableau de bord clair, suivi des tournées en temps réel. Les patients sont prévenus par SMS, moins de no-show. On a augmenté notre volume à domicile.',
-    response: 'Content que la plateforme vous aide. — Cary',
-    date: new Date(Date.now() - 11 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '3',
-    patientName: 'Jean-Marc P., Labo MédiLab',
-    rating: 5,
-    comment:
-      'Inscription et mise en route en une semaine. Nos préleveurs ont leur propre accès, ils voient leurs RDV du jour. Conforme à notre façon de travailler.',
-    response: 'Merci Jean-Marc. — Équipe',
-    date: new Date(Date.now() - 17 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '4',
-    patientName: 'Sandrine L., directrice labo',
-    rating: 5,
-    comment:
-      'Les statistiques nous aident à anticiper les pics. On a pu recruter un préleveur à mi-temps grâce à la croissance du volume domicile.',
-    response: 'Ravi que les stats vous servent. — Cary',
-    date: new Date(Date.now() - 24 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '5',
-    patientName: 'Olivier D., Labo Analyses Plus',
-    rating: 5,
-    comment:
-      'Traçabilité nickel : qui a fait quoi, quand. Les patients laissent des avis, ça rassure. On est satisfaits du partenariat.',
-    response: 'Merci Olivier. — Cary',
-    date: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '6',
-    patientName: 'Catherine V., labo partenaire',
-    rating: 5,
-    comment:
-      "Support réactif, évolutions régulières. On recommande Cary à d'autres laboratoires qui hésitent à se lancer en domicile.",
-    response: 'Merci Catherine pour la recommandation. — Équipe',
-    date: new Date(Date.now() - 38 * 24 * 60 * 60 * 1000),
-  },
-];
 
 const faqItems = [
   {

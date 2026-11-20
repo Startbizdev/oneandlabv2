@@ -43,17 +43,7 @@
       :cards="stepCards"
     />
 
-    <section class="border-y border-line/80 bg-white py-[72px] dark:border-gray-800 dark:bg-gray-950 lg:py-[100px]">
-      <div class="mx-auto max-w-[1200px] px-6 lg:px-12">
-        <Reviews
-          title="Ils sont passés par Cary"
-          subtitle="Des retours de patients qui ont réservé une visite à domicile."
-          :reviews="landingReviews"
-          :max-reviews="6"
-          background-class="!bg-transparent"
-        />
-      </div>
-    </section>
+    <LandingMaquetteReviews />
 
     <LandingMaquetteFaq
       anchor-id="faq"
@@ -180,57 +170,6 @@ const stepCards = [
   },
 ];
 
-const landingReviews = [
-  {
-    id: '1',
-    patientName: 'Marie D.',
-    rating: 5,
-    comment:
-      "J'ai réservé une prise de sang pour ma mère qui ne peut plus se déplacer. L'infirmière était à l'heure et très douce.",
-    response: 'Merci Marie pour votre confiance. — Sarah M., IDEL',
-    date: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '2',
-    patientName: 'Jean P.',
-    rating: 5,
-    comment: 'Prélèvement à domicile en 48 h. Gestes propres et rapides. À recommander.',
-    response: 'Merci Jean. — BioSanté',
-    date: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '3',
-    patientName: 'Sophie L.',
-    rating: 5,
-    comment: "Soins réguliers pour mon père. L'équipe est réactive et l'outil est limpide.",
-    response: 'Merci Sophie. — Marc D., infirmier',
-    date: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '4',
-    patientName: 'Pierre M.',
-    rating: 5,
-    comment: "Première prise de sang à domicile : simple, aucun déplacement jusqu'au laboratoire.",
-    response: 'Ravi que le service vous ait convenu. — MédiLab',
-    date: new Date(Date.now() - 18 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '5',
-    patientName: 'Claire B.',
-    rating: 5,
-    comment: 'RDV le jour même pour un pansement. Ponctuelle et très pro.',
-    response: 'Merci Claire. — Julie B., IDEL',
-    date: new Date(Date.now() - 22 * 24 * 60 * 60 * 1000),
-  },
-  {
-    id: '6',
-    patientName: 'Thomas R.',
-    rating: 5,
-    comment: 'Rappel SMS utile · le passage s’est fait pile à la minute annoncée.',
-    response: 'Merci Thomas. — Cary',
-    date: new Date(Date.now() - 28 * 24 * 60 * 60 * 1000),
-  },
-];
 
 const faqItems = [
   {

@@ -3,6 +3,7 @@
     <LandingMaquetteHero :secondary-cta="{ label: 'Comment ça marche', to: '#process' }" />
     <LandingMaquetteSolutions />
     <LandingMaquetteFeatures />
+    <LandingMaquetteReviews />
     <LandingMaquettePatientFocus />
     <LandingMaquetteFaq :items="faqItems" />
     <LandingMaquetteCta />
