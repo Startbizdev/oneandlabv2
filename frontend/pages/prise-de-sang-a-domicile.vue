@@ -1,6 +1,6 @@
 <template>
   <div>
-    <LandingMaquetteHero
+    <LandingMaquetteHero seo-heading="Prise de sang à domicile, sur rendez-vous"
       audience="patients"
       eyebrow="Prélèvement sanguin"
       :title-lines="['La prise de sang', 'vient']"

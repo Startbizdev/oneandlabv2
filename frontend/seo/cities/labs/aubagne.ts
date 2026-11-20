@@ -2,9 +2,9 @@ import type { SeoEditorialArticle } from '../../types'
 
 const article: SeoEditorialArticle = {
   path: '/laboratoire/ville/aubagne',
-  title: 'Prise de sang à domicile à Aubagne : laboratoires Cary',
+  title: 'Prise de sang à domicile à Aubagne | Cary',
   description:
-    'Organisez une prise de sang à domicile à Aubagne avec Cary. Un préleveur lié à un laboratoire partenaire vient chez vous selon votre adresse et vos disponibilités.',
+    'Prise de sang à domicile à Aubagne : un préleveur d’un laboratoire partenaire vient chez vous. Réservation en ligne.',
   keywords:
     'prise de sang à domicile Aubagne, laboratoire prélèvement Aubagne, bilan sanguin domicile Aubagne, préleveur Aubagne Cary',
   breadcrumbs: [

@@ -2,9 +2,9 @@ import type { SeoEditorialArticle } from '../types'
 
 const article: SeoEditorialArticle = {
   path: '/pour-les-laboratoires',
-  title: 'Laboratoires partenaires Cary : prélèvements à domicile, préleveurs et tournées',
+  title: 'Laboratoires : prélèvements à domicile et tournées | Cary',
   description:
-    'Découvrez comment Cary aide les laboratoires d’analyses à centraliser les demandes de prise de sang à domicile, coordonner les préleveurs et suivre les tournées sans tableurs dispersés.',
+    'Centralisez les demandes de prise de sang à domicile, affectez vos préleveurs et suivez les tournées de votre laboratoire avec Cary.',
   keywords:
     'laboratoire analyses à domicile, plateforme laboratoire prélèvement, préleveur laboratoire, tournées prélèvements domicile, Cary laboratoire partenaire',
   breadcrumbs: [{ name: 'Accueil', path: '/' }],

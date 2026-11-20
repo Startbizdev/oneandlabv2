@@ -41,27 +41,7 @@
             />
           </div>
 
-          <div v-if="pagination.pages > 1" class="mt-10 flex justify-center gap-2">
-            <UButton
-              v-if="pagination.page > 1"
-              variant="outline"
-              size="sm"
-              @click="loadPage(pagination.page - 1)"
-            >
-              Précédent
-            </UButton>
-            <span class="flex items-center px-4 text-sm text-gray-600 dark:text-gray-400">
-              Page {{ pagination.page }} / {{ pagination.pages }}
-            </span>
-            <UButton
-              v-if="pagination.page < pagination.pages"
-              variant="outline"
-              size="sm"
-              @click="loadPage(pagination.page + 1)"
-            >
-              Suivant
-            </UButton>
-          </div>
+          <PublicDirectoryPagination :page="pagination.page" :pages="pagination.pages" />
         </template>
       </div>
     </section>
@@ -82,7 +62,7 @@ const pagination = computed(() => ({ page: page.value, pages: totalPages.value }
 
 const editorial = getSeoStaticPage('/laboratoires')
 if (editorial) {
-  useSeoEditorialPage(editorial)
+  useSeoEditorialPage(editorial, { page: page.value })
 } else {
   useLandingSeo({
     title: 'Prise de sang à domicile en France | Cary',
@@ -101,7 +81,4 @@ function onCitySearch(city: string) {
   void navigateTo(`/laboratoire/ville/${encodeURIComponent(slug)}`)
 }
 
-function loadPage(p: number) {
-  page.value = p
-}
 </script>

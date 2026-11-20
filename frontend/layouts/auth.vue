@@ -41,6 +41,8 @@
 <script setup lang="ts">
 const year = new Date().getFullYear();
 const route = useRoute();
+// Pages de compte : utiles aux visiteurs, sans intérêt dans les résultats de recherche.
+useHead({ meta: [{ name: 'robots', content: 'noindex, follow' }] });
 
 /** Photo et pastilles adaptées à l'inscription en cours (textes repris des fonctionnalités de chaque rôle). */
 const panels = {

@@ -5,11 +5,13 @@
   >
     <!-- Texte -->
     <div class="flex flex-col lg:pb-10 lg:pl-10 lg:pr-10 lg:pt-[228px]" :class="compact ? 'items-center text-center lg:!pt-24' : ''">
-      <p v-if="eyebrow" class="mb-5 animate-fade-up text-sm font-medium text-ink-soft">{{ eyebrow }}</p>
-      <h1 class="max-w-[14ch] animate-fade-up text-[clamp(2.25rem,3.9vw,3.5rem)] font-medium leading-[1.14] tracking-[-0.03em] text-ink [animation-delay:60ms]" :class="compact ? 'max-w-[18ch]' : ''">
+      <!-- H1 = requête cible (mot-clé), au style de la petite ligne ; l'accroche reste le grand titre visuel. -->
+      <h1 v-if="seoHeading" class="mb-5 animate-fade-up text-sm font-medium text-ink-soft">{{ seoHeading }}</h1>
+      <p v-else-if="eyebrow" class="mb-5 animate-fade-up text-sm font-medium text-ink-soft">{{ eyebrow }}</p>
+      <component :is="seoHeading ? 'p' : 'h1'" class="max-w-[14ch] animate-fade-up text-[clamp(2.25rem,3.9vw,3.5rem)] font-medium leading-[1.14] tracking-[-0.03em] text-ink [animation-delay:60ms]" :class="compact ? 'max-w-[18ch]' : ''">
         <template v-if="titleParts">{{ titleParts[0] }}<LandingMark>{{ highlight }}</LandingMark>{{ titleParts[1] }}</template>
         <template v-else>{{ resolvedTitleText }}<template v-if="highlight">{{ ' ' }}<LandingMark>{{ highlight }}</LandingMark></template></template>
-      </h1>
+      </component>
       <p class="mt-4 max-w-[38ch] animate-fade-up text-sm leading-relaxed text-ink-faint [animation-delay:120ms]">{{ description }}</p>
       <div class="mt-7 flex animate-fade-up flex-wrap items-center gap-2 [animation-delay:180ms]" :class="compact ? 'justify-center' : ''">
         <NuxtLink :to="primaryCta.to" class="group inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-[13px] font-semibold text-white transition-colors hover:bg-ink/85 lg:min-h-10">
@@ -91,6 +93,8 @@ interface HeroQuote {
 const props = withDefaults(
   defineProps<{
     eyebrow?: string;
+    /** Titre H1 orienté recherche (ex. « Prise de sang à domicile ») ; remplace la petite ligne au-dessus du titre. */
+    seoHeading?: string;
     audience?: 'home' | 'patients' | 'nurses' | 'labs' | 'professionals' | 'contact';
     titleLines?: string[];
     highlight?: string;

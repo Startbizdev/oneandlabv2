@@ -66,11 +66,11 @@ const article: SeoEditorialArticle = {
       ],
     },
     {
-      title: 'Une direction produit sobre, médicale et durable',
+      title: 'Ce que Cary fait pour vous, et ce qu’il ne fait pas',
       paragraphs: [
-        'Cary assume une direction éditoriale et produit volontairement calme. Moins de décoration, plus de clarté. Moins de promesses absolues, plus de statuts compréhensibles. Dans un univers où la santé numérique multiplie parfois les interfaces bruyantes, cette sobriété est un choix. Elle protège l’attention du patient et le temps du professionnel.',
-        'La plateforme évolue avec les besoins réels constatés sur le terrain : réservation, confirmation, documents, annulation, espaces par rôle. Elle ne cherche pas à être un réseau social médical ni un outil de diagnostic. Elle cherche à bien faire une chose difficile : faire venir le bon soin, au bon endroit, au bon moment, avec une trace claire pour chacun.',
-        'Si vous avez une question avant de réserver, la FAQ ci-dessous et la page contact sont là pour vous guider. Si vous êtes prêt, lancez une demande de rendez-vous. Cary s’occupe de l’organisation. Le professionnel s’occupe du soin. Vous restez chez vous, avec une confirmation et un fil conducteur jusqu’à la visite.',
+        'Cary organise la venue d’un professionnel de santé chez vous : un infirmier libéral pour un soin, ou un préleveur d’un laboratoire pour une prise de sang. Vous choisissez le soin, l’adresse et le créneau ; la demande est proposée aux professionnels disponibles dans votre secteur, et vous recevez une confirmation.',
+        'Cary ne remplace ni votre médecin ni le laboratoire. L’ordonnance reste la référence, le professionnel qui se déplace réalise le geste, et les résultats d’analyses suivent le circuit habituel du laboratoire. Vos documents (ordonnance, carte Vitale, mutuelle) restent rangés dans votre espace pour la visite.',
+        'Une question avant de réserver ? La FAQ ci-dessous et la page contact sont là pour vous guider. Si vous êtes prêt, lancez une demande : vous restez chez vous, avec une confirmation et un suivi jusqu’à la visite.',
       ],
     },
   ],

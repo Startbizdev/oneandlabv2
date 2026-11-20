@@ -65,11 +65,7 @@
               :average-rating="lab.average_rating ?? 0"
             />
           </div>
-          <nav v-if="totalPages > 1" aria-label="Pages de professionnels" class="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <UButton color="neutral" variant="outline" :disabled="pageNumber <= 1" @click="() => { pageNumber-- }">Précédent</UButton>
-            <span class="text-sm text-gray-500">Page {{ pageNumber }} sur {{ totalPages }}</span>
-            <UButton color="neutral" variant="outline" :disabled="pageNumber >= totalPages" @click="() => { pageNumber++ }">Suivant</UButton>
-          </nav>
+          <PublicDirectoryPagination :page="pageNumber" :pages="totalPages" />
         </template>
       </div>
     </section>
@@ -78,6 +74,7 @@
 </template>
 
 <script setup lang="ts">
+import { cityLabelFromSlug } from '~/utils/seoText'
 import { getLabCityArticle } from '~/seo/cities/labs'
 
 definePageMeta({ layout: 'default' })
@@ -87,11 +84,7 @@ const { appointmentNewUrl } = useAppointmentNewUrl()
 const route = useRoute()
 
 const ville = computed(() => (route.params.ville as string) || '')
-const cityLabel = computed(() => {
-  const v = ville.value
-  if (!v) return ''
-  return v.charAt(0).toUpperCase() + v.slice(1).toLowerCase()
-})
+const cityLabel = computed(() => cityLabelFromSlug(ville.value))
 
 const { profiles: labs, loading, loadError, retry, pageNumber, totalPages } = await usePublicDirectory('labs', ville)
 
@@ -101,7 +94,7 @@ if (!loadError.value && labs.value.length === 0) {
 
 const editorial = getLabCityArticle(ville.value)
 if (editorial) {
-  useSeoEditorialPage(editorial, { medicalBusiness: true })
+  useSeoEditorialPage(editorial, { medicalBusiness: true, page: pageNumber.value })
 } else {
   useLandingSeo({
     title: `Laboratoire de prélèvements à domicile à ${cityLabel.value} | Cary`,
@@ -114,6 +107,7 @@ if (editorial) {
     areaServed: cityLabel.value,
     medicalBusiness: true,
     robots: 'noindex, follow',
+    page: pageNumber.value,
   })
 }
 

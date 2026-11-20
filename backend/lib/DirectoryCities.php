@@ -52,36 +52,33 @@ final class DirectoryCities
         $role = self::roleCondition($kind);
         $public = self::publicProfileCondition();
         $sql = "
-            SELECT MIN(TRIM(city_plain)) AS city, COUNT(*) AS cnt
+            SELECT TRIM(city_plain) AS city, COUNT(*) AS cnt
             FROM profiles
             WHERE {$role}
               AND {$public}
               AND city_plain IS NOT NULL
               AND TRIM(city_plain) != ''
-            GROUP BY LOWER(TRIM(city_plain))
-            ORDER BY city ASC
+            GROUP BY TRIM(city_plain)
         ";
         $stmt = $db->query($sql);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        $data = [];
+        // city_plain contient parfois une adresse complète : on regroupe par ville seule (jamais de rue exposée).
+        $byCity = [];
         foreach ($rows as $row) {
-            $city = trim((string) ($row['city'] ?? ''));
-            if ($city === '') {
-                continue;
-            }
-            $slug = CitySlug::from($city);
+            $city = CitySlug::cityName((string) ($row['city'] ?? ''));
+            $slug = $city !== '' ? CitySlug::from($city) : '';
             if ($slug === '') {
                 continue;
             }
-            $data[] = [
-                'city' => $city,
-                'slug' => $slug,
-                'count' => (int) ($row['cnt'] ?? 0),
-            ];
+            if (!isset($byCity[$slug])) {
+                $byCity[$slug] = ['city' => $city, 'slug' => $slug, 'count' => 0];
+            }
+            $byCity[$slug]['count'] += (int) ($row['cnt'] ?? 0);
         }
+        uasort($byCity, static fn (array $a, array $b): int => strcmp($a['slug'], $b['slug']));
 
-        return $data;
+        return array_values($byCity);
     }
 
     /**

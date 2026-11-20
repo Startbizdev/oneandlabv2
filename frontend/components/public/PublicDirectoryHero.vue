@@ -3,12 +3,14 @@
     <div class="grid items-stretch gap-10 lg:grid-cols-[1.3fr_1fr] lg:gap-12">
       <div class="flex flex-col justify-center lg:py-6">
         <div class="flex animate-fade-up flex-wrap items-center gap-3">
-          <LandingEyebrow>L’annuaire Cary</LandingEyebrow>
+          <h1 class="inline-flex items-center gap-2 rounded-full bg-mist px-3 py-1.5 text-xs font-medium text-ink-soft">
+            <span class="size-1.5 rounded-full bg-primary-500" aria-hidden="true" />{{ kind === 'nurses' ? 'Annuaire des infirmiers à domicile' : 'Annuaire des laboratoires (prélèvement à domicile)' }}
+          </h1>
           <span class="rounded-full bg-mint px-3 py-1.5 text-xs font-medium text-ink">À domicile</span>
         </div>
-        <h1 class="mt-6 animate-fade-up text-[clamp(2.375rem,5vw,4rem)] font-medium leading-[1.05] tracking-[-0.04em] text-ink text-balance [animation-delay:80ms]">
+        <p class="mt-6 animate-fade-up text-[clamp(2.375rem,5vw,4rem)] font-medium leading-[1.05] tracking-[-0.04em] text-ink text-balance [animation-delay:80ms]">
           {{ kind === 'nurses' ? 'Un infirmier.' : 'Un laboratoire.' }} <LandingMark>Près de chez vous.</LandingMark>
-        </h1>
+        </p>
         <p class="mt-6 max-w-[48ch] animate-fade-up text-base leading-relaxed text-ink-soft sm:text-lg [animation-delay:160ms]">
           {{ kind === 'nurses' ? 'Découvrez les professionnels et trouvez un contact pour vos soins à domicile.' : 'Découvrez les laboratoires pour organiser votre prise de sang à domicile.' }}
         </p>

@@ -13,6 +13,10 @@
 </template>
 
 <script setup lang="ts">
+import { absoluteShareImage, cleanMetaText } from '~/utils/seoText';
+
+/** Lu pendant le setup : useRuntimeConfig n'est pas disponible dans un computed évalué plus tard. */
+const shareOrigin = String(useRuntimeConfig().public.siteUrl || 'https://cary.bio');
 definePageMeta({
   layout: 'default',
 });
@@ -65,7 +69,7 @@ useHead({
         if (!profile.value) return 'Profil infirmier sur Cary';
         const name = profile.value.name || '';
         const loc = metaLocation.value;
-        const bio = profile.value.biography ? profile.value.biography.substring(0, 140) : '';
+        const bio = cleanMetaText(profile.value.biography, 155);
         if (bio) return bio;
         if (loc) return `Infirmier${profile.value.gender === 'female' ? 'e' : ''} libéral à domicile ${name} à ${loc}. Soins infirmiers, prise de sang, pansements. Cary.`;
         return `Infirmier${profile.value.gender === 'female' ? 'e' : ''} libéral à domicile ${name}. Soins infirmiers, prise de sang. Cary.`;
@@ -95,12 +99,12 @@ useHead({
       property: 'og:description',
       content: computed(() => {
         if (!profile.value) return 'Profil infirmier sur Cary';
-        return profile.value.biography?.substring(0, 200) || `Infirmier${profile.value.gender === 'female' ? 'e' : ''} libéral à domicile ${profile.value.name}`;
+        return cleanMetaText(profile.value.biography, 200) || `Infirmier${profile.value.gender === 'female' ? 'e' : ''} libéral à domicile ${profile.value.name}`;
       }),
     },
     {
       property: 'og:image',
-      content: computed(() => profile.value?.profile_image_url || '/images/logo-cary-header.png'),
+      content: computed(() => absoluteShareImage(profile.value?.profile_image_url, shareOrigin)),
     },
     {
       property: 'og:type',

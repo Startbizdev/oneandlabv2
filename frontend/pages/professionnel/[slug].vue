@@ -11,6 +11,10 @@
 </template>
 
 <script setup lang="ts">
+import { absoluteShareImage, cleanMetaText } from '~/utils/seoText';
+
+/** Lu pendant le setup : useRuntimeConfig n'est pas disponible dans un computed évalué plus tard. */
+const shareOrigin = String(useRuntimeConfig().public.siteUrl || 'https://cary.bio');
 definePageMeta({
   layout: 'default',
 });
@@ -46,7 +50,7 @@ useHead({
       name: 'description',
       content: computed(() => {
         if (!profile.value) return 'Professionnel de santé sur Cary';
-        const bio = profile.value.biography ? profile.value.biography.substring(0, 140) : '';
+        const bio = cleanMetaText(profile.value.biography, 155);
         if (bio) return bio;
         const name = profile.value.name || '';
         const emploi = profile.value.emploi || 'professionnel de santé';
@@ -58,7 +62,7 @@ useHead({
     },
     {
       property: 'og:image',
-      content: computed(() => profile.value?.profile_image_url || '/android-chrome-512x512.png'),
+      content: computed(() => absoluteShareImage(profile.value?.profile_image_url, shareOrigin)),
     },
     {
       property: 'og:type',

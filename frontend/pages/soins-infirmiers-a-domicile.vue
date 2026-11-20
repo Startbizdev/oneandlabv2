@@ -1,6 +1,6 @@
 <template>
   <div>
-    <LandingMaquetteHero
+    <LandingMaquetteHero seo-heading="Soins infirmiers à domicile, sur rendez-vous"
       audience="patients"
       eyebrow="Soins infirmiers"
       :title-lines="['Les soins', 'viennent']"

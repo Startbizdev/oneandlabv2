@@ -48,11 +48,15 @@ export default defineNuxtConfig({
       devProxy: {
         '/api': { target: 'http://localhost:8888', changeOrigin: true },
       },
+      // JS/CSS pré-compressés (gzip + brotli) : servis compressés même derrière un proxy qui ne compresse pas.
+      compressPublicAssets: { gzip: true, brotli: true },
     },
 
     // Unhashed file names: keep the cache short enough for a regenerated artwork to reach clients.
     routeRules: {
       '/images/care/**': { headers: { 'cache-control': 'public, max-age=604800, stale-while-revalidate=86400' } },
+      '/images/landing/**': { headers: { 'cache-control': 'public, max-age=604800, stale-while-revalidate=86400' } },
+      '/sitemap.xml': { swr: 900 },
       '/Laboratoire/**': { redirect: { to: '/laboratoire/**', statusCode: 301 } },
       // Pages tarifs fusionnées dans les pages métier (section #tarifs)
       '/pour-les-infirmiers/tarifs': { redirect: { to: '/pour-les-infirmiers#tarifs', statusCode: 301 } },
@@ -89,6 +93,9 @@ export default defineNuxtConfig({
       },
     },
   
+    // CSS servi en fichiers mis en cache plutôt que recopié (~370 Ko) dans chaque page HTML.
+    features: { inlineStyles: false },
+
     experimental: {
       payloadExtraction: false,
     },
@@ -103,6 +110,7 @@ export default defineNuxtConfig({
   
     app: {
       head: {
+        htmlAttrs: { lang: 'fr' },
         title: 'Cary - Prélèvement et soins infirmiers à domicile',
         meta: [
           { charset: 'utf-8' },

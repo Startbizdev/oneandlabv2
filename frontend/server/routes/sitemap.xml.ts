@@ -3,6 +3,25 @@ import { listNurseCitySlugs } from '../../seo/cities/nurses'
 import { listLabCitySlugs } from '../../seo/cities/labs'
 
 type DirectoryCity = { city: string; slug: string; count: number }
+type SitemapProfile = { type: 'nurse' | 'lab' | 'pro'; slug: string; updated_at: string | null }
+
+/** Fiches publiques (infirmiers, laboratoires, professionnels) avec leur date de mise à jour. */
+async function fetchPublicProfiles(): Promise<SitemapProfile[]> {
+  const config = useRuntimeConfig()
+  const base = String(config.apiInternalBase || 'http://127.0.0.1:8888/api').replace(/\/$/, '')
+  try {
+    const response = await $fetch<{ success?: boolean; data?: SitemapProfile[] }>(`${base}/public/sitemap-profiles`, { timeout: 8000 })
+    return response?.success && Array.isArray(response.data) ? response.data.filter((p) => p.slug) : []
+  } catch {
+    return []
+  }
+}
+
+const PROFILE_BASE: Record<SitemapProfile['type'], string> = {
+  nurse: '/infirmier',
+  lab: '/laboratoire',
+  pro: '/professionnel',
+}
 
 async function fetchDirectoryCities(kind: 'nurses' | 'labs'): Promise<DirectoryCity[]> {
   const config = useRuntimeConfig()
@@ -45,9 +64,10 @@ export default defineEventHandler(async (event) => {
 
   const nurseArticleSlugs = new Set(listNurseCitySlugs())
   const labArticleSlugs = new Set(listLabCitySlugs())
-  const [nurseCities, labCities] = await Promise.all([
+  const [nurseCities, labCities, profiles] = await Promise.all([
     fetchDirectoryCities('nurses'),
     fetchDirectoryCities('labs'),
+    fetchPublicProfiles(),
   ])
 
   const cityPaths = [
@@ -59,9 +79,20 @@ export default defineEventHandler(async (event) => {
       .map((city) => `/laboratoire/ville/${encodeURIComponent(city.slug)}`),
   ]
 
-  const paths = Array.from(new Set([...staticPaths, ...cityPaths]))
+  const lastmodByPath = new Map<string, string>()
+  const profilePaths = profiles.map((profile) => {
+    const path = `${PROFILE_BASE[profile.type]}/${encodeURIComponent(profile.slug)}`
+    if (profile.updated_at && /^\d{4}-\d{2}-\d{2}$/.test(profile.updated_at)) lastmodByPath.set(path, profile.updated_at)
+    return path
+  })
+
+  const paths = Array.from(new Set([...staticPaths, ...cityPaths, ...profilePaths]))
   setHeader(event, 'Content-Type', 'application/xml; charset=utf-8')
+  setHeader(event, 'Cache-Control', 'public, max-age=900')
   return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths
-    .map((path) => `<url><loc>${escapeXml(origin + path)}</loc></url>`)
+    .map((path) => {
+      const lastmod = lastmodByPath.get(path)
+      return `<url><loc>${escapeXml(origin + path)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`
+    })
     .join('')}</urlset>`
 })

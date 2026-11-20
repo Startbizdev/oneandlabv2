@@ -182,6 +182,7 @@
 </template>
 
 <script setup lang="ts">
+import { cityFromLocation } from '~/utils/seoText'
 import { citySlugFrom } from '~/seo/citySlug'
 
 interface FaqItem {
@@ -214,19 +215,18 @@ const embedded = computed(() => props.embedded === true)
 const type = toRef(() => props.type)
 const displayName = computed(() => props.profile?.name || `${props.profile?.first_name || ''} ${props.profile?.last_name || ''}`.trim() || 'Profil')
 
+/** Ville seule (jamais la rue) pour le lien vers l'annuaire de la ville. */
+const profileCity = computed(() => cityFromLocation(props.profile?.city_plain))
+
 const cityDirectoryHref = computed(() => {
   if (props.type === 'pro') return null
-  const city = typeof props.profile?.city_plain === 'string' ? props.profile.city_plain.trim() : ''
-  const citySlug = citySlugFrom(city)
+  const citySlug = citySlugFrom(profileCity.value)
   if (!citySlug) return null
   const base = props.type === 'nurse' ? '/infirmier/ville' : '/laboratoire/ville'
   return `${base}/${encodeURIComponent(citySlug)}`
 })
 
-const cityDirectoryLabel = computed(() => {
-  const city = typeof props.profile?.city_plain === 'string' ? props.profile.city_plain.trim() : ''
-  return city || null
-})
+const cityDirectoryLabel = computed(() => profileCity.value || null)
 
 const route = useRoute()
 const config = useRuntimeConfig()

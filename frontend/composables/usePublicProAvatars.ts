@@ -11,7 +11,7 @@ export function usePublicProAvatars(max = 4) {
     try {
       const base = String(config.public.apiBase || '/api').replace(/\/$/, '');
       const res = await $fetch<{ success: boolean; data?: Array<{ profile_image_url?: string | null }> }>(`${base}/public/nurses`, {
-        query: { limit: 24, page: 1 },
+        query: { limit: 12, page: 1 },
         timeout: 8000,
       });
       const urls = (res.data ?? [])

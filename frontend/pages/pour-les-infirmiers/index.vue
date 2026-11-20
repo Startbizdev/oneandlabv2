@@ -1,6 +1,6 @@
 <template>
   <div>
-    <LandingMaquetteHero audience="nurses"
+    <LandingMaquetteHero seo-heading="Infirmiers libéraux : recevez des demandes de soins à domicile" audience="nurses"
       eyebrow="Pour les infirmiers et infirmières libéraux"
       :title-lines="['Vos tournées,']"
       highlight="bien organisées"

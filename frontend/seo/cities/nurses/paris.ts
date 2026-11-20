@@ -4,7 +4,7 @@ const article: SeoEditorialArticle = {
   path: '/infirmier/ville/paris',
   title: 'Infirmier à domicile à Paris | Cary',
   description:
-    'Réservez un infirmier à domicile à Paris : soins et passages organisés près de chez vous, dans tous les arrondissements. Demande en ligne, confirmation SMS et email.',
+    'Infirmier à domicile à Paris : soins et prises de sang près de chez vous. Demande en ligne, confirmation par SMS et e-mail.',
   keywords:
     'infirmier à domicile Paris, soins infirmiers domicile Paris, infirmier libéral Paris, pansement domicile Paris, Cary',
   areaServed: 'Paris',

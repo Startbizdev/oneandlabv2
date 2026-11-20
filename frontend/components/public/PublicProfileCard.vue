@@ -42,9 +42,9 @@
         </span>
       </div>
       <!-- Ville -->
-      <p v-if="city" class="mt-1.5 flex items-center justify-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
+      <p v-if="areaLabel" class="mt-1.5 flex items-center justify-center gap-1.5 text-sm text-gray-500 dark:text-gray-400">
         <UIcon name="i-lucide-map-pin" class="w-3.5 h-3.5 flex-shrink-0" />
-        <span class="truncate max-w-full">{{ city }}</span>
+        <span class="truncate max-w-full">{{ areaLabel }}</span>
       </p>
       <!-- Présentation tronquée centrée -->
       <p v-if="presentation" class="mt-3 text-sm text-gray-600 dark:text-gray-400 line-clamp-3 leading-relaxed w-full">
@@ -64,6 +64,8 @@
 </template>
 
 <script setup lang="ts">
+import { publicAreaLabel } from '~/utils/seoText'
+
 const props = defineProps<{
   slug: string
   type: 'nurse' | 'lab'
@@ -76,6 +78,9 @@ const props = defineProps<{
   /** Note moyenne (0-5), pour les étoiles */
   averageRating?: number
 }>()
+
+/** Zone affichée : jamais l'adresse postale (« France » seul masqué). */
+const areaLabel = computed(() => publicAreaLabel(props.city))
 
 const profileUrl = computed(() =>
   props.type === 'nurse' ? `/infirmier/${encodeURIComponent(props.slug)}` : `/laboratoire/${encodeURIComponent(props.slug)}`

@@ -2,9 +2,9 @@ import type { SeoEditorialArticle } from '../../types'
 
 const article: SeoEditorialArticle = {
   path: '/laboratoire/ville/martigues',
-  title: 'Prise de sang à domicile à Martigues : laboratoires Cary',
+  title: 'Prise de sang à domicile à Martigues | Cary',
   description:
-    'Réservez une prise de sang à domicile à Martigues avec Cary. Un préleveur partenaire se déplace chez vous selon votre adresse et vos créneaux, sans file d’attente en laboratoire.',
+    'Prise de sang à domicile à Martigues : un préleveur partenaire vient chez vous, selon vos créneaux. Réservation en ligne.',
   keywords:
     'prise de sang à domicile Martigues, laboratoire prélèvement Martigues, bilan sanguin domicile Martigues, préleveur Martigues Cary',
   breadcrumbs: [

@@ -4,6 +4,7 @@ header('Content-Type: application/json');
 require_once __DIR__ . '/../../../config/database.php';
 require_once __DIR__ . '/../../../config/cors.php';
 require_once __DIR__ . '/../../../lib/Crypto.php';
+require_once __DIR__ . '/../../../lib/PublicProfilePhoto.php';
 require_once __DIR__ . '/../../../lib/ApiServerError.php';
 
 $corsConfig = require __DIR__ . '/../../../config/cors.php';
@@ -130,7 +131,7 @@ try {
             'first_name' => $firstName,
             'last_name' => $lastName,
             'emploi' => $profile['emploi'] ?? null,
-            'profile_image_url' => $profile['profile_image_url'],
+            'profile_image_url' => PublicProfilePhoto::url((string) $profile['id'], $profile['profile_image_url'] ?? null),
             'cover_image_url' => $profile['cover_image_url'] ?? null,
             'biography' => $profile['biography'],
             'address' => $addressDisplay,

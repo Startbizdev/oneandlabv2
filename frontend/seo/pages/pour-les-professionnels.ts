@@ -2,9 +2,9 @@ import type { SeoEditorialArticle } from '../types'
 
 const article: SeoEditorialArticle = {
   path: '/pour-les-professionnels',
-  title: 'Professionnels de santé : orientez vos patients vers le domicile | Cary',
+  title: 'Pros de santé : orientez vos patients vers le domicile | Cary',
   description:
-    'Après la consultation, vos patients réservent une prise de sang ou un soin infirmier à domicile avec Cary. Vous suivez l’avancement lorsque le patient est lié à votre compte.',
+    'Médecins, sages-femmes, pharmaciens : orientez vos patients vers une prise de sang ou un soin à domicile et suivez l’avancement.',
   keywords:
     'médecin prescription domicile, kiné à domicile, professionnel santé Cary, prescription prélèvement, soins à domicile médecin',
   breadcrumbs: [{ name: 'Accueil', path: '/' }],

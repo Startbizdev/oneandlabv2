@@ -13,8 +13,12 @@ interface DirectoryProfile {
 export async function usePublicDirectory(kind: 'nurses' | 'labs', city: Ref<string> | ComputedRef<string>) {
   const config = useRuntimeConfig();
   const event = import.meta.server ? useRequestEvent() : undefined;
-  const pageNumber = ref(1);
-  watch(city, () => { pageNumber.value = 1; });
+  const route = useRoute();
+  // La page vient de l'URL (?page=n) : chaque page de l'annuaire est une vraie URL rendue côté serveur.
+  const pageNumber = computed(() => {
+    const n = Number.parseInt(String(route.query.page ?? '1'), 10);
+    return Number.isFinite(n) && n > 1 ? n : 1;
+  });
   const result = await useAsyncData(
     computed(() => `public-directory:${kind}:${city.value}:${pageNumber.value}`),
     async () => {
@@ -27,6 +31,7 @@ export async function usePublicDirectory(kind: 'nurses' | 'labs', city: Ref<stri
       if (!response.success || !Array.isArray(response.data)) throw new Error('Annuaire indisponible');
       return { items: response.data, pages: Math.max(1, Number(response.pagination?.pages) || 1) };
     },
+    { watch: [pageNumber] },
   );
   if (import.meta.server && result.error.value) {
     if (event) setResponseStatus(event, 503);

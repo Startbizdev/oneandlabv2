@@ -2,7 +2,7 @@ import type { SeoEditorialArticle, SeoFaqItem } from '~/seo/types'
 
 const SITE_NAME = 'Cary'
 const FALLBACK_ORIGIN = 'https://cary.bio'
-const DEFAULT_OG_IMAGE = '/android-chrome-512x512.png'
+const DEFAULT_OG_IMAGE = '/images/og-cary.jpg'
 
 function siteOrigin(): string {
   const config = useRuntimeConfig()
@@ -29,10 +29,14 @@ export function useLandingSeo(options: {
   faq?: SeoFaqItem[]
   medicalBusiness?: boolean
   robots?: string
+  /** Page d'un annuaire paginé (> 1 : URL canonique ?page=n et titre distinct). */
+  page?: number
 }) {
   const origin = siteOrigin()
   const fullPath = options.path.startsWith('/') ? options.path : `/${options.path}`
-  const canonicalUrl = `${origin}${fullPath}`
+  const page = options.page && options.page > 1 ? Math.floor(options.page) : 1
+  const canonicalUrl = `${origin}${fullPath}${page > 1 ? `?page=${page}` : ''}`
+  const title = page > 1 ? options.title.replace(/ \| Cary$/, ` (page ${page}) | Cary`) : options.title
   const ogImageUrl = absoluteUrl(options.ogImage || DEFAULT_OG_IMAGE, origin)
 
   const organization = {
@@ -41,6 +45,7 @@ export function useLandingSeo(options: {
     name: SITE_NAME,
     url: origin,
     logo: absoluteUrl('/images/logo-cary.png', origin),
+    sameAs: ['https://apps.apple.com/fr/app/id6778805884'],
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'customer support',
@@ -53,9 +58,10 @@ export function useLandingSeo(options: {
     {
       '@type': 'WebPage',
       '@id': `${canonicalUrl}#webpage`,
-      name: options.title,
+      name: title,
       description: options.description,
       url: canonicalUrl,
+      inLanguage: 'fr-FR',
       isPartOf: { '@id': `${origin}/#website` },
       publisher: { '@id': `${origin}/#organization` },
       ...(options.areaServed
@@ -88,13 +94,15 @@ export function useLandingSeo(options: {
     })
   }
 
+  // Service proposé dans la ville (et non un établissement local fictif « Cary <ville> »).
   if (options.medicalBusiness && options.areaServed) {
     graph.push({
-      '@type': 'MedicalBusiness',
-      name: `${SITE_NAME} ${options.areaServed}`,
+      '@type': 'Service',
+      name: `Soins et prises de sang à domicile à ${options.areaServed}`,
+      serviceType: 'Soins infirmiers et prises de sang à domicile',
       url: canonicalUrl,
       areaServed: { '@type': 'City', name: options.areaServed },
-      parentOrganization: { '@id': `${origin}/#organization` },
+      provider: { '@id': `${origin}/#organization` },
     })
   }
 
@@ -118,19 +126,20 @@ export function useLandingSeo(options: {
   }
 
   useHead({
-    title: options.title,
+    title,
     meta: [
       { name: 'description', content: options.description },
       ...(options.keywords ? [{ name: 'keywords', content: options.keywords }] : []),
       ...(options.robots ? [{ name: 'robots', content: options.robots }] : []),
       { property: 'og:type', content: 'website' },
-      { property: 'og:title', content: options.title },
+      { property: 'og:title', content: title },
+      { property: 'og:locale', content: 'fr_FR' },
       { property: 'og:description', content: options.description },
       { property: 'og:url', content: canonicalUrl },
       { property: 'og:site_name', content: SITE_NAME },
       { property: 'og:image', content: ogImageUrl },
       { name: 'twitter:card', content: 'summary_large_image' },
-      { name: 'twitter:title', content: options.title },
+      { name: 'twitter:title', content: title },
       { name: 'twitter:description', content: options.description },
       { name: 'twitter:image', content: ogImageUrl },
     ],
@@ -149,6 +158,7 @@ export function useLandingSeo(options: {
 export function useSeoEditorialPage(article: SeoEditorialArticle, extras?: {
   medicalBusiness?: boolean
   robots?: string
+  page?: number
 }) {
   useLandingSeo({
     title: article.title,
@@ -160,5 +170,6 @@ export function useSeoEditorialPage(article: SeoEditorialArticle, extras?: {
     faq: article.faq,
     medicalBusiness: extras?.medicalBusiness ?? Boolean(article.areaServed),
     robots: extras?.robots,
+    page: extras?.page,
   })
 }

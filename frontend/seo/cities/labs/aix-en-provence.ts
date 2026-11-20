@@ -2,9 +2,9 @@ import type { SeoEditorialArticle } from '../../types'
 
 const article: SeoEditorialArticle = {
   path: '/laboratoire/ville/aix-en-provence',
-  title: 'Prise de sang à domicile à Aix-en-Provence avec Cary',
+  title: 'Prise de sang à domicile à Aix-en-Provence | Cary',
   description:
-    'Faites venir un préleveur à Aix-en-Provence grâce aux laboratoires partenaires Cary. Réservation en ligne, confirmation, prélèvement chez vous et résultats via le circuit médical.',
+    'Prise de sang à domicile à Aix-en-Provence : un préleveur d’un laboratoire partenaire vient chez vous. Réservation en ligne.',
   keywords:
     'prise de sang à domicile Aix-en-Provence, prélèvement domicile Aix, laboratoire Cary Aix-en-Provence, préleveur Aix, bilan sanguin à domicile Aix',
   breadcrumbs: [

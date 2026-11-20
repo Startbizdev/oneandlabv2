@@ -1,6 +1,6 @@
 <template>
   <div>
-    <LandingMaquetteHero audience="labs"
+    <LandingMaquetteHero seo-heading="Laboratoires : prélèvements à domicile organisés" audience="labs"
       eyebrow="Pour les laboratoires"
       :title-lines="['Vos prélèvements,']"
       highlight="une équipe coordonnée"

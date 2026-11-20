@@ -10,6 +10,7 @@ header('Content-Type: application/json');
 require_once __DIR__ . '/../../../config/database.php';
 require_once __DIR__ . '/../../../config/cors.php';
 require_once __DIR__ . '/../../../lib/Crypto.php';
+require_once __DIR__ . '/../../../lib/PublicProfilePhoto.php';
 require_once __DIR__ . '/../../../lib/DirectoryCities.php';
 
 $corsConfig = require __DIR__ . '/../../../config/cors.php';
@@ -108,7 +109,7 @@ try {
             'id' => $row['id'],
             'slug' => $row['public_slug'],
             'name' => $name,
-            'profile_image_url' => $row['profile_image_url'],
+            'profile_image_url' => PublicProfilePhoto::url((string) $row['id'], $row['profile_image_url'] ?? null),
             'presentation' => $presentation,
         ];
         $location = null;

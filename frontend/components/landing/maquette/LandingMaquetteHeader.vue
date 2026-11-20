@@ -189,7 +189,8 @@
 
         <NuxtLink
           v-else
-          :to="loginHref"
+          to="/login"
+          @click.prevent="goLogin"
           class="hidden min-h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-ink transition-colors hover:bg-mist sm:inline-flex"
         >
           Se connecter
@@ -295,7 +296,7 @@
           </div>
 
           <div class="flex shrink-0 gap-2 border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <NuxtLink v-if="!isAuthenticated" :to="loginHref" class="flex min-h-12 flex-1 items-center justify-center rounded-full bg-mist px-4 text-sm font-semibold text-ink" @click="mobileOpen = false">Se connecter</NuxtLink>
+            <NuxtLink v-if="!isAuthenticated" to="/login" class="flex min-h-12 flex-1 items-center justify-center rounded-full bg-mist px-4 text-sm font-semibold text-ink" @click.prevent="goLogin">Se connecter</NuxtLink>
             <NuxtLink :to="appointmentNewUrl" class="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-ink px-4 text-sm font-semibold text-white" @click="mobileOpen = false">
               Réserver<UIcon name="i-lucide-plus" class="size-4" aria-hidden="true" />
             </NuxtLink>
@@ -336,6 +337,11 @@ const notificationsMenuRef = ref<HTMLElement | null>(null);
 const loginHref = computed(
   () => `/login?returnTo=${encodeURIComponent(route.fullPath)}`,
 );
+/** Le lien affiché reste « /login » (une seule URL pour les moteurs) ; la page de retour est ajoutée au clic. */
+function goLogin() {
+  mobileOpen.value = false;
+  void navigateTo(loginHref.value);
+}
 
 const patientMenuItems = computed(() => [
   { label: 'Réserver une visite', to: appointmentNewUrl.value },

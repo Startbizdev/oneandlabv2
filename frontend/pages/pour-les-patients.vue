@@ -1,6 +1,6 @@
 <template>
   <div>
-    <LandingMaquetteHero audience="patients"
+    <LandingMaquetteHero seo-heading="Prise de sang et soins à domicile : comment réserver" audience="patients"
       eyebrow="Pour vous, à la maison"
       :title-lines="['Vos soins,']"
       highlight="chez vous"

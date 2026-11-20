@@ -2,7 +2,7 @@ import type { SeoEditorialArticle } from '../types'
 
 const article: SeoEditorialArticle = {
   path: '/pour-les-patients',
-  title: 'Soins à domicile pour les patients | Cary',
+  title: 'Prise de sang et soins à domicile : comment réserver | Cary',
   description:
     'Réservez une prise de sang ou un soin infirmier chez vous avec Cary. Professionnels vérifiés, confirmation par SMS et email, suivi simple dans votre espace.',
   keywords:

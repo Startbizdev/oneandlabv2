@@ -2,9 +2,9 @@ import type { SeoEditorialArticle } from '../types'
 
 const article: SeoEditorialArticle = {
   path: '/infirmiers',
-  title: 'Infirmier à domicile en France : soins et prises de sang avec Cary',
+  title: 'Annuaire des infirmiers à domicile | Cary',
   description:
-    'Trouvez un infirmier ou une infirmière à domicile pour un soin ou une prise de sang. Consultez l’annuaire Cary, comparez les fiches et réservez en ligne sans engagement.',
+    'Trouvez un infirmier ou une infirmière à domicile pour un soin ou une prise de sang. Consultez les fiches et réservez en ligne.',
   keywords:
     'infirmier à domicile, infirmière domicile, prise de sang à domicile, soins infirmiers, annuaire IDEL Cary',
   breadcrumbs: [{ name: 'Accueil', path: '/' }],

@@ -2,7 +2,7 @@ import type { SeoEditorialArticle } from '../../types'
 
 const article: SeoEditorialArticle = {
   path: '/laboratoire/ville/marseille',
-  title: 'Prise de sang à domicile à Marseille : laboratoires partenaires Cary',
+  title: 'Prise de sang à domicile à Marseille | Cary',
   description:
     'Réservez une prise de sang à domicile à Marseille avec Cary. Laboratoires partenaires, préleveur chez vous, confirmation claire et circuit de résultats encadré.',
   keywords:

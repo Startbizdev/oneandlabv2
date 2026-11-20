@@ -6,6 +6,8 @@ header('Content-Type: application/json');
 require_once __DIR__ . '/../../../config/database.php';
 require_once __DIR__ . '/../../../config/cors.php';
 require_once __DIR__ . '/../../../lib/Crypto.php';
+require_once __DIR__ . '/../../../lib/PublicProfilePhoto.php';
+require_once __DIR__ . '/../../../lib/CitySlug.php';
 require_once __DIR__ . '/../../../models/Review.php';
 require_once __DIR__ . '/../../../lib/ApiServerError.php';
 
@@ -192,8 +194,7 @@ try {
             if (!empty($addressData['label'])) {
                 $addressLabel = trim((string) $addressData['label']);
                 // Affichage public : seulement la dernière partie (ex. "13001 Marseille")
-                $parts = array_map('trim', explode(',', $addressLabel));
-                $addressDisplay = count($parts) > 1 ? end($parts) : $addressLabel;
+                $addressDisplay = CitySlug::publicArea($addressLabel) ?: null;
             }
             if (isset($addressData['lat'], $addressData['lng'])) {
                 $addressLat = (float) $addressData['lat'];
@@ -201,11 +202,11 @@ try {
             }
         } elseif (is_string($addressJson) && trim($addressJson) !== '') {
             $addressLabel = trim($addressJson);
-            $addressDisplay = $addressLabel;
+            $addressDisplay = CitySlug::publicArea($addressLabel) ?: null;
         }
     }
     if ($addressDisplay === null && !empty($profile['city_plain'])) {
-        $addressDisplay = trim((string) $profile['city_plain']);
+        $addressDisplay = CitySlug::publicArea((string) $profile['city_plain']) ?: null;
     }
 
     // Zone de couverture (centre + rayon) pour la carte avec cercle
@@ -254,12 +255,12 @@ try {
             'name' => trim($firstName . ' ' . $lastName),
             'first_name' => $firstName,
             'last_name' => $lastName,
-            'profile_image_url' => $profile['profile_image_url'],
+            'profile_image_url' => PublicProfilePhoto::url((string) $profile['id'], $profile['profile_image_url'] ?? null),
             'cover_image_url' => $profile['cover_image_url'],
             'biography' => $profile['biography'],
             'faq' => $faq,
             'address' => $addressDisplay,
-            'city_plain' => $profile['city_plain'] ?? null,
+            'city_plain' => isset($profile['city_plain']) ? (CitySlug::cityName((string) $profile['city_plain']) ?: null) : null,
             'map_center' => $mapCenter,
             'radius_km' => $radiusKm,
             'website_url' => $websiteUrl,

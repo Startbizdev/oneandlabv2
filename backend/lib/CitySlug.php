@@ -35,11 +35,59 @@ final class CitySlug
     }
 
     /**
+     * Ville seule à partir d'un texte qui peut être une adresse complète :
+     * « 48 Avenue fournacle 13013 Marseille » → « Marseille » ; « Aubagne » → « Aubagne » ;
+     * « 1 Rue martiny » (sans code postal) ou « France » → ''.
+     */
+    public static function cityName(string $raw): string
+    {
+        $text = trim((string) preg_replace('/\s+/u', ' ', $raw));
+        if ($text === '') {
+            return '';
+        }
+        if (preg_match('/\b\d{5}\s+([^,\d]+?)\s*(?:,|$)/u', $text, $m)) {
+            $city = trim((string) preg_replace('/\s+cedex.*$/iu', '', $m[1]));
+            return mb_strtolower($city, 'UTF-8') === 'france' ? '' : $city;
+        }
+        $parts = array_values(array_filter(
+            array_map('trim', explode(',', $text)),
+            static fn (string $p): bool => $p !== '' && mb_strtolower($p, 'UTF-8') !== 'france'
+        ));
+        foreach ($parts as $part) {
+            if (!preg_match('/^\d/u', $part)
+                && !preg_match('/\b(rue|avenue|av|bd|boulevard|chemin|all[ée]e|impasse|place|route|quai|cours|traverse|r[ée]sidence|lotissement)\b/iu', $part)) {
+                return $part;
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Zone affichable publiquement pour un infirmier : « 13013 Marseille » ou « Aubagne », jamais la rue.
+     * Renvoie '' si aucune zone fiable.
+     */
+    public static function publicArea(string $raw): string
+    {
+        $text = trim((string) preg_replace('/\s+/u', ' ', $raw));
+        if ($text === '') {
+            return '';
+        }
+        if (preg_match('/\b(\d{5})\s+([^,\d]+?)\s*(?:,|$)/u', $text, $m)) {
+            $city = trim((string) preg_replace('/\s+cedex.*$/iu', '', $m[2]));
+            return $city !== '' && mb_strtolower($city, 'UTF-8') !== 'france' ? $m[1] . ' ' . $city : '';
+        }
+
+        return self::cityName($text);
+    }
+
+    /**
      * Accepte un nom de ville brut ou un slug déjà normalisé.
      */
     public static function matches(string $cityPlain, string $query): bool
     {
-        $plain = trim($cityPlain);
+        $name = self::cityName($cityPlain);
+        $plain = $name !== '' ? $name : trim($cityPlain);
         $q = trim($query);
         if ($plain === '' || $q === '') {
             return false;

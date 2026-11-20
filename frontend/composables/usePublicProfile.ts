@@ -1,3 +1,4 @@
+import { absoluteShareImage, cityFromLocation, publicAreaLabel } from '~/utils/seoText';
 import { citySlugFrom } from '~/seo/citySlug'
 
 /** Fetch only the public profile endpoint; keep private account data out of SSR payloads. */
@@ -28,17 +29,20 @@ export async function usePublicProfile(kind: 'nurse' | 'lab' | 'pro') {
   const profile = computed(() => result.data.value?.profile ?? null);
   const siteOrigin = computed(() => String(config.public.siteUrl || 'https://cary.bio').replace(/\/$/, ''));
   const canonical = computed(() => `${siteOrigin.value}${basePath}/${encodeURIComponent(slug.value)}`);
-  const locationLabel = computed(() => {
+  /** Texte de localisation brut (peut contenir une rue) : ne jamais l'afficher tel quel. */
+  const rawLocation = computed(() => {
     const data = profile.value;
     if (!data) return '';
     if (typeof data.city_plain === 'string' && data.city_plain.trim()) return data.city_plain.trim();
     if (typeof data.address === 'string') return data.address;
-    return typeof data.address?.city === 'string' ? data.address.city : typeof data.address?.label === 'string' ? data.address.label : '';
+    return typeof data.address?.label === 'string' ? data.address.label : typeof data.address?.city === 'string' ? data.address.city : '';
   });
+  /** Zone publique : « Marseille 13e », « 13400 Aubagne » ou la ville, jamais l'adresse postale. */
+  const locationLabel = computed(() => publicAreaLabel(rawLocation.value));
+  const cityName = computed(() => cityFromLocation(rawLocation.value));
   const cityPagePath = computed(() => {
     if (!cityBasePath || !profile.value) return null;
-    const city = typeof profile.value.city_plain === 'string' ? profile.value.city_plain.trim() : '';
-    const citySlug = citySlugFrom(city);
+    const citySlug = citySlugFrom(cityName.value);
     if (!citySlug) return null;
     return `${cityBasePath}/${encodeURIComponent(citySlug)}`;
   });
@@ -54,8 +58,10 @@ export async function usePublicProfile(kind: 'nurse' | 'lab' | 'pro') {
     }
 
     const name = String(data.name || '');
-    const cityPlain = typeof data.city_plain === 'string' ? data.city_plain.trim() : '';
-    const cityUrl = cityPagePath.value ? `${siteOrigin.value}${cityPagePath.value}` : null;
+    const cityPlain = cityName.value;
+    const image = typeof data.profile_image_url === 'string' && /^https?:\/\//.test(data.profile_image_url)
+      ? absoluteShareImage(data.profile_image_url, siteOrigin.value)
+      : undefined;
     const entityId = `${canonical.value}#entity`;
     const businessId = `${canonical.value}#business`;
 
@@ -75,6 +81,9 @@ export async function usePublicProfile(kind: 'nurse' | 'lab' | 'pro') {
     const areaServed = cityPlain
       ? { '@type': 'City', name: cityPlain }
       : undefined;
+    const address = cityPlain
+      ? { '@type': 'PostalAddress', addressLocality: cityPlain, addressCountry: 'FR' }
+      : undefined;
 
     const graph: Record<string, unknown>[] = [
       {
@@ -93,16 +102,19 @@ export async function usePublicProfile(kind: 'nurse' | 'lab' | 'pro') {
         name,
         url: canonical.value,
         ...(areaServed ? { homeLocation: areaServed } : {}),
-        ...(cityUrl ? { sameAs: [cityUrl] } : {}),
+        ...(image ? { image } : {}),
+        jobTitle: 'Infirmier libéral',
       };
       const business: Record<string, unknown> = {
         '@type': 'MedicalBusiness',
         '@id': businessId,
         name,
         url: canonical.value,
+        medicalSpecialty: 'Nursing',
+        ...(image ? { image } : {}),
+        ...(address ? { address } : {}),
         ...(areaServed ? { areaServed } : {}),
         ...(aggregateRating ? { aggregateRating } : {}),
-        ...(cityUrl ? { sameAs: [cityUrl] } : {}),
         employee: { '@id': entityId },
       };
       graph.push(person, business);
@@ -112,9 +124,10 @@ export async function usePublicProfile(kind: 'nurse' | 'lab' | 'pro') {
         '@id': entityId,
         name,
         url: canonical.value,
+        ...(image ? { image } : {}),
+        ...(address ? { address } : {}),
         ...(areaServed ? { areaServed } : {}),
         ...(aggregateRating ? { aggregateRating } : {}),
-        ...(cityUrl ? { sameAs: [cityUrl] } : {}),
       };
       graph.push(organization);
     } else {
@@ -171,6 +184,7 @@ export async function usePublicProfile(kind: 'nurse' | 'lab' | 'pro') {
     error: computed(() => result.error.value ? 'Ce profil est introuvable ou temporairement indisponible.' : null),
     fetchProfile: () => result.refresh(),
     locationLabel,
+    cityName,
     cityPagePath,
   };
 }

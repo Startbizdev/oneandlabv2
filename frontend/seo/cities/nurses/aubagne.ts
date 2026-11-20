@@ -2,9 +2,9 @@ import type { SeoEditorialArticle } from '../../types'
 
 const article: SeoEditorialArticle = {
   path: '/infirmier/ville/aubagne',
-  title: 'Infirmier à domicile à Aubagne : soins et prises de sang | Cary',
+  title: 'Infirmier à domicile à Aubagne | Cary',
   description:
-    'Trouvez un infirmier à domicile à Aubagne pour un soin ou une prise de sang. Réservez en ligne entre Garlaban et la proximité de Cassis, avec confirmation SMS et email.',
+    'Infirmier à domicile à Aubagne pour un soin ou une prise de sang. Réservez en ligne, confirmation par SMS et e-mail.',
   keywords:
     'infirmier Aubagne, infirmière à domicile Aubagne, prise de sang Aubagne, soins infirmiers Aubagne, Cary',
   areaServed: 'Aubagne',

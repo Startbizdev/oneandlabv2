@@ -2,9 +2,9 @@ import type { SeoEditorialArticle } from '../types'
 
 const article: SeoEditorialArticle = {
   path: '/pour-les-infirmiers',
-  title: 'Infirmiers libéraux : recevez des demandes à domicile avec Cary',
+  title: 'Infirmiers libéraux : recevez des demandes de soins | Cary',
   description:
-    'Cary aide les infirmiers et infirmières libéraux à recevoir des demandes de soins à domicile dans leur rayon, à organiser leur tournée et à rester maîtres de leur agenda.',
+    'Infirmiers libéraux : recevez des demandes de soins à domicile dans votre rayon, organisez votre tournée et gardez la main sur votre agenda.',
   keywords:
     'infirmier libéral, IDEL, demandes de soins à domicile, plateforme infirmiers, tournée infirmière Cary',
   breadcrumbs: [{ name: 'Accueil', path: '/' }],

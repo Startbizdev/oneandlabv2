@@ -1,6 +1,6 @@
 <template>
   <div>
-    <LandingMaquetteHero audience="professionals"
+    <LandingMaquetteHero seo-heading="Professionnels de santé : orientez vos patients vers le domicile" audience="professionals"
       eyebrow="Pour les professionnels de santé"
       :title-lines="['Vos patients à domicile,']"
       highlight="le suivi avec vous"

@@ -2,7 +2,7 @@ import type { SeoEditorialArticle } from '../../types'
 
 const article: SeoEditorialArticle = {
   path: '/infirmier/ville/martigues',
-  title: 'Infirmier à domicile à Martigues : soins et prises de sang | Cary',
+  title: 'Infirmier à domicile à Martigues | Cary',
   description:
     'Trouvez un infirmier à domicile à Martigues pour un soin ou une prise de sang. Réservez en ligne près de l’étang de Berre, avec confirmation SMS et email.',
   keywords:

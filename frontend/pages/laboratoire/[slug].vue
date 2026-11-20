@@ -12,6 +12,10 @@
 </template>
 
 <script setup lang="ts">
+import { absoluteShareImage, cleanMetaText } from '~/utils/seoText';
+
+/** Lu pendant le setup : useRuntimeConfig n'est pas disponible dans un computed évalué plus tard. */
+const shareOrigin = String(useRuntimeConfig().public.siteUrl || 'https://cary.bio');
 definePageMeta({
   layout: 'default',
 });
@@ -64,7 +68,7 @@ useHead({
         if (!profile.value) return 'Profil laboratoire sur Cary';
         const name = profile.value.name || 'Laboratoire';
         const loc = metaLocation.value;
-        const bio = profile.value.biography ? profile.value.biography.substring(0, 140) : '';
+        const bio = cleanMetaText(profile.value.biography, 155);
         if (bio) return bio;
         if (loc) return `${name} - Prélèvement à domicile à ${loc}. Prélèvements, analyses. Cary.`;
         return `${name} - Prélèvement à domicile. Prélèvements, analyses. Cary.`;
@@ -94,12 +98,12 @@ useHead({
       property: 'og:description',
       content: computed(() => {
         if (!profile.value) return 'Profil laboratoire sur Cary';
-        return profile.value.biography?.substring(0, 200) || `Laboratoire ${profile.value.name} - Prélèvement à domicile`;
+        return cleanMetaText(profile.value.biography, 200) || `Laboratoire ${profile.value.name} - Prélèvement à domicile`;
       }),
     },
     {
       property: 'og:image',
-      content: computed(() => profile.value?.profile_image_url || '/images/logo-cary-header.png'),
+      content: computed(() => absoluteShareImage(profile.value?.profile_image_url, shareOrigin)),
     },
     {
       property: 'og:type',

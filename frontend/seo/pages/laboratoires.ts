@@ -2,9 +2,9 @@ import type { SeoEditorialArticle } from '../types'
 
 const article: SeoEditorialArticle = {
   path: '/laboratoires',
-  title: 'Prise de sang à domicile : annuaire des laboratoires partenaires Cary',
+  title: 'Laboratoires partenaires pour prélèvement à domicile | Cary',
   description:
-    'Trouvez un laboratoire partenaire Cary pour une prise de sang à domicile. Parcourez l’annuaire, réservez en ligne et faites venir un préleveur chez vous sans file d’attente.',
+    'Les laboratoires partenaires Cary qui font venir un préleveur chez vous. Consultez les fiches et réservez votre prise de sang en ligne.',
   keywords:
     'laboratoire prise de sang à domicile, annuaire laboratoire Cary, prélèvement domicile France, réserver prise de sang chez soi',
   breadcrumbs: [{ name: 'Accueil', path: '/' }],
