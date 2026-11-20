@@ -12,7 +12,7 @@
         <div class="min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <div class="flex min-w-0 items-center gap-2.5">
             <div
-              class="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-default bg-default ring-1 ring-black/5 dark:ring-white/10 sm:h-9 sm:w-9"
+              class="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-default bg-default ring-1 ring-default sm:h-9 sm:w-9"
             >
               <img
                 v-if="profileImageUrl(appointment.assigned_nurse_profile_image_url)"
@@ -70,7 +70,7 @@
         <div class="min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <div class="flex min-w-0 items-center gap-2.5">
             <div
-              class="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-default bg-default ring-1 ring-black/5 dark:ring-white/10 sm:h-9 sm:w-9"
+              class="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-default bg-default ring-1 ring-default sm:h-9 sm:w-9"
             >
               <img
                 v-if="profileImageUrl(appointment.assigned_lab_profile_image_url)"
@@ -120,7 +120,7 @@
         <div class="min-w-0">
           <div class="flex items-start gap-2.5">
             <div
-              class="mt-0.5 h-8 w-8 shrink-0 overflow-hidden rounded-full border border-default bg-default ring-1 ring-black/5 dark:ring-white/10 sm:mt-px sm:h-9 sm:w-9"
+              class="mt-0.5 h-8 w-8 shrink-0 overflow-hidden rounded-full border border-default bg-default ring-1 ring-default sm:mt-px sm:h-9 sm:w-9"
             >
               <img
                 v-if="profileImageUrl(appointment.assigned_to_profile_image_url)"
@@ -154,7 +154,7 @@
       <div :class="kvLabel">Origine</div>
       <div class="flex min-w-0 items-center gap-2.5">
         <div
-          class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-default bg-default p-1 ring-1 ring-black/5 dark:ring-white/10 sm:h-9 sm:w-9"
+          class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-default bg-default p-1 ring-1 ring-default sm:h-9 sm:w-9"
         >
           <img
             src="/images/logo-cary-header.png" width="132" height="40"
@@ -184,7 +184,7 @@
           class="flex items-start gap-2.5"
         >
           <div
-            class="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-default bg-default ring-1 ring-black/5 dark:ring-white/10 sm:h-9 sm:w-9"
+            class="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-default bg-default ring-1 ring-default sm:h-9 sm:w-9"
           >
             <img
               v-if="profileImageUrl(appointment.creator_origin.profile_image_url)"
@@ -245,7 +245,7 @@
         >
           <div class="flex items-start gap-2.5">
             <div
-              class="mt-0.5 h-9 w-9 shrink-0 overflow-hidden rounded-full border border-default bg-default ring-1 ring-black/5 dark:ring-white/10"
+              class="mt-0.5 h-9 w-9 shrink-0 overflow-hidden rounded-full border border-default bg-default ring-1 ring-default"
             >
               <img
                 v-if="profileImageUrl(appointment.creator_origin.profile_image_url)"
@@ -282,7 +282,7 @@
           class="flex items-start gap-2.5"
         >
           <div
-            class="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-default bg-default ring-1 ring-black/5 dark:ring-white/10 sm:h-9 sm:w-9"
+            class="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-default bg-default ring-1 ring-default sm:h-9 sm:w-9"
           >
             <img
               v-if="profileImageUrl(appointment.creator_origin.profile_image_url)"
@@ -381,7 +381,7 @@
           class="flex items-start gap-2.5"
         >
           <div
-            class="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-default bg-default ring-1 ring-black/5 dark:ring-white/10 sm:h-9 sm:w-9"
+            class="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-default bg-default ring-1 ring-default sm:h-9 sm:w-9"
           >
             <img
               v-if="profileImageUrl(appointment.creator_origin.profile_image_url)"

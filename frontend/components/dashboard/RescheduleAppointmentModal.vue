@@ -207,7 +207,7 @@
             <template v-if="step === 'choice'">
               <button
                 type="button"
-                class="inline-flex h-11 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                class="inline-flex h-11 items-center justify-center rounded-xl border border-default bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 @click="close"
               >
                 Annuler
@@ -227,7 +227,7 @@
             <template v-else-if="step === 'form'">
               <button
                 type="button"
-                class="inline-flex h-11 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                class="inline-flex h-11 items-center justify-center rounded-xl border border-default bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 :disabled="saving"
                 @click="close"
               >

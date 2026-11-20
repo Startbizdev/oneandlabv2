@@ -106,7 +106,7 @@
 
         <!-- Lot (soins ou labo) -->
         <template v-if="showBatchStyleCard && batchAppointmentsSorted.length > 1">
-          <div class="rounded-xl border border-gray-200/90 dark:border-gray-800 overflow-hidden bg-white dark:bg-gray-950">
+          <div class="rounded-xl border border-default overflow-hidden bg-white dark:bg-gray-950">
             <div class="flex items-center gap-2 px-3 py-2.5 sm:px-4 border-b border-gray-100 dark:border-gray-800 bg-gray-50/90 dark:bg-gray-900/60">
               <UIcon name="i-lucide-layers" class="w-4 h-4 text-primary-500 shrink-0" />
               <span class="text-[11px] sm:text-xs font-semibold text-gray-800 dark:text-gray-100 leading-snug">
@@ -160,7 +160,7 @@
         <!-- Une ligne = une carte compacte type « liste » -->
         <template v-else>
           <template v-for="appt in batchAppointmentsSorted" :key="appt.id">
-            <div class="rounded-xl border border-gray-200/90 dark:border-gray-800 divide-y divide-gray-100 dark:divide-gray-800 overflow-hidden bg-white dark:bg-gray-950">
+            <div class="rounded-xl border border-default divide-y divide-gray-100 dark:divide-gray-800 overflow-hidden bg-white dark:bg-gray-950">
               <div v-if="categoryLabelFor(appt)" class="flex gap-3 px-3 py-2.5 sm:px-4 sm:py-3">
                 <UIcon
                   :name="appt.type === 'blood_test' ? 'i-lucide-droplet' : 'i-lucide-stethoscope'"

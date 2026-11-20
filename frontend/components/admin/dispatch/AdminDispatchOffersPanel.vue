@@ -1,5 +1,5 @@
 <template>
-  <div class="rounded-xl border border-default/50 bg-default p-4 shadow-sm">
+  <div class="rounded-xl border border-default bg-default p-4">
     <h3 class="mb-3 text-sm font-medium text-default">Propositions et envois</h3>
 
     <div v-if="activeOffers.length" class="mb-4">

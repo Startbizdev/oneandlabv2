@@ -141,7 +141,7 @@ onBeforeUnmount(() => {
   <UAlert v-else-if="error" color="error" :title="error" class="mb-6" />
 
   <div v-else-if="payload" class="grid gap-6 lg:grid-cols-2 lg:gap-8">
-    <UCard class="overflow-hidden ring-1 ring-default/60">
+    <UCard class="overflow-hidden">
       <template #header>
         <h2 class="flex items-center gap-2 text-lg font-normal">
           <UIcon name="i-lucide-qr-code" class="h-5 w-5 shrink-0 text-primary" />
@@ -184,7 +184,7 @@ onBeforeUnmount(() => {
     </UCard>
 
     <div class="space-y-6">
-      <UCard class="ring-1 ring-default/60">
+      <UCard>
         <template #header>
           <h2 class="text-lg font-normal">Votre message</h2>
         </template>
@@ -203,7 +203,7 @@ onBeforeUnmount(() => {
         </UButton>
       </UCard>
 
-      <UCard class="ring-1 ring-default/60">
+      <UCard>
         <template #header>
           <h2 class="text-lg font-normal">Statistiques — 30 derniers jours</h2>
         </template>
@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
         </div>
       </UCard>
 
-      <UCard class="ring-1 ring-default/60">
+      <UCard>
         <template #header>
           <h2 class="text-lg font-normal">Tout le temps</h2>
         </template>

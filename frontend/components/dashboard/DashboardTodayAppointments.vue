@@ -1,5 +1,5 @@
 <template>
-  <div class="rounded-xl border border-default/50 bg-default overflow-hidden shadow-sm">
+  <div class="rounded-xl border border-default bg-default overflow-hidden">
     <div class="px-4 py-4 sm:px-5 border-b border-default/50 flex flex-wrap items-center justify-between gap-3">
       <h2 class="text-lg font-semibold text-default">Aujourd'hui</h2>
       <UButton

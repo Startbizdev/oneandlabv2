@@ -3,7 +3,7 @@
     <Teleport to="body">
       <UModal v-model:open="isOpen" :ui="{ content: 'max-w-md w-full' }">
         <template #content="{ close: closeSlot }">
-          <UCard class="w-full border-0">
+          <UCard class="w-full">
             <template #header>
               <DialogTitle class="sr-only">Redispatcher le rendez-vous</DialogTitle>
               <DialogDescription class="sr-only">

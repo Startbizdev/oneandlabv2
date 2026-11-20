@@ -60,7 +60,7 @@
               <UIcon name="i-lucide-lock" class="w-5 h-5 text-gray-400" />
             </template>
           </UInput>
-          <template v-if="emailReadonly" #hint>
+          <template v-if="emailReadonly" #help>
             <span class="text-xs text-gray-500 dark:text-gray-400">
               <template v-if="isPatient && isTechnicalPatientEmail(form.email)">
                 Compte sans e-mail personnel : les notifications utilisent l’adresse du professionnel indiquée ci-dessus.
@@ -70,7 +70,7 @@
               </template>
             </span>
           </template>
-          <template v-else-if="emailOptional" #hint>
+          <template v-else-if="emailOptional" #help>
             <span class="text-xs text-gray-500 dark:text-gray-400">
               Optionnel : si le patient n’a pas d’e-mail, les notifications peuvent utiliser votre adresse professionnelle.
             </span>

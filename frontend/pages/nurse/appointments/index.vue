@@ -22,7 +22,7 @@
     <!-- Quota offre Découverte — une ligne compacte, style carte RDV -->
     <section
       v-if="showDiscoveryQuota"
-      class="mb-5 shrink-0 overflow-hidden rounded-xl border border-gray-200/80 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02)] dark:border-gray-800 dark:bg-gray-950"
+      class="mb-5 shrink-0 overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-950"
     >
       <div class="flex flex-wrap items-center gap-x-2 gap-y-2 p-3 sm:gap-x-3 sm:gap-y-2 sm:px-4 sm:py-2.5">
         <div class="flex min-w-0 shrink-0 flex-wrap items-center gap-x-2 gap-y-1">

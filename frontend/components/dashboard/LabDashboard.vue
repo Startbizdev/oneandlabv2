@@ -39,7 +39,7 @@
     </template>
 
     <template #sidebar>
-      <div class="rounded-xl border border-default/50 bg-default p-4 shadow-sm md:p-5">
+      <div class="rounded-xl border border-default bg-default p-4 md:p-5">
         <h3 class="mb-3 flex items-center gap-2 text-sm font-normal text-foreground">
           <UIcon name="i-lucide-zap" class="h-4 w-4 text-muted" />
           Accès rapide

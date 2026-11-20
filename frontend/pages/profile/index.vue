@@ -78,8 +78,8 @@
       <div v-else-if="newPatientMode" class="w-full space-y-6">
         <UAlert v-if="createdPatientId" color="info" title="Patient enregistré" description="Les informations du patient sont enregistrées. Terminez l’envoi des documents pour poursuivre vers le rendez-vous." />
         <div class="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 lg:gap-8">
-          <!-- Colonne gauche : formulaire (sans bouton) -->
-          <UCard>
+          <!-- Colonne gauche : formulaire (sans bouton) ; ProfilePersonalInfo est déjà une carte -->
+          <div class="min-w-0">
             <UForm id="pro-create-patient-form" :state="profileFormSafe" @submit.prevent="void saveProfile()" class="space-y-6">
               <fieldset :disabled="saving || !!createdPatientId">
               <ProfilePersonalInfo
@@ -98,7 +98,7 @@
                 <UButton variant="ghost" :to="patientsListPath">Annuler</UButton>
               </div>
             </UForm>
-          </UCard>
+          </div>
           <!-- Colonne droite : documents médicaux (ajoutables à la création) + bouton en dessous -->
           <div class="space-y-6 lg:sticky lg:top-6 h-fit min-w-0 overflow-hidden">
             <ProfileDocuments
@@ -117,7 +117,7 @@
             <div class="pt-2 flex flex-col gap-3">
               <div
                 id="profile-new-patient-consent"
-                class="rounded-xl border border-default/60 bg-elevated/40 p-4 scroll-mt-28"
+                class="rounded-xl border border-default bg-elevated/40 p-4 scroll-mt-28"
               >
                 <UCheckbox
                   v-model="newPatientBookingConsent"
@@ -951,7 +951,7 @@
               <PatientTransmissionsPanel v-if="showStaffCareTeamPanels" :patient-id="effectiveUserId" />
               <div
                 v-if="isProEditingPatient && isEditingRelativeProfile"
-                class="rounded-xl border border-default/60 bg-elevated/40 p-4"
+                class="rounded-xl border border-default bg-elevated/40 p-4"
               >
                 <UCheckbox
                   v-model="relativeEditBookingConsent"
@@ -1035,7 +1035,7 @@
                   <div
                     v-for="incident in adminIncidents"
                     :key="incident.id"
-                    class="p-2 rounded-md border border-default/30 bg-default text-sm"
+                    class="p-2 rounded-xl border border-default bg-default text-sm"
                   >
                     <div class="font-medium text-foreground">{{ adminGetIncidentLabel(incident.action) }}</div>
                     <div class="text-muted text-xs mt-0.5">{{ formatDateShort(incident.created_at) }}</div>

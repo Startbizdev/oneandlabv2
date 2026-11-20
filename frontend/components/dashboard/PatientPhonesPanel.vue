@@ -2,7 +2,7 @@
   <UCard
     v-if="loadError || phones.length || editable"
     id="patient-phones"
-    class="overflow-hidden ring-1 ring-default/60"
+    class="overflow-hidden"
   >
     <template #header>
       <div class="flex items-center justify-between gap-2">

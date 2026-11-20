@@ -4,7 +4,7 @@
       <AppPageHeader :edge-bleed="false" :title="title" :description="description" />
     </template>
 
-    <div class="container mx-auto max-w-7xl px-4">
+    <div class="mx-auto w-full max-w-7xl">
       <div class="mb-4">
         <UInput
           v-model="search"

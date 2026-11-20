@@ -1,5 +1,5 @@
 <template>
-  <UCard class="overflow-hidden ring-1 ring-default/60">
+  <UCard class="overflow-hidden">
     <template #header>
       <h2 class="text-lg font-normal flex items-center gap-2">
         <UIcon name="i-lucide-heart-pulse" class="w-5 h-5 text-primary shrink-0" />
@@ -32,7 +32,7 @@
         "
       />
 
-      <div class="mb-4 flex items-center gap-4 rounded-xl border border-default/60 bg-elevated/30 p-4">
+      <div class="mb-4 flex items-center gap-4 rounded-xl border border-default bg-elevated/30 p-4">
         <div class="relative flex h-16 w-16 shrink-0 items-center justify-center">
           <svg width="64" height="64" class="absolute inset-0 -rotate-90" aria-hidden="true">
             <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="5" class="text-default/15" />
@@ -117,7 +117,7 @@
               </div>
               <div
                 v-else
-                class="flex items-center gap-2 rounded-lg border border-dashed border-default/40 bg-elevated/40 px-3 py-2.5"
+                class="flex items-center gap-2 rounded-xl border border-dashed border-default bg-elevated/40 px-3 py-2.5"
               >
                 <UIcon name="i-lucide-circle-dashed" class="size-4 shrink-0 text-muted" />
                 <span class="text-sm text-muted">{{ HEALTH_RECORD_EMPTY_LABEL }}</span>

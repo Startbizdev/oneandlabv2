@@ -1,5 +1,5 @@
 <template>
-  <div class="rounded-xl border border-default/50 bg-default p-4 shadow-sm">
+  <div class="rounded-xl border border-default bg-default p-4">
     <h3 class="mb-3 text-sm font-medium text-default">Historique</h3>
     <div v-if="!items.length" class="text-sm text-muted">Aucun événement enregistré.</div>
     <ol v-else class="relative space-y-0 border-l border-default/60 pl-4">

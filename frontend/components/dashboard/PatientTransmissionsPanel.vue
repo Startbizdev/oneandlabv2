@@ -1,5 +1,5 @@
 <template>
-  <UCard id="patient-transmissions" class="overflow-hidden ring-1 ring-default/60">
+  <UCard id="patient-transmissions" class="overflow-hidden">
     <template #header>
       <div class="flex items-center justify-between gap-2">
         <h2 class="flex items-center gap-2 text-lg font-normal">

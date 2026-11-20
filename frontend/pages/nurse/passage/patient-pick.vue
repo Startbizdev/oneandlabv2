@@ -1,12 +1,12 @@
 <template>
-  <AppPageShell class="space-y-5">
-    <AppPageHeader title="Pour quel patient ?" description="Choisissez la personne concernée par ce passage." :edge-bleed="false" />
+  <AppPageShell>
+    <template #pageHeader><AppPageHeader title="Pour quel patient ?" description="Choisissez la personne concernée par ce passage." :edge-bleed="false" /></template>
     <UInput v-model="searchQuery" icon="i-lucide-search" placeholder="Rechercher un patient…" aria-label="Rechercher un patient pour ce passage" class="w-full" />
     <div v-if="loading" class="py-10 text-center text-sm text-gray-500" role="status">Chargement des patients…</div>
     <UAlert v-else-if="error" color="error" variant="soft" :title="error">
       <template #actions><UButton color="neutral" variant="outline" @click="reload">Réessayer</UButton></template>
     </UAlert>
-    <div v-else-if="patients.length" class="rounded-2xl border border-gray-200 bg-white px-4 dark:border-gray-800 dark:bg-gray-950">
+    <div v-else-if="patients.length" class="rounded-2xl border border-default bg-white px-4 dark:bg-gray-950">
       <StaffPatientHubList :items="patients" @select="item => goForm(item.patient_id)" />
     </div>
     <UEmpty v-else title="Aucun patient trouvé" description="Essayez un autre nom ou ajoutez un patient à votre espace.">

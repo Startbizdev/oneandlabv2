@@ -136,7 +136,7 @@
                 <!-- Dropdown Notifications -->
                 <div
                   v-if="notificationsMenuOpen"
-                    class="fixed inset-x-3 top-[calc(var(--app-banner-offset,0px)+env(safe-area-inset-top)+3rem+0.5rem)] z-[200] w-auto max-h-[min(24rem,calc(100dvh-5rem))] overflow-y-auto overflow-x-hidden rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-900 md:absolute md:inset-x-auto md:left-auto md:right-0 md:top-auto md:mt-2 md:z-50 md:w-80 md:max-h-96"
+                    class="fixed inset-x-3 top-[calc(var(--app-banner-offset,0px)+env(safe-area-inset-top)+3rem+0.5rem)] z-[200] w-auto max-h-[min(24rem,calc(100dvh-5rem))] overflow-y-auto overflow-x-hidden rounded-xl border border-default bg-white py-1 shadow-lg dark:bg-gray-900 md:absolute md:inset-x-auto md:left-auto md:right-0 md:top-auto md:mt-2 md:z-50 md:w-80 md:max-h-96"
                 >
                   <div v-if="notificationItems.length === 0 || (notificationItems.length === 1 && notificationItems[0].disabled)" class="px-4 py-3 text-sm text-gray-500 text-center">
                     Aucune notification
@@ -427,7 +427,7 @@
 
     <!-- Contenu : une zone scroll principale (évite double bandeau + scroll fragmenté sur mobile) -->
     <main
-      class="relative z-0 flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-app-canvas dark:bg-gray-950 py-4 px-3 sm:py-6 sm:px-6 lg:px-8"
+      class="relative z-0 flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-app-canvas dark:bg-gray-950 px-4 py-4 md:px-6 md:py-6"
     >
       <slot />
     </main>

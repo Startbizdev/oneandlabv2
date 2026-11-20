@@ -27,7 +27,7 @@
         type="button"
         :disabled="loading || loadError"
         :aria-pressed="statusFilter === (kpi.key === 'total' ? 'all' : kpi.key)"
-        class="rounded-xl border border-gray-200/90 bg-white p-4 text-left shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-primary-500 focus-visible:outline-2 focus-visible:outline-primary-600 dark:border-gray-800 dark:bg-gray-950"
+        class="rounded-xl border border-default bg-white p-4 text-left hover:border-primary-500 focus-visible:outline-2 focus-visible:outline-primary-600 dark:bg-gray-950"
         @click="statusFilter = kpi.key === 'total' ? 'all' : kpi.key"
       >
         <div class="flex items-start justify-between gap-2">
@@ -44,7 +44,7 @@
     <!-- Répartition -->
     <div v-if="!loading && !loadError" class="grid gap-3 sm:grid-cols-2">
       <div
-        class="rounded-xl border border-gray-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-gray-800 dark:bg-gray-950"
+        class="rounded-xl border border-default bg-white p-4 dark:bg-gray-950"
       >
         <p class="text-xs font-medium text-muted">Par profil</p>
         <div class="mt-3 flex flex-wrap gap-2">
@@ -57,7 +57,7 @@
         </div>
       </div>
       <div
-        class="rounded-xl border border-gray-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-gray-800 dark:bg-gray-950"
+        class="rounded-xl border border-default bg-white p-4 dark:bg-gray-950"
       >
         <p class="text-xs font-medium text-muted">Par offre</p>
         <div class="mt-3 flex flex-wrap gap-2">
@@ -76,7 +76,7 @@
 
     <!-- Filtres -->
     <div
-      class="flex flex-col gap-2.5 rounded-xl border border-gray-200/90 bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-gray-800 dark:bg-gray-950 sm:flex-row sm:flex-wrap sm:items-center"
+      class="flex flex-col gap-2.5 rounded-xl border border-default bg-white p-3 dark:bg-gray-950 sm:flex-row sm:flex-wrap sm:items-center"
     >
       <UInput
         v-model="searchQuery"
@@ -136,7 +136,7 @@
     <!-- Vide -->
     <div
       v-else-if="filteredSubscriptions.length === 0"
-      class="rounded-xl border border-gray-200/90 bg-white px-6 py-14 dark:border-gray-800 dark:bg-gray-950"
+      class="rounded-xl border border-default bg-white px-6 py-14 dark:bg-gray-950"
     >
       <UEmpty
         icon="i-lucide-credit-card"

@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-[min(80vh,42rem)] pb-8">
-    <div class="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+    <div class="mx-auto w-full max-w-5xl">
       <header class="mb-6 flex flex-wrap items-start justify-between gap-3 border-b border-gray-200 pb-4 dark:border-gray-800">
         <div class="min-w-0">
           <UButton to="/admin/appointments" variant="ghost" color="neutral" size="sm" icon="i-lucide-arrow-left" class="mb-2">
@@ -28,7 +28,7 @@
       <template v-else-if="ready && appointment">
         <UCard
           id="admin-rdv-settings-card"
-          class="mb-6 rounded-2xl border border-gray-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.06)] ring-1 ring-black/5 dark:border-gray-800 dark:ring-white/10"
+          class="mb-6"
         >
           <template #header>
             <div class="flex items-center gap-3 sm:gap-4">

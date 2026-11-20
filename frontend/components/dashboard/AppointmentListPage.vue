@@ -17,7 +17,7 @@
 
     <!-- Barre unique infirmier : recherche + actions + filtres ; période dans le drawer ; Mes soins / Bilans sous la carte -->
     <div
-      class="rounded-xl border border-gray-200/80 dark:border-gray-800 bg-white/90 dark:bg-gray-900/50 p-2.5 sm:p-3 shadow-sm"
+      class="rounded-xl border border-default bg-white dark:bg-gray-900/50 p-2.5 sm:p-3"
       :class="basePath === '/nurse' ? '' : 'space-y-2.5'"
     >
       <!-- Infirmier : recherche à gauche, une ligne ; scroll horizontal si besoin (pas de troncature des libellés) -->

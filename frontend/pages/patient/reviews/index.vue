@@ -8,25 +8,19 @@
       />
     </template>
 
-    <div class="container mx-auto px-4 max-w-7xl">
+    <div class="mx-auto w-full max-w-7xl">
     <div v-if="loading" class="text-center py-8">
       <UIcon name="i-lucide-loader-2" class="w-8 h-8 animate-spin mx-auto text-primary mb-2" />
       <p class="text-gray-500">Chargement des avis...</p>
     </div>
 
-    <div v-else-if="reviews.length === 0" class="text-center py-12">
-      <UIcon name="i-lucide-star" class="w-16 h-16 mx-auto text-gray-300 mb-4" />
-      <h3 class="text-lg font-medium text-gray-900 mb-2">Aucun avis</h3>
-      <p class="text-gray-500 mb-6">Vous n'avez pas encore laissé d'avis. Après un rendez-vous, vous pourrez partager votre expérience.</p>
-      <UButton
-        color="primary"
-        icon="i-lucide-calendar"
-        size="xl"
-        to="/patient"
-      >
-        Voir mes rendez-vous
-      </UButton>
-    </div>
+    <UEmpty
+      v-else-if="reviews.length === 0"
+      icon="i-lucide-star"
+      title="Aucun avis"
+      description="Après un rendez-vous, vous pourrez partager votre expérience."
+      :actions="[{ label: 'Voir mes rendez-vous', icon: 'i-lucide-calendar', to: '/patient' }]"
+    />
 
     <div v-else class="space-y-4">
       <UCard 

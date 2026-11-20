@@ -124,7 +124,7 @@
           class="hidden xl:block w-full xl:w-80 xl:max-w-[20rem] shrink-0 min-w-0"
           aria-label="Rendez-vous du jour sélectionné"
         >
-          <div class="sticky top-4 rounded-xl border border-default bg-default p-3 sm:p-4 shadow-sm">
+          <div class="sticky top-4 rounded-xl border border-default bg-default p-3 sm:p-4">
             <div class="flex items-center justify-between mb-4">
               <h3 class="font-normal text-default">
                 {{ selectedDayLabel }}

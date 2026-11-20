@@ -24,7 +24,7 @@
       <div
         v-for="card in statsCards"
         :key="card.key"
-        class="rounded-xl border border-gray-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-gray-800 dark:bg-gray-950"
+        class="rounded-xl border border-default bg-white p-4 dark:bg-gray-950"
       >
         <p class="text-xs font-medium text-muted">{{ card.label }}</p>
         <p class="mt-1 text-2xl font-semibold tabular-nums">{{ loading ? '—' : card.value }}</p>
@@ -48,7 +48,7 @@
     </div>
 
     <div
-      class="flex flex-col gap-2.5 rounded-xl border border-gray-200/90 bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-gray-800 dark:bg-gray-950 sm:flex-row sm:items-center"
+      class="flex flex-col gap-2.5 rounded-xl border border-default bg-white p-3 dark:bg-gray-950 sm:flex-row sm:items-center"
     >
       <UInput
         v-model="searchQuery"
@@ -61,7 +61,7 @@
       <UButton variant="ghost" size="sm" icon="i-lucide-refresh-cw" :loading="loading" @click="load" />
     </div>
 
-    <div class="overflow-hidden rounded-xl border border-gray-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-gray-800 dark:bg-gray-950">
+    <div class="overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-950">
       <div v-if="loading" class="flex justify-center py-16">
         <UIcon name="i-lucide-loader-2" class="h-8 w-8 animate-spin text-primary" />
       </div>

@@ -9,7 +9,7 @@
     </template>
 
     <div
-      class="flex flex-col gap-2.5 rounded-xl border border-gray-200/90 bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-gray-800 dark:bg-gray-950 sm:flex-row sm:flex-wrap sm:items-center"
+      class="flex flex-col gap-2.5 rounded-xl border border-default bg-white p-3 dark:bg-gray-950 sm:flex-row sm:flex-wrap sm:items-center"
     >
       <UInput
         v-model="searchQuery"
@@ -33,16 +33,25 @@
     <div
       v-if="loadError"
       role="alert"
-      class="rounded-xl border border-red-200 bg-white p-4 text-sm text-red-700 dark:border-red-800 dark:bg-gray-950 dark:text-red-300"
+      class="rounded-xl border border-red-200 bg-white p-4 text-sm text-red-700 dark:bg-gray-950 dark:text-red-300"
     >
       <p>{{ loadError }}</p>
       <UButton class="mt-3" color="neutral" variant="outline" :on-click="load">Réessayer</UButton>
     </div>
     <div
       v-else
-      class="overflow-hidden rounded-xl border border-gray-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-gray-800 dark:bg-gray-950"
+      class="overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-950"
     >
-      <UTable :data="paginatedItems" :columns="columns" :loading="loading">
+      <div v-if="!loading && !paginatedItems.length" class="py-12">
+            <UEmpty
+              icon="i-lucide-qr-code"
+              title="Aucun QR code"
+              description="Aucun professionnel ne correspond à vos critères."
+              variant="naked"
+              :actions="[{ label: 'Réinitialiser les filtres', variant: 'outline', onClick: resetFilters }]"
+            />
+      </div>
+      <UTable v-else :data="paginatedItems" :columns="columns" :loading="loading">
         <template #display_name-cell="{ row }">
           <span class="text-sm font-medium text-gray-900 dark:text-white">
             {{ rowLabel(row, 'display_name') || '—' }}
@@ -95,17 +104,6 @@
             >
               QR brut
             </UButton>
-          </div>
-        </template>
-        <template #empty>
-          <div class="py-12">
-            <UEmpty
-              icon="i-lucide-qr-code"
-              title="Aucun QR code"
-              description="Aucun professionnel ne correspond à vos critères."
-              variant="naked"
-              :actions="[{ label: 'Réinitialiser les filtres', variant: 'outline', onClick: resetFilters }]"
-            />
           </div>
         </template>
       </UTable>

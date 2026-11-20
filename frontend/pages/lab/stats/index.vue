@@ -28,7 +28,7 @@
       <!-- Cartes KPIs -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div
-          class="rounded-xl border border-default/50 bg-default p-4 sm:p-5 shadow-sm"
+          class="rounded-xl border border-default bg-default p-4 sm:p-5"
         >
           <div class="flex items-start justify-between">
             <div>
@@ -43,7 +43,7 @@
           </div>
         </div>
         <div
-          class="rounded-xl border border-default/50 bg-default p-4 sm:p-5 shadow-sm"
+          class="rounded-xl border border-default bg-default p-4 sm:p-5"
         >
           <div class="flex items-start justify-between">
             <div>
@@ -58,7 +58,7 @@
           </div>
         </div>
         <div
-          class="rounded-xl border border-default/50 bg-default p-4 sm:p-5 shadow-sm"
+          class="rounded-xl border border-default bg-default p-4 sm:p-5"
         >
           <div class="flex items-start justify-between">
             <div>
@@ -73,7 +73,7 @@
           </div>
         </div>
         <div
-          class="rounded-xl border border-default/50 bg-default p-4 sm:p-5 shadow-sm"
+          class="rounded-xl border border-default bg-default p-4 sm:p-5"
         >
           <div class="flex items-start justify-between">
             <div>
@@ -90,7 +90,7 @@
       </div>
 
       <!-- Répartition par sous-compte / préleveur (vue lab uniquement) -->
-      <div v-if="isLabView && byAssignedLab?.length" class="rounded-xl border border-default/50 bg-default p-6 shadow-sm">
+      <div v-if="isLabView && byAssignedLab?.length" class="rounded-xl border border-default bg-default p-6">
         <h2 class="text-lg font-normal text-default mb-1">Activité par équipe</h2>
         <p class="text-sm text-muted mb-4">Rendez-vous attribués au laboratoire et à ses équipes.</p>
         <div class="space-y-3 sm:hidden">
@@ -148,7 +148,7 @@
       <!-- Graphiques -->
       <div class="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-6">
         <!-- RDV par statut -->
-        <div class="rounded-xl border border-default/50 bg-default p-6 shadow-sm">
+        <div class="rounded-xl border border-default bg-default p-6">
           <h2 class="text-lg font-normal text-default mb-4">Répartition par statut</h2>
           <UEmpty
             v-if="stats.totalAppointments === 0"
@@ -179,7 +179,7 @@
         </div>
 
         <!-- Prises de sang uniquement -->
-        <div class="rounded-xl border border-default/50 bg-default p-6 shadow-sm">
+        <div class="rounded-xl border border-default bg-default p-6">
           <h2 class="text-lg font-normal text-default mb-4">Prises de sang</h2>
           <UEmpty
             v-if="stats.totalAppointments === 0"

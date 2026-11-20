@@ -9,7 +9,7 @@
     <section v-if="loading || statsCards.length" aria-label="Votre activité en chiffres" :aria-busy="loading">
       <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <template v-if="loading">
-          <div v-for="i in 4" :key="i" class="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-950" aria-hidden="true">
+          <div v-for="i in 4" :key="i" class="space-y-4 rounded-2xl border border-default bg-white p-4 dark:bg-gray-950" aria-hidden="true">
             <div class="h-4 w-24 animate-pulse rounded bg-gray-100 dark:bg-gray-800" />
             <div class="h-8 w-12 animate-pulse rounded bg-gray-100 dark:bg-gray-800" />
           </div>

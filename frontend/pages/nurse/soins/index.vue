@@ -7,7 +7,7 @@
     >
       <template #actions>
         <div class="flex items-center gap-2">
-          <div class="inline-flex rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-1">
+          <div class="inline-flex rounded-xl border border-default bg-white dark:bg-gray-900 p-1">
             <UButton
               v-for="tab in dateTabs"
               :key="tab.value"

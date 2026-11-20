@@ -36,7 +36,7 @@
               class="flex-shrink-0 w-full sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)] snap-start"
             >
             <div
-              class="h-full bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-6 sm:p-7 shadow-sm hover:shadow-md transition-shadow flex flex-col"
+              class="h-full bg-white dark:bg-gray-900 rounded-2xl border border-default p-6 sm:p-7 hover:shadow-md transition-shadow flex flex-col"
             >
               <!-- Étoiles pleines (SVG rempli pour les notés) -->
               <div class="flex items-center gap-0.5 mb-4" role="img" :aria-label="`${review.rating} sur 5`">

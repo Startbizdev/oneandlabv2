@@ -96,7 +96,7 @@
           @click="clearFile"
         />
       </div>
-      <div class="flex items-end gap-2 rounded-2xl border border-gray-200 bg-white p-1.5 transition focus-within:border-primary-400 focus-within:ring-2 focus-within:ring-primary-100 dark:border-gray-700 dark:bg-gray-900 dark:focus-within:ring-primary-900/40">
+      <div class="flex items-end gap-2 rounded-2xl border border-default bg-white p-1.5 transition focus-within:border-primary-400 focus-within:ring-2 focus-within:ring-primary-100 dark:bg-gray-900 dark:focus-within:ring-primary-900/40">
         <input ref="fileInputRef" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="hidden" @change="onFileChange" />
         <UButton
           type="button"

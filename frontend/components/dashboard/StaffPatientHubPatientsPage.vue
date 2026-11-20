@@ -16,7 +16,7 @@
 
     <div class="space-y-4 sm:space-y-5">
       <div
-        class="rounded-xl border border-gray-200/80 bg-white/90 px-3 py-2.5 shadow-sm dark:border-gray-800 dark:bg-gray-900/50 sm:px-3.5 sm:py-3"
+        class="rounded-xl border border-default bg-white px-3 py-2.5 dark:bg-gray-900/50 sm:px-3.5 sm:py-3"
       >
         <UInput
           v-model="searchQuery"
@@ -60,7 +60,7 @@
 
       <div
         v-else
-        class="rounded-xl border border-gray-200/80 bg-white px-2 shadow-sm dark:border-gray-800 dark:bg-gray-900/50 sm:px-3"
+        class="rounded-xl border border-default bg-white px-2 dark:bg-gray-900/50 sm:px-3"
       >
         <p class="px-2 pb-1 pt-3 text-xs font-medium text-gray-500 dark:text-gray-400">
           {{ listHeader }}

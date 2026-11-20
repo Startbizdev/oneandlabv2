@@ -1,6 +1,6 @@
 <template>
   <div class="w-full max-w-xl mx-auto">
-    <UCard class="overflow-hidden shadow-xl border-0" :ui="{ body: 'p-6 sm:p-8' }">
+    <UCard class="overflow-hidden shadow-xl" :ui="{ body: 'p-6 sm:p-8' }">
       <template #header>
         <div class="text-center pb-2">
           <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-4" :class="headerIconBg">

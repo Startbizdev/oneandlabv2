@@ -1,6 +1,6 @@
 <template>
-  <AppPageShell class="mx-auto max-w-2xl space-y-4">
-    <AppPageHeader title="Documents" :edge-bleed="false" />
+  <AppPageShell max-width="2xl">
+    <template #pageHeader><AppPageHeader title="Documents" :edge-bleed="false" /></template>
 
     <div v-if="loading" class="flex justify-center py-16" role="status" aria-label="Chargement des documents">
       <UIcon name="i-lucide-loader-2" class="h-8 w-8 animate-spin text-primary-500" />

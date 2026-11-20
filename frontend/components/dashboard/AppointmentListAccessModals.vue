@@ -57,7 +57,7 @@ watch(
     <Teleport to="body">
       <UModal v-model:open="showColleagueModal" :ui="{ content: 'max-w-md w-full' }">
         <template #content>
-          <UCard class="w-full border-0">
+          <UCard class="w-full">
             <div class="space-y-4 p-4 text-center">
               <p class="text-lg text-gray-700 dark:text-gray-300">
                 Ce RDV a déjà été accepté par un confrère 😢 D'autres arrivent !
@@ -72,7 +72,7 @@ watch(
 
       <UModal v-model:open="showUnavailableModal" :ui="{ content: 'max-w-md w-full' }">
         <template #content>
-          <UCard class="w-full border-0">
+          <UCard class="w-full">
             <div class="space-y-4 p-4 text-center">
               <p class="text-base font-semibold text-gray-900 dark:text-gray-100">
                 {{ unavailableNoticeTitle(unavailableReason) }}

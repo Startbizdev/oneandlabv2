@@ -21,10 +21,10 @@
     </template>
 
   <div
-    class="sticky top-0 z-20 -mx-1 px-1 pb-2 pt-0.5 backdrop-blur-md supports-[backdrop-filter]:bg-app-canvas/85 sm:static sm:z-auto sm:mx-0 sm:px-0 sm:pb-0 sm:pt-0 sm:backdrop-blur-none"
+    class="sticky top-0 z-20 pb-2 pt-0.5 backdrop-blur-md supports-[backdrop-filter]:bg-app-canvas/85 sm:static sm:z-auto sm:pb-0 sm:pt-0 sm:backdrop-blur-none"
   >
     <div
-      class="flex flex-col gap-2.5 rounded-xl border border-gray-200/90 bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-gray-800 dark:bg-gray-950 sm:flex-row sm:flex-wrap sm:items-center"
+      class="flex flex-col gap-2.5 rounded-xl border border-default bg-white p-3 dark:bg-gray-950 sm:flex-row sm:flex-wrap sm:items-center"
     >
       <UInput
         v-model="searchQuery"
@@ -57,7 +57,7 @@
   </div>
 
   <div
-    class="overflow-hidden rounded-xl border border-gray-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-gray-800 dark:bg-gray-950"
+    class="overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-950"
   >
     <div v-if="loading" class="divide-y divide-gray-100 dark:divide-gray-800">
       <div

@@ -6,7 +6,7 @@
     <UAlert v-else-if="loadError" title="Impossible de charger les préleveurs" color="error" variant="soft"><template #actions><UButton color="neutral" variant="outline" @click="fetchPreleveurs">Réessayer</UButton></template></UAlert>
     <UEmpty v-else-if="!filteredPreleveurs.length" icon="i-lucide-user-check" title="Aucun préleveur" :description="searchQuery ? 'Aucun résultat pour cette recherche.' : 'Aucun préleveur n’est associé à votre équipe.'" />
     <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      <article v-for="member in filteredPreleveurs" :key="member.id" class="flex min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950">
+      <article v-for="member in filteredPreleveurs" :key="member.id" class="flex min-w-0 flex-col rounded-2xl border border-default bg-white p-5 dark:bg-gray-950">
         <h2 class="break-words text-base font-semibold text-gray-950 dark:text-white">{{ [member.first_name, member.last_name].filter(Boolean).join(' ') || 'Préleveur' }}</h2>
         <p class="mt-1 break-all text-sm text-gray-500">{{ member.email || 'E-mail non renseigné' }}</p>
         <p class="my-5 text-sm text-gray-600 dark:text-gray-300">{{ member.stats?.totalAppointments ?? 0 }} rendez-vous · {{ member.stats?.todayAppointments ?? 0 }} aujourd’hui</p>

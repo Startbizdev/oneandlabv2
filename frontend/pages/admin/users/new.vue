@@ -1,293 +1,110 @@
 <template>
-  <div class="max-w-4xl mx-auto py-10 px-4 sm:px-6">
-    <!-- Header -->
-    <div class="mb-8 flex items-center justify-between">
-      <div>
-        <div class="flex items-center gap-2 text-sm text-zinc-500 mb-2">
-          <NuxtLink to="/admin/users" class="hover:text-zinc-800 transition-colors">Utilisateurs</NuxtLink>
-          <span>/</span>
-          <span class="text-zinc-800 font-medium">Créer un utilisateur</span>
+  <AppPageShell max-width="5xl">
+    <template #pageHeader>
+      <AppPageHeader
+        :edge-bleed="false"
+        title="Nouvel utilisateur"
+        description="Accès et profil du collaborateur ou du client."
+        :actions="[{ label: 'Retour', icon: 'i-lucide-arrow-left', variant: 'ghost', color: 'neutral', to: '/admin/users' }]"
+      />
+    </template>
+
+    <UCard>
+      <form class="space-y-8" @submit.prevent="submit">
+        <section class="space-y-4">
+          <h2 class="text-base font-medium text-default">Informations générales</h2>
+          <UFormField label="Rôle" required help="Le rôle définit les menus accessibles. Infirmiers et laboratoires choisissent ensuite leurs soins.">
+            <USelect v-model="form.role" :items="roleOptions" placeholder="Sélectionner un rôle" />
+          </UFormField>
+          <UFormField v-if="isEntityRole" label="Nom de l'entité (laboratoire / société)" required>
+            <UInput v-model="form.company_name" placeholder="Laboratoire Central" />
+          </UFormField>
+          <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <UFormField label="Prénom" required>
+              <UInput v-model="form.first_name" placeholder="Jean" autocomplete="off" />
+            </UFormField>
+            <UFormField label="Nom" required>
+              <UInput v-model="form.last_name" placeholder="Dupont" autocomplete="off" />
+            </UFormField>
+          </div>
+        </section>
+
+        <section class="space-y-4 border-t border-default pt-6">
+          <h2 class="text-base font-medium text-default">Contact et accès</h2>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <UFormField label="Email professionnel" required>
+              <UInput v-model="form.email" type="email" icon="i-lucide-mail" placeholder="email@exemple.fr" autocomplete="off" />
+            </UFormField>
+            <UFormField label="Téléphone">
+              <UInput v-model="form.phone" type="tel" icon="i-lucide-phone" placeholder="06 12 34 56 78" autocomplete="off" />
+            </UFormField>
+          </div>
+        </section>
+
+        <section v-if="showAddressBlock" class="space-y-4 border-t border-default pt-6">
+          <h2 class="text-base font-medium text-default">Adresse</h2>
+          <AddressSelector
+            v-model="form.address"
+            label="Adresse"
+            :show-complement="roleStr === 'patient'"
+            :complement-value="form.address_complement"
+            @update:complement="form.address_complement = $event"
+          />
+        </section>
+
+        <section v-if="roleStr === 'pro'" class="space-y-4 border-t border-default pt-6">
+          <h2 class="text-base font-medium text-default">Profession</h2>
+          <ProEmploiField v-model="form.emploi" />
+          <UFormField label="Numéro RPPS">
+            <UInput v-model="form.rpps" icon="i-lucide-id-card" placeholder="12345678901" maxlength="11" />
+          </UFormField>
+        </section>
+
+        <section v-if="roleStr === 'subaccount' || roleStr === 'preleveur'" class="space-y-4 border-t border-default pt-6">
+          <h2 class="text-base font-medium text-default">Rattachement</h2>
+          <UFormField label="Laboratoire de rattachement">
+            <USelectMenu
+              v-model="form.lab_id"
+              :items="labItems"
+              value-key="value"
+              icon="i-lucide-building"
+              placeholder="Choisir un laboratoire"
+              :search-input="{ placeholder: 'Chercher un laboratoire…' }"
+            />
+          </UFormField>
+        </section>
+
+        <section v-if="roleStr === 'nurse' || roleStr === 'lab'" class="space-y-4 border-t border-default pt-6">
+          <h2 class="text-base font-medium text-default">Expertise et soins</h2>
+          <UFormField v-if="roleStr === 'nurse'" label="RPPS ou Adeli">
+            <UInput v-model="form.rpps" icon="i-lucide-id-card" placeholder="9 chiffres (Adeli) ou 11 chiffres (RPPS)" maxlength="11" />
+          </UFormField>
+          <UFormField label="Types de soins proposés">
+            <div class="overflow-hidden rounded-xl border border-default">
+              <div class="border-b border-default p-2">
+                <UInput v-model="careTypesSearch" icon="i-lucide-search" placeholder="Filtrer les soins" variant="none" />
+              </div>
+              <ul class="max-h-64 divide-y divide-default overflow-y-auto">
+                <li v-for="cat in filteredCareCategories" :key="cat.id" class="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <span class="text-sm text-default">{{ cat.name }}</span>
+                  <USwitch
+                    :model-value="!!(carePreferencesMap[cat.id] ?? false)"
+                    :aria-label="cat.name"
+                    @update:model-value="carePreferencesMap[cat.id] = !!$event"
+                  />
+                </li>
+              </ul>
+            </div>
+          </UFormField>
+        </section>
+
+        <div class="flex items-center justify-end gap-3 border-t border-default pt-6">
+          <UButton variant="ghost" color="neutral" to="/admin/users">Annuler</UButton>
+          <UButton type="submit" :loading="saving" :disabled="!canSubmit || saving">Créer l'utilisateur</UButton>
         </div>
-        <h1 class="text-3xl font-semibold text-zinc-900 tracking-tight">Nouvel utilisateur</h1>
-        <p class="text-zinc-500 mt-1">Configurez les accès et le profil du collaborateur ou client.</p>
-      </div>
-      <NuxtLink
-        to="/admin/users"
-        class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 rounded-lg transition-colors"
-      >
-        <UIcon name="i-lucide-arrow-left" class="w-4 h-4" />
-        Retour
-      </NuxtLink>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-      <!-- Sidebar info -->
-      <div class="space-y-4">
-        <div class="p-4 bg-zinc-50 rounded-xl border border-zinc-200/60">
-          <h3 class="text-sm font-medium text-zinc-900 flex items-center gap-2">
-            <UIcon name="i-lucide-info" class="w-4 h-4 text-zinc-500 shrink-0" />
-            Rôles & Permissions
-          </h3>
-          <p class="text-xs text-zinc-500 mt-2 leading-relaxed">
-            Le rôle définit les accès aux menus. Les infirmiers et laboratoires peuvent configurer leurs types de soins.
-          </p>
-        </div>
-      </div>
-
-      <!-- Formulaire -->
-      <div class="md:col-span-2">
-        <div class="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
-          <form @submit.prevent="submit" class="p-6 sm:p-8 space-y-8">
-            <!-- Informations générales -->
-            <div class="space-y-4">
-              <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-400">Informations générales</h2>
-
-              <div>
-                <label class="block text-sm font-medium text-zinc-700 mb-1.5">
-                  Rôle de l'utilisateur <span class="text-red-500">*</span>
-                </label>
-                <select
-                  v-model="form.role"
-                  required
-                  class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 shadow-sm focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
-                >
-                  <option value="" disabled>Sélectionner un rôle...</option>
-                  <option v-for="opt in roleOptions" :key="opt.value" :value="opt.value">
-                    {{ opt.label }}
-                  </option>
-                </select>
-              </div>
-
-              <div v-if="isEntityRole" class="animate-in fade-in duration-300">
-                <label class="block text-sm font-medium text-zinc-700 mb-1.5">
-                  Nom de l'entité (Laboratoire / Société) <span class="text-red-500">*</span>
-                </label>
-                <input
-                  v-model="form.company_name"
-                  type="text"
-                  required
-                  placeholder="ex: Laboratoire Central"
-                  class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 shadow-sm focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
-                />
-              </div>
-
-              <div v-else class="grid grid-cols-2 gap-4 animate-in fade-in duration-300">
-                <div>
-                  <label class="block text-sm font-medium text-zinc-700 mb-1.5">
-                    Prénom <span class="text-red-500">*</span>
-                  </label>
-                  <input
-                    v-model="form.first_name"
-                    type="text"
-                    required
-                    placeholder="Jean"
-                    class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 shadow-sm focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
-                  />
-                </div>
-                <div>
-                  <label class="block text-sm font-medium text-zinc-700 mb-1.5">
-                    Nom <span class="text-red-500">*</span>
-                  </label>
-                  <input
-                    v-model="form.last_name"
-                    type="text"
-                    required
-                    placeholder="Dupont"
-                    class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 shadow-sm focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <!-- Contact & Accès -->
-            <div class="space-y-4 pt-4 border-t border-zinc-100">
-              <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-400">Contact & Accès</h2>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-sm font-medium text-zinc-700 mb-1.5">
-                    Email professionnel <span class="text-red-500">*</span>
-                  </label>
-                  <div class="relative">
-                    <UIcon name="i-lucide-mail" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
-                    <input
-                      v-model="form.email"
-                      type="email"
-                      required
-                      placeholder="email@exemple.fr"
-                      class="w-full rounded-lg border border-zinc-300 bg-white pl-10 pr-3 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 shadow-sm focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label class="block text-sm font-medium text-zinc-700 mb-1.5">Téléphone</label>
-                  <div class="relative">
-                    <UIcon name="i-lucide-phone" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
-                    <input
-                      v-model="form.phone"
-                      type="tel"
-                      placeholder="+33 6..."
-                      class="w-full rounded-lg border border-zinc-300 bg-white pl-10 pr-3 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 shadow-sm focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Adresse (patient, pro, infirmier) + complément pour patient -->
-            <div v-if="showAddressBlock" class="space-y-4 pt-4 border-t border-zinc-100">
-              <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-400">Adresse</h2>
-              <AddressSelector
-                v-model="form.address"
-                label="Adresse"
-                :show-complement="roleStr === 'patient'"
-                :complement-value="form.address_complement"
-                @update:complement="form.address_complement = $event"
-              />
-            </div>
-
-            <!-- Professionnel santé : profession + Adeli -->
-            <div v-if="roleStr === 'pro'" class="space-y-4 pt-4 border-t border-zinc-100">
-              <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-400">Profession</h2>
-              <ProEmploiField v-model="form.emploi" />
-              <div>
-                <label class="block text-sm font-medium text-zinc-700 mb-1.5">Numéro RPPS</label>
-                <div class="relative">
-                  <UIcon name="i-lucide-id-card" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
-                  <input
-                    v-model="form.rpps"
-                    type="text"
-                    placeholder="12345678901"
-                    maxlength="11"
-                    class="w-full rounded-lg border border-zinc-300 bg-white pl-10 pr-3 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 shadow-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <!-- Laboratoire rattachement -->
-            <div v-if="roleStr === 'subaccount' || roleStr === 'preleveur'" class="space-y-4 pt-4 border-t border-zinc-100">
-              <div>
-                <label class="block text-sm font-medium text-zinc-700 mb-1.5">Laboratoire de rattachement</label>
-                <div class="relative">
-                  <UIcon name="i-lucide-search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
-                  <input
-                    v-model="labSearchQuery"
-                    type="text"
-                    placeholder="Chercher un laboratoire parent..."
-                    autocomplete="off"
-                    class="w-full rounded-lg border border-zinc-300 bg-white pl-10 pr-3 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 shadow-sm focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
-                  />
-                  <div
-                    v-if="labSearchQuery.length >= 1"
-                    class="absolute z-20 w-full mt-1 bg-white border border-zinc-200 rounded-lg shadow-xl max-h-48 overflow-y-auto"
-                  >
-                    <button
-                      v-for="lab in filteredLabs"
-                      :key="lab.id"
-                      type="button"
-                      class="w-full px-4 py-2.5 text-left hover:bg-zinc-50 flex items-center justify-between border-b border-zinc-50 last:border-0 text-sm font-medium text-zinc-700"
-                      @click="selectLab(lab)"
-                    >
-                      <span class="truncate">{{ lab.company_name || lab.email }}</span>
-                      <UIcon v-if="form.lab_id === lab.id" name="i-lucide-check" class="w-4 h-4 text-zinc-600 shrink-0" />
-                    </button>
-                    <p v-if="filteredLabs.length === 0" class="px-4 py-3 text-xs text-zinc-400 italic text-center">
-                      Aucun laboratoire trouvé
-                    </p>
-                  </div>
-                </div>
-                <div
-                  v-if="form.lab_id && selectedLabLabel"
-                  class="mt-2 flex items-center gap-2 px-2 py-1 bg-zinc-100 rounded text-xs text-zinc-600 w-fit"
-                >
-                  <UIcon name="i-lucide-building" class="w-3 h-3 shrink-0" />
-                  Sélectionné : {{ selectedLabLabel }}
-                </div>
-              </div>
-            </div>
-
-            <!-- Expertise & Soins -->
-            <div v-if="roleStr === 'nurse' || roleStr === 'lab'" class="space-y-4 pt-4 border-t border-zinc-100">
-              <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-400">Expertise & Soins</h2>
-
-              <div v-if="roleStr === 'nurse'">
-                <label class="block text-sm font-medium text-zinc-700 mb-1.5">RPPS ou Adeli</label>
-                <div class="relative">
-                  <UIcon name="i-lucide-id-card" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
-                  <input
-                    v-model="form.rpps"
-                    type="text"
-                    placeholder="9 chiffres (Adeli) ou 11 chiffres (RPPS)"
-                    maxlength="11"
-                    class="w-full rounded-lg border border-zinc-300 bg-white pl-10 pr-3 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 shadow-sm focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label class="block text-sm font-medium text-zinc-700 mb-1.5">Types de soins proposés</label>
-                <div class="border border-zinc-200 rounded-xl overflow-hidden bg-zinc-50/30 shadow-inner">
-                  <div class="relative border-b border-zinc-200 bg-white p-1">
-                    <UIcon name="i-lucide-filter" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
-                    <input
-                      v-model="careTypesSearch"
-                      type="text"
-                      placeholder="Filtrer les soins..."
-                      class="w-full pl-10 pr-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 border-0 focus:ring-0 focus:outline-none bg-transparent"
-                    />
-                  </div>
-                  <div class="max-h-56 overflow-y-auto p-1 divide-y divide-zinc-100">
-                    <label
-                      v-for="cat in filteredCareCategories"
-                      :key="cat.id"
-                      class="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-white rounded-md transition-colors cursor-pointer group"
-                    >
-                      <span class="text-sm text-zinc-600 group-hover:text-zinc-900">{{ cat.name }}</span>
-                      <button
-                        type="button"
-                        role="switch"
-                        :aria-checked="!!(carePreferencesMap[cat.id] ?? false)"
-                        :class="[
-                          'relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2',
-                          carePreferencesMap[cat.id] ?? false ? 'bg-primary' : 'bg-zinc-200',
-                        ]"
-                        @click="carePreferencesMap[cat.id] = !(carePreferencesMap[cat.id] ?? false)"
-                      >
-                        <span
-                          :class="[
-                            'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition',
-                            carePreferencesMap[cat.id] ?? false ? 'translate-x-5' : 'translate-x-1',
-                          ]"
-                        />
-                      </button>
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Actions -->
-            <div class="flex items-center justify-end gap-3 pt-6 border-t border-zinc-100">
-              <NuxtLink
-                to="/admin/users"
-                class="inline-flex items-center px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 rounded-lg transition-colors"
-              >
-                Annuler
-              </NuxtLink>
-              <button
-                type="submit"
-                :disabled="!canSubmit || saving"
-                class="inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-medium text-white bg-primary rounded-lg shadow-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none transition-colors"
-              >
-                <UIcon v-if="saving" name="i-lucide-loader-2" class="w-4 h-4 animate-spin" />
-                {{ saving ? 'Création...' : 'Finaliser la création' }}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-  </div>
+      </form>
+    </UCard>
+  </AppPageShell>
 </template>
 
 <script setup lang="ts">
@@ -319,7 +136,6 @@ const form = reactive({
 })
 
 const saving = ref(false)
-const labSearchQuery = ref('')
 const labs = ref<any[]>([])
 const careCategories = ref<any[]>([])
 const carePreferencesMap = ref<Record<string, boolean>>({})
@@ -354,23 +170,10 @@ const canSubmit = computed(() => {
   return !!form.first_name?.trim() && !!form.last_name?.trim()
 })
 
-const filteredLabs = computed(() => {
-  const q = labSearchQuery.value.toLowerCase().trim()
-  if (!q) return labs.value.slice(0, 20)
-  return labs.value
-    .filter(
-      (l) =>
-        l.company_name?.toLowerCase().includes(q) ||
-        l.email?.toLowerCase().includes(q)
-    )
-    .slice(0, 20)
-})
-
-const selectedLabLabel = computed(() => {
-  if (!form.lab_id) return ''
-  const lab = labs.value.find((l) => l.id === form.lab_id)
-  return lab ? (lab.company_name || lab.email) : ''
-})
+/** Laboratoires parents (liste avec recherche intégrée). */
+const labItems = computed(() =>
+  labs.value.map((l) => ({ label: String(l.company_name || l.email || l.id), value: String(l.id) })),
+)
 
 const filteredCareCategories = computed(() => {
   const q = careTypesSearch.value.toLowerCase().trim()
@@ -378,10 +181,6 @@ const filteredCareCategories = computed(() => {
   return careCategories.value.filter((c) => c.name?.toLowerCase().includes(q))
 })
 
-function selectLab(lab: any) {
-  form.lab_id = lab.id
-  labSearchQuery.value = lab.company_name || lab.email || ''
-}
 
 async function loadDependencies() {
   try {
@@ -481,18 +280,3 @@ async function submit() {
 onMounted(loadDependencies)
 </script>
 
-<style scoped>
-::-webkit-scrollbar {
-  width: 4px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #e4e4e7;
-  border-radius: 10px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #d4d4d8;
-}
-</style>

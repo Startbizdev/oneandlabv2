@@ -371,7 +371,7 @@
       <!-- Documents (les résultats d'analyse peuvent être fusionnés ici si mergeResultatsIntoDocumentsList) -->
       <div
         v-if="showStandardSection"
-        class="rounded-lg border border-gray-200/80 dark:border-gray-700/80 overflow-hidden bg-white dark:bg-gray-900/50 divide-y divide-gray-100 dark:divide-gray-800/80"
+        class="rounded-xl border border-default overflow-hidden bg-white dark:bg-gray-900/50 divide-y divide-gray-100 dark:divide-gray-800/80"
       >
         <div
           class="flex items-center gap-2 px-4 py-2.5 bg-gray-50/80 dark:bg-gray-800/50 border-b border-gray-200/80 dark:border-gray-700/80"

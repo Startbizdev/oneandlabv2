@@ -18,8 +18,8 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
   defineProps<{
     /** Largeur max du contenu (§11.2) — s’applique au corps, pas au bandeau `#pageHeader` */
-    maxWidth?: '5xl' | '6xl' | '7xl' | 'full';
-    /** Désactiver le padding horizontal du corps si le layout parent le fournit déjà */
+    maxWidth?: '2xl' | '5xl' | '6xl' | '7xl' | 'full';
+    /** Padding horizontal du corps : seulement hors layout (les layouts dashboard / patient posent déjà la marge). */
     padded?: boolean;
     /**
      * Marges du bandeau pour annuler le padding du layout parent.
@@ -30,7 +30,7 @@ const props = withDefaults(
   }>(),
   {
     maxWidth: '7xl',
-    padded: true,
+    padded: false,
     headerBleed: 'dashboard',
   }
 );
@@ -42,6 +42,7 @@ const hasPageHeader = computed(() => Boolean(slots.pageHeader?.()));
 
 const maxWidthClass = computed(() => {
   const map = {
+    '2xl': 'max-w-2xl',
     '5xl': 'max-w-5xl',
     '6xl': 'max-w-6xl',
     '7xl': 'max-w-7xl',
@@ -53,9 +54,7 @@ const maxWidthClass = computed(() => {
 const horizontalPad = computed(() => (props.padded ? 'px-4 sm:px-6' : ''));
 
 const headerBleedClass = computed(() =>
-  props.headerBleed === false ? '' : props.headerBleed === 'patient'
-    ? '-mx-4 -mt-6 sm:-mx-6 lg:-mx-8'
-    : '-mx-4 -mt-4 md:-mx-6 md:-mt-6'
+  props.headerBleed === false ? '' : '-mx-4 -mt-4 md:-mx-6 md:-mt-6'
 );
 
 const bodyClass = computed(() =>

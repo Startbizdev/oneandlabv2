@@ -115,6 +115,11 @@
     background-color: rgb(3 7 18);
   }
 
+  /* Un fieldset garde par défaut la largeur de son contenu et déborde de la carte (création patient). */
+  fieldset {
+    min-width: 0;
+  }
+
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
   }

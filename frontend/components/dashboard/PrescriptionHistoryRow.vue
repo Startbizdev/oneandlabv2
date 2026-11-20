@@ -1,5 +1,5 @@
 <template>
-  <div class="rounded-lg border border-default/50 bg-default/5 overflow-hidden">
+  <div class="rounded-xl border border-default bg-default/5 overflow-hidden">
     <!-- Liée à un RDV -->
     <NuxtLink
       v-if="row.appointment_id"

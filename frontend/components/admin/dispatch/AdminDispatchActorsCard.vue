@@ -1,5 +1,5 @@
 <template>
-  <div class="rounded-xl border border-default/50 bg-default p-4 shadow-sm">
+  <div class="rounded-xl border border-default bg-default p-4">
     <h3 class="mb-3 text-sm font-medium text-default">Intervenants</h3>
     <dl class="grid gap-3 text-sm sm:grid-cols-2">
       <div v-if="identity.creator">

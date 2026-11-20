@@ -1,5 +1,5 @@
 <template>
-  <UCard class="overflow-hidden ring-1 ring-default/60">
+  <UCard class="overflow-hidden">
     <template #header>
       <h2 class="text-lg font-normal flex items-center gap-2">
         <UIcon name="i-lucide-file-pen-line" class="w-5 h-5 text-primary shrink-0" />

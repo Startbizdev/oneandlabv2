@@ -1,0 +1,86 @@
+{
+ "super_admin": [
+  "/admin",
+  "/admin/appointments",
+  "/admin/users",
+  "/admin/categories",
+  "/admin/coverage",
+  "/admin/notifications",
+  "/admin/abonnements",
+  "/admin/commandes-pharmacie",
+  "/admin/inscriptions",
+  "/admin/reviews",
+  "/admin/lab-brands",
+  "/admin/logs",
+  "/admin/dispatch",
+  "/admin/calendar",
+  "/admin/qr-code",
+  "/admin/users/new",
+  "/admin/appointments/notifications",
+  "/profile"
+ ],
+ "nurse": [
+  "/nurse",
+  "/nurse/appointments",
+  "/nurse/demandes",
+  "/nurse/patients",
+  "/nurse/tournee",
+  "/nurse/calendar",
+  "/nurse/soins",
+  "/nurse/prescriptions",
+  "/nurse/resultats",
+  "/nurse/reviews",
+  "/nurse/qr-code",
+  "/nurse/abonnement",
+  "/nurse/commandes-pharmacie",
+  "/nurse/commandes-pharmacie/new",
+  "/nurse/passage/new",
+  "/nurse/patients/new",
+  "/profile"
+ ],
+ "patient": [
+  "/patient",
+  "/patient/profile",
+  "/patient/documents",
+  "/patient/relatives",
+  "/patient/resultats",
+  "/patient/reviews",
+  "/patient/traitements"
+ ],
+ "lab": [
+  "/lab",
+  "/lab/appointments",
+  "/lab/patients",
+  "/lab/preleveurs",
+  "/lab/subaccounts",
+  "/lab/stats",
+  "/lab/settings",
+  "/lab/reviews",
+  "/lab/calendar",
+  "/lab/abonnement",
+  "/profile"
+ ],
+ "pro": [
+  "/pro",
+  "/pro/appointments",
+  "/pro/patients",
+  "/pro/prescriptions",
+  "/pro/resultats",
+  "/pro/commandes-pharmacie",
+  "/pro/calendar",
+  "/profile"
+ ],
+ "preleveur": [
+  "/preleveur",
+  "/preleveur/appointments",
+  "/preleveur/tournee",
+  "/preleveur/patients",
+  "/preleveur/calendar"
+ ],
+ "subaccount": [
+  "/subaccount",
+  "/subaccount/appointments",
+  "/subaccount/patients",
+  "/subaccount/preleveurs"
+ ]
+}

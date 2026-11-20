@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-screen bg-app-canvas pb-8 dark:bg-gray-950">
-    <div class="mx-auto max-w-6xl px-0 py-4 sm:px-6 sm:py-8 lg:px-8">
+    <div class="mx-auto max-w-6xl">
       <!-- En-tête : sans carte -->
       <div
         role="banner"
@@ -87,7 +87,7 @@
       </div>
 
       <!-- Chargement -->
-      <div v-if="loading" class="rounded-3xl border border-gray-200 bg-white px-6 py-16 text-center shadow-sm dark:border-gray-800 dark:bg-gray-900/70 sm:py-20">
+      <div v-if="loading" class="rounded-2xl border border-default bg-white px-6 py-16 text-center dark:bg-gray-900/70 sm:py-20">
         <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 dark:bg-primary-950/40 dark:text-primary-300">
           <UIcon name="i-lucide-loader-2" class="h-7 w-7 animate-spin" aria-hidden="true" />
         </div>
@@ -130,7 +130,7 @@
       <!-- Liste vide (onglet ou recherche) -->
       <section
         v-else-if="displayRows.length === 0"
-        class="rounded-3xl border border-gray-200 bg-white p-8 text-center shadow-sm dark:border-gray-800 dark:bg-gray-900/70 sm:p-10"
+        class="rounded-2xl border border-default bg-white p-8 text-center dark:bg-gray-900/70 sm:p-10"
       >
         <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500">
           <UIcon name="i-lucide-search-x" class="h-7 w-7" aria-hidden="true" />

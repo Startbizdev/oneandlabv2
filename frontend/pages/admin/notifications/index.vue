@@ -9,7 +9,7 @@
     </template>
 
     <!-- Formulaire d'envoi -->
-    <UCard class="rounded-xl border border-default/50 shadow-sm">
+    <UCard>
       <template #header>
         <h2 class="text-lg font-normal flex items-center gap-2">
           <UIcon name="i-lucide-send" class="w-5 h-5 text-primary" />
@@ -96,7 +96,7 @@
     </UCard>
 
     <!-- Audit des envois -->
-    <div class="rounded-xl border border-default/50 bg-default shadow-sm overflow-hidden">
+    <div class="rounded-xl border border-default bg-default overflow-hidden">
       <div class="px-6 py-4 border-b border-default/50 flex items-center justify-between">
         <h2 class="text-lg font-normal flex items-center gap-2">
           <UIcon name="i-lucide-history" class="w-5 h-5" />

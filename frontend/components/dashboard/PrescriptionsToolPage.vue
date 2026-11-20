@@ -41,7 +41,7 @@
       </UButton>
     </div>
 
-    <UCard v-if="workspaceTab === 'history'" class="overflow-hidden ring-1 ring-default/60">
+    <UCard v-if="workspaceTab === 'history'" class="overflow-hidden">
       <template #header>
         <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <h2 class="text-lg font-normal flex items-center gap-2">
@@ -101,7 +101,7 @@
       </template>
     </UCard>
 
-    <UCard v-else class="ring-1 ring-default/60">
+    <UCard v-else>
       <template #header>
         <h2 class="text-lg font-normal flex items-center gap-2">
           <UIcon name="i-lucide-plus-circle" class="w-5 h-5 text-primary shrink-0" />

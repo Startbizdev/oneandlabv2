@@ -24,7 +24,7 @@
     </div>
 
     <form v-else class="space-y-6" @submit.prevent="save">
-      <UCard class="ring-1 ring-default/60">
+      <UCard>
         <template #header>
           <h2 class="text-base font-medium">Module</h2>
         </template>
@@ -44,7 +44,7 @@
         </div>
       </UCard>
 
-      <UCard class="ring-1 ring-default/60">
+      <UCard>
         <template #header>
           <div>
             <h2 class="text-base font-medium">Métiers commandeurs (pro)</h2>
@@ -66,7 +66,7 @@
         </div>
       </UCard>
 
-      <UCard class="ring-1 ring-default/60">
+      <UCard>
         <template #header>
           <div>
             <h2 class="text-base font-medium">Métiers récepteurs (pharmacie)</h2>

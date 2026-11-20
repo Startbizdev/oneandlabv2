@@ -14,7 +14,7 @@
           @update:open="onDuplicatePatientModalToggle"
         >
           <template #content>
-            <UCard class="w-full border-0 shadow-none ring-0" :ui="{ body: '!p-0 sm:!p-0' }">
+            <UCard class="w-full shadow-none" :ui="{ body: '!p-0 sm:!p-0' }">
               <div
                 class="px-4 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 sm:pb-6"
               >
@@ -110,7 +110,7 @@
     />
 
     <div v-else-if="step === staffFormWizardStep" class="min-h-[calc(100vh-4rem)] bg-app-canvas dark:bg-gray-950 pb-32">
-      <div class="mx-auto w-full max-w-5xl px-0 pt-3 pb-5 sm:px-6 sm:pt-4 sm:pb-6 md:max-w-3xl">
+      <div class="mx-auto w-full max-w-5xl pt-3 pb-5 sm:pt-4 sm:pb-6 md:max-w-3xl">
         <template v-if="selectedServices.length > 0">
           <header
             :class="[
@@ -394,7 +394,7 @@
                     Trouvez un infirmier disponible ou choisissez celui qui suit déjà le patient.
                   </p>
                 </div>
-                <div class="flex rounded-lg border border-gray-200/90 bg-white p-0.5 dark:border-gray-700 dark:bg-gray-950">
+                <div class="flex rounded-xl border border-default bg-white p-0.5 dark:bg-gray-950">
                   <button
                     type="button"
                     class="flex-1 rounded-md px-2 py-2 text-[12px] font-medium transition-colors"

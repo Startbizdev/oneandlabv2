@@ -43,7 +43,7 @@
 
         <div
           v-if="isPopoverOpen"
-          class="mt-1 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg"
+          class="mt-1 overflow-hidden rounded-xl border border-default bg-white shadow-lg"
         >
           <!-- Liste des suggestions ; mousedown.prevent garde le focus (et le clavier) dans le champ -->
           <div v-if="addressOptions.length > 0" class="max-h-64 overflow-y-auto">

@@ -16,7 +16,7 @@
     <!-- Filtre par type -->
     <div class="flex flex-wrap items-center gap-3">
       <span class="text-sm font-medium text-muted">Filtrer :</span>
-      <div class="inline-flex rounded-xl border border-default bg-default/50 p-1 shadow-sm">
+      <div class="inline-flex rounded-xl border border-default bg-default/50 p-1">
         <UButton
           v-for="opt in typeOptionsFilter"
           :key="opt.value"
@@ -56,7 +56,7 @@
       class="rounded-xl border border-default bg-default/30 py-12"
     />
 
-    <div v-else class="rounded-lg border border-default bg-default divide-y divide-default overflow-hidden">
+    <div v-else class="rounded-xl border border-default bg-default divide-y divide-default overflow-hidden">
       <div
         v-for="cat in filteredCategories"
         :key="cat.id"

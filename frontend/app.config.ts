@@ -73,7 +73,24 @@ export default defineAppConfig({
         size: 'md',
       },
     },
+    /* Carte : un seul style Cary (contour fin neutre, arrondi 2xl, pas d'ombre). Ne pas le redéfinir par écran. */
+    card: {
+      slots: { root: 'rounded-2xl overflow-hidden' },
+      variants: {
+        variant: {
+          outline: { root: 'bg-default ring ring-default divide-y divide-default' },
+        },
+      },
+    },
     formField: {
+      /*
+       * Indication (hint) à droite du libellé : un texte long passe à la ligne sous le libellé
+       * au lieu d'écraser le libellé dans une colonne étroite.
+       */
+      slots: {
+        labelWrapper: 'flex flex-wrap content-center items-baseline justify-between gap-x-3 gap-y-0.5',
+        hint: 'text-muted text-xs',
+      },
       defaultVariants: {
         size: 'md',
       },

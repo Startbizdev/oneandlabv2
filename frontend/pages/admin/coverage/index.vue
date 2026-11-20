@@ -36,7 +36,7 @@
         <USkeleton v-for="i in 3" :key="i" class="h-40 rounded-xl" />
       </div>
       <div v-else class="space-y-3 sm:hidden">
-        <article v-for="zone in filteredZones" :key="zone.id" class="rounded-xl border border-default/50 bg-default p-4">
+        <article v-for="zone in filteredZones" :key="zone.id" class="rounded-xl border border-default bg-default p-4">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
               <h2 class="break-words font-semibold">{{ getOwnerName(zone) }}</h2>

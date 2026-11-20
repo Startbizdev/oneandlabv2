@@ -19,7 +19,7 @@
       <UButton color="neutral" variant="outline" @click="loadMessages">Réessayer</UButton>
     </div>
 
-    <UCard v-else class="ring-1 ring-default/60">
+    <UCard v-else>
       <UEmpty
         v-if="messages.length === 0"
         icon="i-lucide-message-square"

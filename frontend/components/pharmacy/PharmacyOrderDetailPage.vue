@@ -25,7 +25,7 @@
     <template v-else-if="order">
       <div class="grid gap-6 lg:grid-cols-3">
         <div class="space-y-6 lg:col-span-2">
-          <UCard class="ring-1 ring-default/60">
+          <UCard>
             <div class="flex flex-wrap items-center gap-2">
               <UBadge :color="statusColor(order.status)" variant="subtle">
                 {{ statusLabel(order.status) }}
@@ -126,7 +126,7 @@
             </dl>
           </UCard>
 
-          <UCard class="ring-1 ring-default/60">
+          <UCard>
             <template #header>
               <h2 class="text-base font-medium">Ordonnances</h2>
             </template>
@@ -179,7 +179,7 @@
         </div>
 
         <aside class="space-y-6">
-          <UCard class="ring-1 ring-default/60">
+          <UCard>
             <template #header>
               <h2 class="text-base font-medium">Informations</h2>
             </template>
@@ -199,7 +199,7 @@
             </dl>
           </UCard>
 
-          <UCard v-if="mode === 'admin'" class="ring-1 ring-default/60">
+          <UCard v-if="mode === 'admin'">
             <template #header>
               <h2 class="text-base font-medium">Suivi administration</h2>
             </template>
@@ -230,7 +230,7 @@
         </aside>
       </div>
 
-      <UCard v-if="showPharmacyActions" class="ring-1 ring-default/60">
+      <UCard v-if="showPharmacyActions">
         <template #header>
           <h2 class="text-base font-medium">Actions pharmacie</h2>
         </template>
@@ -263,7 +263,7 @@
         </div>
       </UCard>
 
-      <UCard v-if="mode === 'requester' || canCancelOrder" class="ring-1 ring-default/60">
+      <UCard v-if="mode === 'requester' || canCancelOrder">
         <template #header>
           <h2 class="text-base font-medium">Actions</h2>
         </template>

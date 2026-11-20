@@ -1,7 +1,7 @@
 <template>
   <section
     id="rdv-care-photos-section"
-    class="scroll-mt-28 overflow-hidden rounded-xl border border-gray-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-gray-800 dark:bg-gray-950"
+    class="scroll-mt-28 overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-950"
   >
     <!-- En-tête compact -->
     <header

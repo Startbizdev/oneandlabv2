@@ -23,7 +23,7 @@
       class="py-10"
     />
 
-    <UCard v-else class="ring-1 ring-default/60">
+    <UCard v-else>
       <p class="mb-4 text-sm text-muted">{{ leadText }}</p>
       <ul class="divide-y divide-default/60">
         <li

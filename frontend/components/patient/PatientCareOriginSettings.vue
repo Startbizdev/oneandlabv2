@@ -1,5 +1,5 @@
 <template>
-  <UCard v-if="items.length" class="ring-1 ring-default/60">
+  <UCard v-if="items.length">
     <template #header>
       <div>
         <h2 class="font-medium">Mes donneurs de soins</h2>

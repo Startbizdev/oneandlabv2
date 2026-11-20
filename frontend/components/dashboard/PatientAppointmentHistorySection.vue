@@ -37,7 +37,7 @@
     />
 
     <div v-else class="space-y-4">
-      <div class="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900/50">
+      <div class="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-default bg-white dark:divide-gray-800 dark:bg-gray-900/50">
         <article
           v-for="item in appointments"
           :key="item.id"
@@ -90,7 +90,7 @@
                   <div
                     v-for="doc in item.resultats"
                     :key="doc.id"
-                    class="flex items-center gap-2 rounded-xl bg-white/75 px-2.5 py-2 ring-1 ring-red-100/80 dark:bg-gray-950/25 dark:ring-red-900/40"
+                    class="flex items-center gap-2 rounded-xl bg-white px-2.5 py-2 ring-1 ring-red-100/80 dark:bg-gray-950/25"
                   >
                     <div class="min-w-0 flex-1">
                       <p class="truncate text-xs font-medium text-gray-900 dark:text-gray-100">

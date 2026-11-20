@@ -33,7 +33,7 @@
       <div
         v-for="kpi in kpiCards"
         :key="kpi.key"
-        class="rounded-xl border border-gray-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-gray-800 dark:bg-gray-950"
+        class="rounded-xl border border-default bg-white p-4 dark:bg-gray-950"
       >
         <div class="flex items-start justify-between gap-2">
           <p class="text-xs font-medium text-muted">{{ kpi.label }}</p>
@@ -48,7 +48,7 @@
 
     <!-- Filtres -->
     <div
-      class="flex flex-col gap-2.5 rounded-xl border border-gray-200/90 bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-gray-800 dark:bg-gray-950 sm:flex-row sm:flex-wrap sm:items-center"
+      class="flex flex-col gap-2.5 rounded-xl border border-default bg-white p-3 dark:bg-gray-950 sm:flex-row sm:flex-wrap sm:items-center"
     >
       <UInput
         v-model="filters.search"
@@ -120,7 +120,7 @@
     <!-- Vide -->
     <div
       v-else-if="!loading && !error && tableRows.length === 0"
-      class="rounded-xl border border-gray-200/90 bg-white px-6 py-14 dark:border-gray-800 dark:bg-gray-950"
+      class="rounded-xl border border-default bg-white px-6 py-14 dark:bg-gray-950"
     >
       <UEmpty
         icon="i-lucide-radio-tower"

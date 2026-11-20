@@ -8,7 +8,7 @@
       />
     </template>
 
-    <section class="rounded-xl border border-default/60 bg-default p-4 space-y-4">
+    <section class="rounded-xl border border-default bg-default p-4 space-y-4">
       <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         <UFormField label="Type de RDV">
           <USelect v-model="filters.type" :items="typeFilterOptions" value-key="value" class="w-full" />

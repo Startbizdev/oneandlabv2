@@ -14,7 +14,7 @@
   </template>
 
     <div class="space-y-4 sm:space-y-5">
-      <div class="rounded-xl border border-gray-200/80 dark:border-gray-800 bg-white/90 dark:bg-gray-900/50 px-3 py-2.5 sm:px-3.5 sm:py-3 shadow-sm">
+      <div class="rounded-xl border border-default bg-white dark:bg-gray-900/50 px-3 py-2.5 sm:px-3.5 sm:py-3">
         <UInput
           v-model="searchQuery"
           placeholder="Nom, email, téléphone…"

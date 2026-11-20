@@ -29,7 +29,7 @@
     <template #main>
       <template v-if="data">
           <!-- Historique des rendez-vous -->
-          <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+          <section class="overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-900">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800 md:px-5">
               <h2 class="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
                 <UIcon name="i-lucide-calendar-clock" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
@@ -59,7 +59,7 @@
           </section>
 
           <!-- Derniers inscrits -->
-          <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+          <section class="overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-900">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800 md:px-5">
               <h2 class="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
                 <UIcon name="i-lucide-user-plus" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
@@ -118,7 +118,7 @@
 
           <!-- Temps réel -->
           <section class="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+            <div class="overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-900">
               <div class="border-b border-gray-200 px-4 py-3 dark:border-gray-800 md:px-5">
                 <h2 class="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
                   <UIcon name="i-lucide-activity" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
@@ -141,7 +141,7 @@
                 </ul>
               </div>
             </div>
-            <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+            <div class="overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-900">
               <div class="border-b border-gray-200 px-4 py-3 dark:border-gray-800 md:px-5">
                 <h2 class="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
                   <UIcon name="i-lucide-user-cog" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
@@ -177,7 +177,7 @@
 
     <template #sidebar>
       <template v-if="data">
-          <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 md:p-5">
+          <div class="rounded-xl border border-default bg-white p-4 dark:bg-gray-900 md:p-5">
             <h3 class="mb-3 flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
               <UIcon name="i-lucide-users" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
               Répartition comptes
@@ -194,7 +194,7 @@
             </div>
           </div>
 
-          <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 md:p-5">
+          <div class="rounded-xl border border-default bg-white p-4 dark:bg-gray-900 md:p-5">
             <h3 class="mb-3 flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
               <UIcon name="i-lucide-pie-chart" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
               Bilan historique RDV
@@ -222,7 +222,7 @@
             </div>
           </div>
 
-          <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 md:p-5">
+          <div class="rounded-xl border border-default bg-white p-4 dark:bg-gray-900 md:p-5">
             <h3 class="mb-3 flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
               <UIcon name="i-lucide-zap" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
               Accès rapide

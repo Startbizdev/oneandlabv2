@@ -16,7 +16,7 @@
               <!-- Visuel + titre + fermer sur une même ligne → pas de marge vide en haut -->
               <div class="mb-2.5 flex items-start gap-2.5">
                 <div
-                  class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200/90 bg-white p-0.5 dark:border-gray-700 dark:bg-gray-950"
+                  class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-default bg-white p-0.5 dark:bg-gray-950"
                 >
                   <CareCategoryVisual
                     v-if="category"

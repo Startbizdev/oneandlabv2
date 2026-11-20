@@ -22,7 +22,7 @@
       <template v-if="showWizardServiceHeaderInCard" #header>
         <div v-if="wizardUseServiceCard" class="flex items-center gap-3 sm:gap-4">
           <div
-            class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md border border-gray-200/90 bg-white p-0.5 dark:border-gray-700 dark:bg-gray-950 sm:h-12 sm:w-12"
+            class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-default bg-white p-0.5 dark:bg-gray-950 sm:h-12 sm:w-12"
           >
             <CareCategoryVisual
               :emoji="serviceHeaderEmoji(svc)"

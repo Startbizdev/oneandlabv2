@@ -1,6 +1,6 @@
 <template>
-  <AppPageShell class="mx-auto max-w-2xl space-y-4">
-    <AppPageHeader title="Nouveau passage" :edge-bleed="false" />
+  <AppPageShell max-width="2xl">
+    <template #pageHeader><AppPageHeader title="Nouveau passage" :edge-bleed="false" /></template>
 
     <div v-if="!patientId" class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
       <p class="font-medium">Choisissez d’abord un patient pour organiser son passage.</p>
@@ -8,7 +8,7 @@
     </div>
 
     <template v-else>
-      <div v-if="patientName" class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900/50">
+      <div v-if="patientName" class="rounded-xl border border-default bg-white p-4 dark:bg-gray-900/50">
         <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Patient</p>
         <p class="mt-1 text-lg font-bold text-gray-900 dark:text-white">{{ patientName }}</p>
       </div>

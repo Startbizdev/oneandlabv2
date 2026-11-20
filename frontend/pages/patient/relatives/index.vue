@@ -28,19 +28,13 @@
     <UAlert v-else-if="loadError" title="Impossible de charger vos proches" color="error" variant="soft">
       <template #actions><UButton label="Réessayer" color="neutral" variant="outline" @click="fetchRelatives" /></template>
     </UAlert>
-    <div v-else-if="relatives.length === 0" class="text-center py-12">
-      <UIcon name="i-lucide-users" class="w-16 h-16 mx-auto text-gray-300 mb-4" />
-      <h3 class="text-lg font-medium text-gray-900 mb-2">Aucun proche enregistré</h3>
-      <p class="text-gray-500 mb-6">Ajoutez vos proches pour pouvoir prendre des rendez-vous pour eux.</p>
-      <UButton
-        color="primary"
-        icon="i-lucide-plus"
-        size="xl"
-        @click="($event) => { showCreateModal = true }"
-      >
-        Ajouter mon premier proche
-      </UButton>
-    </div>
+    <UEmpty
+      v-else-if="relatives.length === 0"
+      icon="i-lucide-users"
+      title="Aucun proche enregistré"
+      description="Ajoutez vos proches pour pouvoir prendre des rendez-vous pour eux."
+      :actions="[{ label: 'Ajouter mon premier proche', icon: 'i-lucide-plus', onClick: () => { showCreateModal = true } }]"
+    />
 
     <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       <UCard

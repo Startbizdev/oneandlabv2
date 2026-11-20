@@ -1,6 +1,6 @@
 <template>
   <div
-    class="group flex h-full flex-col gap-0 overflow-hidden rounded-xl border border-gray-200/80 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 hover:border-primary-500/30 hover:shadow-md dark:border-gray-800 dark:bg-gray-950"
+    class="group flex h-full flex-col gap-0 overflow-hidden rounded-xl border border-default bg-white transition-all duration-200 hover:border-primary-500/30 hover:shadow-md dark:bg-gray-950"
     :class="{ 'cursor-pointer': !!onAction }"
     @click="onAction ? onAction(appointment) : undefined"
   >
@@ -9,7 +9,7 @@
       <div class="mb-2 flex flex-wrap items-start justify-between gap-2 pr-1">
         <div class="flex min-w-0 items-center gap-2.5">
           <div
-            class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-gray-200/80 bg-white dark:border-gray-700 dark:bg-gray-950"
+            class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-950"
             :class="
               appointment.type === 'blood_test'
                 ? 'text-red-600 dark:text-red-400'

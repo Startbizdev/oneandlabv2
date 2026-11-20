@@ -29,8 +29,17 @@
     </div>
 
     <UAlert v-if="loadError" title="Impossible de charger les avis" color="error" variant="soft"><template #actions><UButton color="neutral" variant="outline" @click="fetchReviews">Réessayer</UButton></template></UAlert>
-    <div v-else class="rounded-xl border border-default/50 bg-default shadow-sm overflow-hidden">
-      <UTable :data="filteredReviews" :columns="columns" :loading="loading">
+    <div v-else class="rounded-xl border border-default bg-default overflow-hidden">
+      <div v-if="!loading && !filteredReviews.length" class="py-12">
+            <UEmpty
+              icon="i-lucide-star"
+              title="Aucun avis"
+              description="Aucun avis ne correspond à vos critères. Modifiez les filtres."
+              :actions="[{ label: 'Réinitialiser les filtres', variant: 'outline', onClick: () => { statusFilter = 'all'; ratingFilter = 'all'; searchQuery = ''; } }]"
+              variant="naked"
+            />
+      </div>
+      <UTable v-else :data="filteredReviews" :columns="columns" :loading="loading">
         <template #rating-cell="{ row: { original: row } }">
           <div class="flex items-center gap-2">
             <div class="flex items-center gap-0.5">
@@ -72,17 +81,6 @@
             >
               {{ row.is_visible ? 'Masquer' : 'Afficher' }}
             </UButton>
-          </div>
-        </template>
-        <template #empty>
-          <div class="py-12">
-            <UEmpty
-              icon="i-lucide-star"
-              title="Aucun avis"
-              description="Aucun avis ne correspond à vos critères. Modifiez les filtres."
-              :actions="[{ label: 'Réinitialiser les filtres', variant: 'outline', onClick: () => { statusFilter = 'all'; ratingFilter = 'all'; searchQuery = ''; } }]"
-              variant="naked"
-            />
           </div>
         </template>
       </UTable>

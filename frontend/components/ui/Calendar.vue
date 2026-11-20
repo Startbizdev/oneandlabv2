@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col h-full bg-default rounded-xl overflow-hidden shadow-sm border border-default">
+  <div class="flex flex-col h-full bg-default rounded-xl overflow-hidden border border-default">
     <!-- Header: Navigation & Actions -->
     <header class="flex flex-col gap-3 sm:gap-4 p-3 sm:p-4 border-b border-default bg-default/95 sticky top-0 z-20">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
@@ -100,7 +100,7 @@
       >
         <div v-if="currentView === 'month'" class="h-full flex flex-col">
           <!-- Mobile : mini calendrier (UI/UX moderne) -->
-          <div class="md:hidden flex-shrink-0 rounded-xl border border-default bg-default shadow-sm overflow-hidden mx-2 mt-2 mb-1">
+          <div class="md:hidden flex-shrink-0 rounded-xl border border-default bg-default overflow-hidden mx-2 mt-2 mb-1">
             <div class="grid grid-cols-7 bg-muted/30 border-b border-default">
               <div
                 v-for="d in weekDays"
@@ -207,7 +207,7 @@
                       v-for="item in group"
                       :key="item[itemIdKey]"
                       type="button"
-                      class="w-full flex items-start gap-3 p-3.5 rounded-xl border border-default bg-default shadow-sm hover:shadow hover:border-primary/20 active:scale-[0.99] text-left transition-all"
+                      class="w-full flex items-start gap-3 p-3.5 rounded-xl border border-default bg-default hover:shadow hover:border-primary/20 active:scale-[0.99] text-left transition-all"
                       @click="$emit('item-click', item)"
                     >
                       <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
@@ -352,7 +352,7 @@
                     v-for="item in group"
                     :key="item[itemIdKey]"
                     type="button"
-                    class="w-full flex items-start gap-3 p-3.5 rounded-xl border border-default bg-default shadow-sm hover:shadow hover:border-primary/20 active:scale-[0.99] text-left transition-all"
+                    class="w-full flex items-start gap-3 p-3.5 rounded-xl border border-default bg-default hover:shadow hover:border-primary/20 active:scale-[0.99] text-left transition-all"
                     @click="$emit('item-click', item)"
                   >
                     <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
@@ -390,7 +390,7 @@
                   <div
                     v-for="item in group"
                     :key="item[itemIdKey]"
-                    class="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl border border-default bg-default hover:bg-muted/30 hover:border-primary/20 transition-all cursor-pointer group shadow-sm"
+                    class="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl border border-default bg-default hover:bg-muted/30 hover:border-primary/20 transition-all cursor-pointer group"
                     @click="$emit('item-click', item)"
                   >
                     <div class="flex flex-col items-center min-w-[3rem] sm:min-w-[3.5rem] gap-1">

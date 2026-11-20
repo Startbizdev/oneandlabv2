@@ -8,7 +8,7 @@
     </p>
     <div
       v-if="previewUri"
-      class="mb-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3"
+      class="mb-4 rounded-xl border border-default bg-white dark:bg-gray-900 p-3"
     >
       <img :src="previewUri" alt="Signature enregistrée" class="mx-auto max-h-20 object-contain" />
     </div>

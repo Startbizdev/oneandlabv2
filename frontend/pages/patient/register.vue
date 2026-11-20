@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen bg-gradient-to-br from-primary-50/80 via-white to-blue-50/30 dark:from-gray-950 dark:via-gray-900 dark:to-primary-950/20 py-12 px-4 sm:px-6">
     <div class="container mx-auto max-w-xl">
-      <UCard class="overflow-hidden shadow-xl border-0" :ui="{ body: 'p-6 sm:p-8' }">
+      <UCard class="overflow-hidden shadow-xl" :ui="{ body: 'p-6 sm:p-8' }">
         <template #header>
           <div class="text-center pb-2">
             <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-4 bg-primary-500">

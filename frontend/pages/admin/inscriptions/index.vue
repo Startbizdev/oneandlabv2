@@ -9,7 +9,7 @@
     </template>
 
     <div
-      class="flex flex-col gap-2.5 rounded-xl border border-gray-200/90 bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-gray-800 dark:bg-gray-950 sm:flex-row sm:flex-wrap sm:items-center"
+      class="flex flex-col gap-2.5 rounded-xl border border-default bg-white p-3 dark:bg-gray-950 sm:flex-row sm:flex-wrap sm:items-center"
     >
       <UInput
         v-model="searchQuery"
@@ -55,7 +55,7 @@
     </div>
     <div
       v-else-if="filteredRequests.length === 0"
-      class="rounded-xl border border-gray-200/90 bg-white px-6 py-14 dark:border-gray-800 dark:bg-gray-950"
+      class="rounded-xl border border-default bg-white px-6 py-14 dark:bg-gray-950"
     >
       <UEmpty
         icon="i-lucide-inbox"

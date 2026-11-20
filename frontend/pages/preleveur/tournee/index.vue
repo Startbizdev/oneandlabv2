@@ -29,7 +29,7 @@
     </template>
 
     <div
-      class="flex items-center justify-between gap-2 rounded-xl border border-gray-200/80 bg-white/90 px-2 py-2 shadow-sm dark:border-gray-800 dark:bg-gray-900/50 sm:px-3"
+      class="flex items-center justify-between gap-2 rounded-xl border border-default bg-white px-2 py-2 dark:bg-gray-900/50 sm:px-3"
     >
       <UButton
         color="neutral"

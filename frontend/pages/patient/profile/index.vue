@@ -8,7 +8,7 @@
       />
     </template>
 
-    <div class="container mx-auto px-4 max-w-7xl">
+    <div class="mx-auto w-full max-w-7xl">
     <!-- Chargement -->
     <div v-if="loading" class="text-center py-12">
       <UIcon name="i-lucide-loader-2" class="w-8 h-8 animate-spin mx-auto text-primary mb-2" />

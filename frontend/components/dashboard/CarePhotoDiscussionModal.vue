@@ -10,7 +10,7 @@
       >
         <template #content="{ close: closeModal }">
           <UCard
-            class="rdv-no-mobile-zoom flex min-h-0 w-full max-w-full flex-1 flex-col border-0 shadow-none ring-0 overflow-hidden"
+            class="rdv-no-mobile-zoom flex min-h-0 w-full max-w-full flex-1 flex-col shadow-none overflow-hidden"
             :ui="{ header: '!p-3 sm:!p-3', body: '!p-0 sm:!p-0 flex min-h-0 flex-1 flex-col overflow-hidden' }"
           >
             <template #header>
@@ -139,7 +139,7 @@
                           </span>
                           <button
                             type="button"
-                            class="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-[11px] font-medium text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
+                            class="inline-flex items-center gap-1 rounded-xl border border-default bg-white px-2 py-1 text-[11px] font-medium text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
                             :disabled="pdfDownloading"
                             aria-label="Télécharger le PDF"
                             @click.stop="downloadPdf"
@@ -238,7 +238,7 @@
                     </button>
                     <div
                       v-if="attachMenuOpen"
-                      class="absolute bottom-[calc(100%+0.35rem)] left-0 z-20 min-w-[10.5rem] overflow-hidden rounded-lg border border-gray-200/90 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-900"
+                      class="absolute bottom-[calc(100%+0.35rem)] left-0 z-20 min-w-[10.5rem] overflow-hidden rounded-xl border border-default bg-white py-1 shadow-lg dark:bg-gray-900"
                     >
                       <button
                         type="button"

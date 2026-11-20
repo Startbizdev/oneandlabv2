@@ -1,6 +1,6 @@
 <template>
-  <AppPageShell class="mx-auto max-w-2xl space-y-4">
-    <AppPageHeader title="Détail passage" :edge-bleed="false" />
+  <AppPageShell max-width="2xl">
+    <template #pageHeader><AppPageHeader title="Détail passage" :edge-bleed="false" /></template>
 
     <div v-if="loading" class="flex justify-center py-16" role="status" aria-label="Chargement du passage">
       <UIcon name="i-lucide-loader-2" class="h-8 w-8 animate-spin text-primary-500" />
@@ -35,7 +35,7 @@
       </div>
 
       <div v-if="tab === 'information'" class="space-y-3">
-        <div v-if="patientName" class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900/50">
+        <div v-if="patientName" class="rounded-xl border border-default bg-white p-4 dark:bg-gray-900/50">
           <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Patient</p>
           <p class="mt-1 text-lg font-bold text-gray-900 dark:text-white">{{ patientName }}</p>
           <a
@@ -85,7 +85,7 @@
         <NuxtLink
           v-if="documentsRowShown"
           :to="documentsPath"
-          class="flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3.5 transition-colors hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900/50 dark:hover:bg-gray-800/50"
+          class="flex w-full items-center gap-3 rounded-xl border border-default bg-white px-4 py-3.5 transition-colors hover:bg-gray-50 dark:bg-gray-900/50 dark:hover:bg-gray-800/50"
         >
           <UIcon name="i-lucide-file-text" class="h-5 w-5 shrink-0 text-gray-500" aria-hidden="true" />
           <span class="min-w-0 flex-1">

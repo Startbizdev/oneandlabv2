@@ -1,6 +1,6 @@
 <template>
   <form class="space-y-6" @submit.prevent="submit">
-    <UCard v-if="!forSelf" class="ring-1 ring-default/60">
+    <UCard v-if="!forSelf">
       <template #header>
         <h2 class="text-base font-medium">1. Patient</h2>
       </template>
@@ -33,7 +33,7 @@
       </p>
     </UCard>
 
-    <UCard v-else class="ring-1 ring-default/60">
+    <UCard v-else>
       <template #header>
         <h2 class="text-base font-medium">1. Pour qui</h2>
       </template>
@@ -47,7 +47,7 @@
       </UFormField>
     </UCard>
 
-    <UCard class="ring-1 ring-default/60">
+    <UCard>
       <template #header>
         <h2 class="text-base font-medium">2. Pharmacie et mode</h2>
       </template>
@@ -155,7 +155,7 @@
       </div>
     </UCard>
 
-    <UCard class="ring-1 ring-default/60">
+    <UCard>
       <template #header>
         <h2 class="text-base font-medium">3. Ordonnances (optionnel)</h2>
       </template>

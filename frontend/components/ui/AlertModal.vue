@@ -79,7 +79,7 @@
               type="button"
               :disabled="loading"
               @click="handleClose"
-              class="mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-normal text-gray-900 shadow-xs ring-1 ring-inset ring-gray-300 hover:bg-gray-50 sm:mt-0 sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              class="mt-3 inline-flex w-full justify-center rounded-xl bg-white px-3 py-2 text-sm font-normal text-gray-900 ring-1 ring-inset ring-default hover:bg-gray-50 sm:mt-0 sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {{ cancelLabel }}
             </button>
