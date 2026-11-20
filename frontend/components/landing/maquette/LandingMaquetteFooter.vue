@@ -1,28 +1,29 @@
 <template>
-  <footer class="border-t border-gray-200 bg-white text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300">
-    <div class="mx-auto max-w-[1200px] px-6 py-12 lg:px-12 lg:py-16">
-      <div class="grid gap-10 lg:grid-cols-[1fr_2fr]">
+  <footer class="text-ink">
+    <div class="mx-auto max-w-[1600px] px-4 pb-8 pt-16 sm:px-6 lg:px-10 lg:pt-20">
+      <div class="grid gap-12 lg:grid-cols-[1.1fr_2fr]">
         <div class="max-w-xs">
-          <NuxtLink to="/" aria-label="Cary, accueil"><img src="/images/logo-cary-header.png" alt="Cary" width="120" height="44" class="h-10 w-auto object-contain" loading="lazy" /></NuxtLink>
-          <p class="mt-5 text-sm leading-relaxed text-gray-600 dark:text-gray-400">Les soins à domicile, organisés autour des patients et des professionnels qui les accompagnent.</p>
+          <NuxtLink to="/" aria-label="Cary, accueil" class="inline-flex"><img src="/images/logo-cary-header.png" alt="Cary" width="120" height="44" class="h-10 w-auto object-contain" loading="lazy" /></NuxtLink>
+          <p class="mt-5 text-[0.9375rem] leading-relaxed text-ink-soft">Les soins à domicile, organisés autour des patients et des professionnels qui les accompagnent.</p>
+          <LandingAppBadges class="mt-6" />
         </div>
         <nav class="grid grid-cols-2 gap-8 sm:grid-cols-3" aria-label="Liens du pied de page">
           <div v-for="block in footerBlocks" :key="block.title">
-            <h2 class="mb-3 text-sm font-semibold text-gray-950 dark:text-white">{{ block.title }}</h2>
-            <ul>
+            <h2 class="text-sm font-semibold text-ink">{{ block.title }}</h2>
+            <ul class="mt-3">
               <li v-for="link in block.links" :key="link.to + link.label">
-                <NuxtLink :to="link.to" class="inline-flex min-h-11 items-center py-2 text-sm leading-snug hover:text-primary-800 hover:underline dark:hover:text-primary-300">{{ link.label }}</NuxtLink>
+                <NuxtLink :to="link.to" class="inline-flex min-h-11 items-center text-[0.9375rem] leading-snug text-ink-soft transition-colors hover:text-ink">{{ link.label }}</NuxtLink>
               </li>
             </ul>
           </div>
         </nav>
       </div>
-      <div class="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-gray-200 pt-6 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">
-        <span>© {{ year }} Cary</span>
-        <div class="flex flex-wrap gap-x-5 gap-y-2">
-          <NuxtLink to="/politique-confidentialite" class="inline-flex min-h-11 items-center hover:underline">Confidentialité</NuxtLink>
-          <NuxtLink to="/cgv" class="inline-flex min-h-11 items-center hover:underline">Conditions d’utilisation</NuxtLink>
-          <NuxtLink to="/mentions-legales" class="inline-flex min-h-11 items-center hover:underline">Mentions légales</NuxtLink>
+      <div class="mt-14 flex flex-col gap-3 rounded-[20px] bg-mist px-5 py-4 text-sm text-ink-soft sm:flex-row sm:items-center sm:justify-between">
+        <span>© {{ year }} Cary. Tous droits réservés. Marque déposée.</span>
+        <div class="flex flex-wrap gap-x-5">
+          <NuxtLink to="/politique-confidentialite" class="inline-flex min-h-11 items-center hover:text-ink">Confidentialité</NuxtLink>
+          <NuxtLink to="/cgv" class="inline-flex min-h-11 items-center hover:text-ink">Conditions d’utilisation</NuxtLink>
+          <NuxtLink to="/mentions-legales" class="inline-flex min-h-11 items-center hover:text-ink">Mentions légales</NuxtLink>
         </div>
       </div>
     </div>

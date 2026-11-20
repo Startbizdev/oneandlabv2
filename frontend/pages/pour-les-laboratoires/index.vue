@@ -20,7 +20,6 @@
       title="Ce que votre laboratoire gagne"
       subtitle="Des demandes claires. Une équipe qui sait qui va où."
       :columns="4"
-      section-class="bg-white dark:bg-gray-950"
       :items="trustItems"
     />
 
@@ -29,7 +28,6 @@
       title="De la demande à la tournée, sans circuits informels"
       subtitle="De la réception des demandes au suivi des rendez-vous — sans multiplier les tableurs."
       :columns="3"
-      section-class="bg-[#F7F7FB] dark:bg-gray-900/80"
       :items="benefits"
     />
 
@@ -37,11 +35,10 @@
       eyebrow="Intégration"
       :heading-lines="['Trois étapes', 'pour recevoir vos premières demandes']"
       intro="Dossier, préleveurs, puis les demandes dans votre zone."
-      section-class="bg-white dark:bg-gray-950"
       :cards="stepCards"
     />
 
-    <section class="border-y border-[#E8E8F0]/80 bg-white py-[72px] dark:border-gray-800 dark:bg-gray-950 lg:py-[100px]">
+    <section class="border-y border-line/80 bg-white py-[72px] dark:border-gray-800 dark:bg-gray-950 lg:py-[100px]">
       <div class="mx-auto max-w-[1200px] px-6 lg:px-12">
         <Reviews
           title="Ce que disent les laboratoires partenaires"
@@ -55,7 +52,6 @@
 
     <LandingMaquetteFaq
       anchor-id="faq"
-      section-class="bg-[#F7F7FB] dark:bg-gray-900/70"
       :items="faqItems"
     />
 
@@ -64,7 +60,6 @@
       title="Lancez vraiment le domicile"
       subtitle="Mise en place guidée. Préleveurs et tournées au même endroit."
       :buttons="ctaButtons"
-      outer-class="bg-[#F7F7FB] dark:bg-gray-900/70"
     />
   </LandingMaquetteMarketingBackdrop>
     <SeoEditorial v-if="editorial" :article="editorial" />

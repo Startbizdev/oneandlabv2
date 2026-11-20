@@ -1,8 +1,7 @@
 <template>
   <div>
-    <LandingMaquetteHero />
-    <LandingMaquetteServices />
-    <LandingMaquetteBento />
+    <LandingMaquetteHero :secondary-cta="{ label: 'Comment ça marche', to: '#process' }" />
+    <LandingMaquetteSolutions />
     <LandingMaquettePatientFocus />
     <LandingMaquetteFaq :items="faqItems" />
     <LandingMaquetteCta />

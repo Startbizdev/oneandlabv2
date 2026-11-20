@@ -19,15 +19,15 @@
       <div class="mx-auto max-w-[1200px]">
         <div
           v-if="sent"
-          class="mx-auto max-w-md rounded-[22px] border border-[#E8E8F0] bg-white p-10 text-center shadow-[0_4px_24px_-6px_rgb(15_23_42/0.08)] dark:border-gray-800 dark:bg-gray-950"
+          class="mx-auto max-w-md rounded-[22px] border border-line bg-white p-10 text-center shadow-[0_4px_24px_-6px_rgb(15_23_42/0.08)] dark:border-gray-800 dark:bg-gray-950"
         >
           <div
             class="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary-500/10 text-primary-600 dark:text-primary-400"
           >
             <UIcon name="i-lucide-check" class="h-6 w-6" />
           </div>
-          <h2 class="mb-2 text-lg font-semibold text-[#0A0A0F] dark:text-white">Message bien reçu</h2>
-          <p class="mb-8 text-sm leading-relaxed text-[#3D3D52] dark:text-gray-300">
+          <h2 class="mb-2 text-lg font-semibold text-ink dark:text-white">Message bien reçu</h2>
+          <p class="mb-8 text-sm leading-relaxed text-ink-soft dark:text-gray-300">
             Nous vous répondons à l’adresse indiquée, sous 24 heures ouvrées.
           </p>
           <UButton color="primary" variant="soft" class="font-medium" @click="($event) => { sent = false }">
@@ -47,7 +47,7 @@
                   :class="
                     form.contactType === opt.value
                       ? 'border-primary-500 bg-primary-500/[0.06] shadow-[0_1px_2px_0_rgb(15_23_42/_0.04)] dark:border-primary-400 dark:bg-primary-500/10'
-                      : 'border-[#E8E8F0] bg-white hover:border-[#9090A8] dark:border-gray-800 dark:bg-gray-950 dark:hover:border-gray-600'
+                      : 'border-line bg-white hover:border-[#9090A8] dark:border-gray-800 dark:bg-gray-950 dark:hover:border-gray-600'
                   "
                 >
                   <input
@@ -57,19 +57,19 @@
                     name="contactType"
                     class="border-gray-300 text-primary-600 focus:ring-primary-500 dark:border-gray-600"
                   />
-                  <span class="text-sm font-medium text-[#0A0A0F] dark:text-white">{{ opt.label }}</span>
-                  <UIcon v-if="opt.icon" :name="opt.icon" class="ml-auto h-4 w-4 text-[#9090A8] dark:text-gray-500" />
+                  <span class="text-sm font-medium text-ink dark:text-white">{{ opt.label }}</span>
+                  <UIcon v-if="opt.icon" :name="opt.icon" class="ml-auto h-4 w-4 text-ink-faint dark:text-gray-500" />
                 </label>
               </div>
             </div>
 
             <div
               id="coordonnees"
-              class="scroll-mt-[88px] rounded-[22px] border border-[#E8E8F0] bg-white p-6 shadow-[0_4px_24px_-6px_rgb(15_23_42/0.06)] dark:border-gray-800 dark:bg-gray-950"
+              class="scroll-mt-[88px] rounded-[22px] border border-line bg-white p-6 shadow-[0_4px_24px_-6px_rgb(15_23_42/0.06)] dark:border-gray-800 dark:bg-gray-950"
             >
-              <h2 class="mb-4 text-sm font-semibold text-[#0A0A0F] dark:text-white">Nos coordonnées</h2>
-              <address class="not-italic text-sm leading-relaxed text-[#3D3D52] dark:text-gray-300">
-                <p class="font-medium text-[#0A0A0F] dark:text-white">Cary — ZENFACT SAS</p>
+              <h2 class="mb-4 text-sm font-semibold text-ink dark:text-white">Nos coordonnées</h2>
+              <address class="not-italic text-sm leading-relaxed text-ink-soft dark:text-gray-300">
+                <p class="font-medium text-ink dark:text-white">Cary — ZENFACT SAS</p>
                 <p class="mt-3">
                   230 B avenue Corot<br />
                   13014 Marseille
@@ -90,11 +90,11 @@
                     04 91 23 45 67
                   </a>
                 </p>
-                <p class="mt-4 border-t border-[#E8E8F0] pt-4 text-xs text-[#9090A8] dark:border-gray-800 dark:text-gray-500">
+                <p class="mt-4 border-t border-line pt-4 text-xs text-ink-faint dark:border-gray-800 dark:text-gray-500">
                   Lun–Ven 9h–18h, Sam 9h–12h
                 </p>
               </address>
-              <p class="mt-4 text-xs text-[#9090A8] dark:text-gray-500">
+              <p class="mt-4 text-xs text-ink-faint dark:text-gray-500">
                 <NuxtLink to="/mentions-legales" class="text-primary-600 hover:underline dark:text-primary-400">
                   Mentions légales
                 </NuxtLink>
@@ -104,9 +104,9 @@
 
           <div class="order-1 lg:order-2 lg:col-span-7">
             <div
-              class="rounded-[22px] border border-[#E8E8F0] bg-white p-6 shadow-[0_4px_24px_-6px_rgb(15_23_42/0.06)] sm:p-10 dark:border-gray-800 dark:bg-gray-950"
+              class="rounded-[22px] border border-line bg-white p-6 shadow-[0_4px_24px_-6px_rgb(15_23_42/0.06)] sm:p-10 dark:border-gray-800 dark:bg-gray-950"
             >
-              <h2 class="mb-6 text-sm font-semibold text-[#0A0A0F] dark:text-white">Votre message</h2>
+              <h2 class="mb-6 text-sm font-semibold text-ink dark:text-white">Votre message</h2>
               <form class="space-y-5" @submit.prevent="onSubmit">
                 <UFormField label="Nom" name="name" required>
                   <UInput
@@ -171,7 +171,7 @@
           </div>
         </div>
 
-        <p v-if="!sent" class="mt-14 text-center text-sm text-[#9090A8] dark:text-gray-500">
+        <p v-if="!sent" class="mt-14 text-center text-sm text-ink-faint dark:text-gray-500">
           Vous pouvez aussi nous écrire directement à
           <a
             href="mailto:contact@cary.bio"

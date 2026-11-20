@@ -14,11 +14,11 @@
       :secondary-cta="{ label: 'Retour à la page infirmiers', to: '/pour-les-infirmiers' }"
     />
     <LandingMaquetteMarketingBackdrop>
-      <section class="border-t border-[#E8E8F0]/80 bg-[#F7F7FB] py-[72px] dark:border-gray-800 dark:bg-gray-900/75 lg:py-[100px]">
+      <section class="border-t border-line/80 bg-mist py-[72px] dark:border-gray-800 dark:bg-gray-900/75 lg:py-[100px]">
         <div class="mx-auto max-w-[1200px] px-6 lg:px-12">
           <NursePlanCards class="mx-auto" :busy="loadingCheckout" :free-to="isAuthenticated && user?.role === 'nurse' ? '/nurse' : '/nurse/register'" :free-label="isAuthenticated && user?.role === 'nurse' ? 'Accéder à mon espace' : 'Créer mon compte gratuit'" @choose-pro="startCheckout" />
 
-          <p class="mt-10 text-center text-sm text-[#9090A8] dark:text-gray-500">
+          <p class="mt-10 text-center text-sm text-ink-faint dark:text-gray-500">
             Vous annulez quand vous voulez, depuis votre espace.
           </p>
         </div>
@@ -26,7 +26,6 @@
 
       <LandingMaquetteFaq
         anchor-id="faq"
-        section-class="bg-white dark:bg-gray-950"
         :items="faqItemsInfirmiers"
       />
     </LandingMaquetteMarketingBackdrop>

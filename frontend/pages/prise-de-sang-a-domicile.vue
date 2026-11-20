@@ -20,7 +20,6 @@
       <LandingMaquetteFaq
         v-if="faqItems.length"
         anchor-id="faq"
-        section-class="bg-[#F7F7FB] dark:bg-gray-900/70"
         :items="faqItems"
       />
 
@@ -29,7 +28,6 @@
         title="Réservez votre visite"
         subtitle="Pas de compte obligatoire. Confirmation par email et SMS."
         :buttons="ctaButtons"
-        outer-class="bg-white dark:bg-gray-950"
       />
 
       <SeoEditorial v-if="editorial" :article="editorial" />

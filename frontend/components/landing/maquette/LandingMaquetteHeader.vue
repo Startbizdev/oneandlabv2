@@ -1,10 +1,10 @@
 <template>
   <header
-    class="fixed top-[var(--app-banner-offset,0px)] left-0 right-0 z-[200] border-b border-[#E8E8F0] bg-white/92 backdrop-blur-xl backdrop-saturate-150 transition-shadow duration-200 pt-[env(safe-area-inset-top)] dark:bg-gray-950/92 dark:border-gray-800"
-    :class="{ 'shadow-[0_2px_20px_rgba(0,0,0,0.06)]': scrolled }"
+    class="sticky top-[var(--app-banner-offset,0px)] z-[200] border-b pt-[env(safe-area-inset-top)] transition-[background-color,border-color] duration-300"
+    :class="scrolled ? 'border-line bg-white' : 'border-transparent bg-transparent'"
   >
     <div
-      class="mx-auto flex h-[66px] w-full max-w-[1200px] items-center gap-3 px-4 sm:px-8 lg:gap-6 lg:px-12"
+      class="flex h-[72px] w-full items-center gap-3 px-5 sm:px-6 lg:h-[88px] lg:gap-5 lg:pl-10 lg:pr-8"
     >
       <NuxtLink to="/" class="flex shrink-0 items-center gap-2" aria-label="Cary — Accueil">
         <img
@@ -12,14 +12,14 @@
           alt="Cary"
           width="132"
           height="40"
-          class="h-8 w-auto max-h-10 object-contain object-left sm:h-9 md:h-10"
+          class="h-8 w-auto max-h-9 object-contain object-left sm:h-9"
           loading="eager"
           fetchpriority="high"
         />
       </NuxtLink>
 
       <span v-if="isBooking" class="flex min-w-0 items-center gap-2 border-l border-gray-200 pl-3 text-xs font-semibold text-primary-800 dark:border-gray-700 dark:text-primary-200 sm:pl-5 sm:text-sm"><UIcon name="i-lucide-calendar" class="hidden size-4 shrink-0 sm:block" aria-hidden="true" />Votre rendez-vous</span>
-      <nav v-else class="hidden min-w-0 flex-1 items-center gap-1 lg:flex" aria-label="Navigation principale">
+      <nav v-else class="hidden min-w-0 flex-1 items-center gap-0 lg:flex" aria-label="Navigation principale">
         <UPopover v-for="group in navigationGroups" :key="group.label">
           <button type="button" class="nav-link gap-1" :class="{ 'text-primary-700 dark:text-primary-300': group.items.some(item => route.path === item.to) }">
             {{ group.label }}<UIcon name="i-lucide-chevron-down" class="size-3.5" aria-hidden="true" />
@@ -40,7 +40,7 @@
           <div class="relative z-10 shrink-0" ref="notificationsMenuRef">
             <button
               type="button"
-              class="relative flex h-11 min-h-[44px] w-11 min-w-[44px] shrink-0 items-center justify-center rounded-lg text-[#3D3D52] transition-colors hover:bg-[#F7F7FB] active:bg-[#ebebf3] dark:text-gray-300 dark:hover:bg-gray-800 sm:h-9 sm:w-9 sm:min-h-9 sm:min-w-9"
+              class="relative flex h-11 min-h-[44px] w-11 min-w-[44px] shrink-0 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-mist active:bg-line dark:text-gray-300 dark:hover:bg-gray-800 sm:h-9 sm:w-9 sm:min-h-9 sm:min-w-9"
               :aria-label="`Notifications${unreadCount > 0 ? ` (${unreadCount} non lues)` : ''}`"
               :aria-expanded="notificationsMenuOpen"
               @click.stop="toggleNotificationsMenu"
@@ -95,7 +95,7 @@
           <div class="relative z-10 hidden shrink-0 sm:block" ref="userMenuRef">
             <button
               type="button"
-              class="relative flex h-11 min-h-[44px] w-11 min-w-[44px] shrink-0 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-[#F7F7FB] active:bg-[#ebebf3] dark:text-gray-300 dark:hover:bg-gray-800 sm:h-9 sm:w-9 sm:min-h-9 sm:min-w-9"
+              class="relative flex h-11 min-h-[44px] w-11 min-w-[44px] shrink-0 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-mist active:bg-line dark:text-gray-300 dark:hover:bg-gray-800 sm:h-9 sm:w-9 sm:min-h-9 sm:min-w-9"
               :aria-label="`Menu utilisateur: ${userDisplayName}`"
               :aria-expanded="userMenuOpen"
               @click.stop="toggleUserMenu"
@@ -182,26 +182,22 @@
         <NuxtLink
           v-else
           :to="loginHref"
-          class="hidden items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#3D3D52] transition-colors hover:bg-[#F7F7FB] dark:text-gray-300 dark:hover:bg-gray-800 sm:inline-flex"
+          class="hidden min-h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-ink transition-colors hover:bg-mist sm:inline-flex"
         >
           Se connecter
         </NuxtLink>
 
-        <UButton
+        <NuxtLink
           v-if="!isBooking"
           :to="appointmentNewUrl"
-          color="primary"
-          icon="i-lucide-calendar-plus"
-          size="md"
-          class="min-h-11 rounded-xl whitespace-nowrap font-semibold"
+          class="inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full bg-mint px-4 text-sm font-semibold text-ink transition-colors hover:bg-primary-100"
         >
-          <span class="hidden sm:inline">Réserver</span>
-          <span class="sm:hidden">Réserver</span>
-        </UButton>
+          Réserver<UIcon name="i-lucide-plus" class="size-4" aria-hidden="true" />
+        </NuxtLink>
 
         <button
           type="button"
-          class="ml-1 flex h-11 min-h-[44px] w-11 min-w-[44px] items-center justify-center rounded-lg text-[#3D3D52] hover:bg-[#F7F7FB] lg:hidden dark:text-gray-300 dark:hover:bg-gray-800"
+          class="ml-1 flex size-11 items-center justify-center rounded-full bg-mist text-ink hover:bg-line lg:hidden"
           ref="mobileTrigger"
           aria-label="Ouvrir le menu"
           aria-controls="public-mobile-navigation"
@@ -244,7 +240,7 @@
             </nav>
           </div>
           <div class="shrink-0 space-y-2 border-t border-gray-200 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-gray-800">
-            <NuxtLink :to="appointmentNewUrl" class="flex min-h-12 items-center justify-center rounded-xl bg-primary-500 px-4 text-sm font-semibold text-primary-950 hover:bg-primary-600" @click="mobileOpen = false">Prendre rendez-vous</NuxtLink>
+            <NuxtLink :to="appointmentNewUrl" class="flex min-h-12 items-center justify-center rounded-full bg-primary-500 px-4 text-sm font-semibold text-primary-950 hover:bg-primary-400" @click="mobileOpen = false">Prendre rendez-vous</NuxtLink>
             <NuxtLink v-if="!isAuthenticated" :to="loginHref" class="nav-link w-full justify-center" @click="mobileOpen = false">Se connecter</NuxtLink>
           </div>
         </div>
@@ -485,14 +481,15 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  border-radius: 0.75rem;
-  padding: 0.625rem 0.75rem;
-  font-size: 0.875rem;
+  border-radius: 9999px;
+  padding: 0.5rem 0.625rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   text-align: left;
-  transition: background-color 150ms;
+  color: var(--color-ink-soft);
+  transition: background-color 150ms, color 150ms;
 }
-.nav-link:hover { background: color-mix(in srgb, currentColor 5%, transparent); }
-.nav-link:focus-visible, summary:focus-visible { outline: 2px solid #159587; outline-offset: 2px; }
-.nav-link[aria-current='page'] { background: #e9faf7; color: #12675e; }
+.nav-link:hover { background: var(--color-mist); color: var(--color-ink); }
+.nav-link:focus-visible, summary:focus-visible { outline: 2px solid var(--color-primary-900); outline-offset: 2px; }
+.nav-link[aria-current='page'] { color: var(--color-ink); font-weight: 600; }
 </style>

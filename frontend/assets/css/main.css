@@ -5,6 +5,8 @@
   /* Texte courant système, titres Raleway. */
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-heading: 'Raleway', ui-sans-serif, system-ui, sans-serif;
+  /* Site public : police d'affichage géométrique (titres, boutons, widgets) */
+  --font-display: 'Manrope', ui-sans-serif, system-ui, sans-serif;
   
   /* Primary Cary (#1CC7B5 · hover #18B5A5) */
   --color-primary-50: #e8fbf9;
@@ -96,6 +98,28 @@
 
   /* Fond « toile » des pages (layouts, marketing, flux RDV) */
   --color-app-canvas: #f6f8f8;
+
+  /* Site public : encre, surfaces et teintes douces (une seule palette pour toutes les pages publiques) */
+  --color-ink: #0f1f1d;
+  --color-ink-soft: #55625f;
+  --color-ink-faint: #8d9895;
+  --color-mist: #f2f5f4;
+  --color-wash: #e5f1ee;
+  --color-mint: #d6f3ed;
+  --color-lilac: #e6e9f7;
+  --color-line: #e3e9e7;
+
+  /* Entrée du haut de page public (une fois au chargement, coupée si « réduire les animations ») */
+  --animate-fade-up: fade-up 700ms cubic-bezier(.2,.7,.2,1) both;
+  --animate-photo-in: photo-in 900ms cubic-bezier(.2,.7,.2,1) both;
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes photo-in {
+    from { opacity: 0; transform: scale(1.03); }
+    to { opacity: 1; transform: none; }
+  }
 }
 
 @layer base {
@@ -122,6 +146,11 @@
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
+  }
+
+  /* Site public : même police géométrique pour les titres que pour le texte */
+  .marketing-app-shell :where(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-display);
   }
 
   /* Emojis lisibles même avec Raleway (pas de glyphes emoji dans la police titres) */
@@ -218,6 +247,24 @@
     touch-action: manipulation;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+  }
+
+  /*
+   * Apparition au défilement (directive v-reveal) : seulement quand le JS l'a armée,
+   * donc le contenu reste visible sans JS et pour le référencement.
+   */
+  .reveal-armed {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 600ms cubic-bezier(.2,.7,.2,1), transform 600ms cubic-bezier(.2,.7,.2,1);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  .reveal-armed.reveal-in {
+    opacity: 1;
+    transform: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal-armed { opacity: 1; transform: none; transition: none; }
   }
 
   /* Visionneuse photo (modal échanges) : autoriser pinch / zoom tactile */

@@ -20,7 +20,6 @@
       title="Pensé pour vos tournées, pas contre elles"
       subtitle="Moins de paperasse. Vous gardez la main sur vos créneaux et votre rayon."
       :columns="4"
-      section-class="bg-white dark:bg-gray-950"
       :items="trustItems"
     />
 
@@ -28,7 +27,6 @@
       eyebrow="Avantages"
       title="Ce que les infirmiers utilisent vraiment"
       :columns="3"
-      section-class="bg-[#F7F7FB] dark:bg-gray-900/80"
       :items="benefits"
     />
 
@@ -36,11 +34,10 @@
       eyebrow="Pour commencer"
       :heading-lines="['Trois étapes', 'pour recevoir vos premières demandes']"
       intro="Vous déposez votre dossier. Nous le vérifions. Ensuite, les demandes arrivent."
-      section-class="bg-white dark:bg-gray-950"
       :cards="stepCards"
     />
 
-    <section class="border-y border-[#E8E8F0]/80 bg-white py-[72px] dark:border-gray-800 dark:bg-gray-950 lg:py-[100px]">
+    <section class="border-y border-line/80 bg-white py-[72px] dark:border-gray-800 dark:bg-gray-950 lg:py-[100px]">
       <div class="mx-auto max-w-[1200px] px-6 lg:px-12">
         <Reviews
           title="Ils sont sur Cary"
@@ -54,7 +51,6 @@
 
     <LandingMaquetteFaq
       anchor-id="faq"
-      section-class="bg-[#F7F7FB] dark:bg-gray-900/70"
       :items="faqItems"
     />
 
@@ -63,7 +59,6 @@
       title="Recevez des demandes sur votre secteur"
       subtitle="Inscription en ligne. Une équipe à l’écoute. Tarifs transparents."
       :buttons="ctaButtons"
-      outer-class="bg-[#F7F7FB] dark:bg-gray-900/70"
     />
   </LandingMaquetteMarketingBackdrop>
   <SeoEditorial v-if="editorial" :article="editorial" />

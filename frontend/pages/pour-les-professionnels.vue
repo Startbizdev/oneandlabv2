@@ -20,7 +20,6 @@
       title="Moins de trajet pour eux. Moins de relances pour vous."
       subtitle="Vous restez sur le soin. Cary s’occupe du déplacement à domicile."
       :columns="4"
-      section-class="bg-white dark:bg-gray-950"
       :items="trustItems"
     />
 
@@ -29,7 +28,6 @@
       title="Utile au cabinet, sans nouvel usine à gaz"
       subtitle="Plus besoin d’enchaîner les appels pour trouver un infirmier ou un labo à domicile."
       :columns="3"
-      section-class="bg-[#F7F7FB] dark:bg-gray-900/80"
       :items="benefits"
     />
 
@@ -37,11 +35,10 @@
       eyebrow="Pour commencer"
       :heading-lines="['Trois étapes', 'pour vos patients qui ne peuvent plus se déplacer']"
       intro="Une fois votre dossier validé, vos patients réservent comme n’importe quel patient Cary."
-      section-class="bg-white dark:bg-gray-950"
       :cards="stepCards"
     />
 
-    <section class="border-y border-[#E8E8F0]/80 bg-white py-[72px] dark:border-gray-800 dark:bg-gray-950 lg:py-[100px]">
+    <section class="border-y border-line/80 bg-white py-[72px] dark:border-gray-800 dark:bg-gray-950 lg:py-[100px]">
       <div class="mx-auto max-w-[1200px] px-6 lg:px-12">
         <Reviews
           title="Ils orientent leurs patients vers Cary"
@@ -53,14 +50,13 @@
       </div>
     </section>
 
-    <LandingMaquetteFaq anchor-id="faq" section-class="bg-[#F7F7FB] dark:bg-gray-900/70" :items="faqItems" />
+    <LandingMaquetteFaq anchor-id="faq" :items="faqItems" />
 
     <LandingMaquetteInlineCta
       eyebrow="Prêt à y aller ?"
       title="Un seul endroit pour orienter vers l’infirmier ou le laboratoire"
       subtitle="Inscription guidée. Notre équipe vous aide si votre situation sort de l’ordinaire."
       :buttons="ctaButtons"
-      outer-class="bg-[#F7F7FB] dark:bg-gray-900/70"
     />
   </LandingMaquetteMarketingBackdrop>
   <SeoEditorial v-if="editorial" :article="editorial" />

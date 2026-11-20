@@ -20,7 +20,6 @@
       title="Conçu pour que ce soit simple"
       subtitle="Du créneau à la sonnette : vous savez où vous en êtes."
       :columns="4"
-      section-class="bg-white dark:bg-gray-950"
       :items="trustItems"
     />
 
@@ -29,7 +28,6 @@
       title="Ce que vous gagnez vraiment"
       subtitle="Réserver, suivre vos soins et accéder à vos documents depuis un même espace."
       :columns="3"
-      section-class="bg-[#F7F7FB] dark:bg-gray-900/80"
       :items="benefits"
     />
 
@@ -38,11 +36,10 @@
       eyebrow="Comment ça marche"
       :heading-lines="['Trois étapes,', 'et c’est chez vous']"
       intro="Vous choisissez. On confirme. Le professionnel arrive avec le matériel."
-      section-class="bg-white dark:bg-gray-950"
       :cards="stepCards"
     />
 
-    <section class="border-y border-[#E8E8F0]/80 bg-white py-[72px] dark:border-gray-800 dark:bg-gray-950 lg:py-[100px]">
+    <section class="border-y border-line/80 bg-white py-[72px] dark:border-gray-800 dark:bg-gray-950 lg:py-[100px]">
       <div class="mx-auto max-w-[1200px] px-6 lg:px-12">
         <Reviews
           title="Ils sont passés par Cary"
@@ -56,7 +53,6 @@
 
     <LandingMaquetteFaq
       anchor-id="faq"
-      section-class="bg-[#F7F7FB] dark:bg-gray-900/70"
       :items="faqItems"
     />
 
@@ -65,7 +61,6 @@
       title="Réservez votre visite"
       subtitle="Pas de compte obligatoire. Confirmation par email et SMS."
       :buttons="ctaButtons"
-      outer-class="bg-[#F7F7FB] dark:bg-gray-900/70"
     />
   </LandingMaquetteMarketingBackdrop>
   <SeoEditorial v-if="editorial" :article="editorial" />
