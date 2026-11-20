@@ -1,13 +1,18 @@
 import type { SeoEditorialArticle } from '../../types'
+import aixEnProvence from './aix-en-provence'
+import aubagne from './aubagne'
+import marseille from './marseille'
+import martigues from './martigues'
+import paris from './paris'
 
-const cityModules = import.meta.glob<{ default: SeoEditorialArticle }>('./*.ts', {
-  eager: true,
-})
-
-export const nurseCityArticles: SeoEditorialArticle[] = Object.entries(cityModules)
-  .filter(([path]) => !path.endsWith('/index.ts'))
-  .map(([, mod]) => mod.default)
-  .filter(Boolean)
+// Imports explicites : import.meta.glob n'existe que dans Vite, pas dans le serveur Nitro (sitemap).
+export const nurseCityArticles: SeoEditorialArticle[] = [
+  aixEnProvence,
+  aubagne,
+  marseille,
+  martigues,
+  paris,
+]
 
 export function getNurseCityArticle(slug: string): SeoEditorialArticle | null {
   const needle = slug.trim().toLowerCase()

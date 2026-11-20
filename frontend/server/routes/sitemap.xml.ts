@@ -39,7 +39,9 @@ export default defineEventHandler(async (event) => {
     '/cgv',
     '/politique-confidentialite',
   ]
-  const staticPaths = Array.from(new Set([...fallbackStatic, ...staticFromArticles]))
+  // Les anciennes pages tarifs redirigent (301) vers la page métier : elles ne vont pas dans le sitemap.
+  const redirected = new Set(['/pour-les-infirmiers/tarifs', '/pour-les-laboratoires/tarifs'])
+  const staticPaths = Array.from(new Set([...fallbackStatic, ...staticFromArticles])).filter((path) => !redirected.has(path))
 
   const nurseArticleSlugs = new Set(listNurseCitySlugs())
   const labArticleSlugs = new Set(listLabCitySlugs())
