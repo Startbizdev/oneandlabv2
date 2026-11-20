@@ -31,17 +31,21 @@ type AvisPayload = {
 }
 
 const CACHE_MS = 6 * 60 * 60 * 1000
-/** Dernière réponse contenant des avis (resservie si une source est momentanément indisponible). */
-let lastGood: { at: number; value: AvisPayload } | null = null
+/** Cache par source : une source momentanément indisponible ne remplace jamais sa dernière bonne réponse. */
+const cache: { cary?: { at: number; value: AvisPayload['cary'] }; appStore?: { at: number; value: AvisPayload['appStore'] } } = {}
 
 export default defineEventHandler(async (): Promise<AvisPayload> => {
-  if (lastGood && Date.now() - lastGood.at < CACHE_MS) return lastGood.value
+  const now = Date.now()
+  const caryFresh = cache.cary && now - cache.cary.at < CACHE_MS
+  const appleFresh = cache.appStore && now - cache.appStore.at < CACHE_MS
+  if (caryFresh && appleFresh) return { cary: cache.cary!.value, appStore: cache.appStore!.value }
   const fresh = await loadAvis()
-  if (fresh.cary.items.length > 0 || fresh.appStore.items.length > 0) {
-    lastGood = { at: Date.now(), value: fresh }
-    return fresh
+  if (fresh.cary.stats.total > 0) cache.cary = { at: now, value: fresh.cary }
+  if (fresh.appStore.items.length > 0) cache.appStore = { at: now, value: fresh.appStore }
+  return {
+    cary: cache.cary?.value ?? fresh.cary,
+    appStore: cache.appStore?.value ?? fresh.appStore,
   }
-  return lastGood?.value ?? fresh
 })
 
 async function loadAvis(): Promise<AvisPayload> {
@@ -50,7 +54,7 @@ async function loadAvis(): Promise<AvisPayload> {
 
   const [cary, rss, lookup] = await Promise.all([
     $fetch<{ success?: boolean; data?: { stats: { average: number; total: number }; items: Array<Record<string, unknown>> } }>(
-      `${base}/public/reviews`, { query: { limit: 12 }, timeout: 8000 },
+      `${base}/public/reviews`, { query: { limit: 24 }, timeout: 8000 },
     ).catch(() => null),
     withRetry(() => $fetch<{ feed?: { entry?: AppStoreEntry | AppStoreEntry[] } }>(
       `https://itunes.apple.com/fr/rss/customerreviews/id=${IOS_APP_STORE_ID}/sortBy=mostRecent/json`, { timeout: 8000, parseResponse: (txt: string) => JSON.parse(txt) },
