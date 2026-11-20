@@ -44,22 +44,31 @@ export default defineAppConfig({
         color: 'primary',
       },
     },
+    /*
+     * Champs de saisie : pleine largeur par défaut (Nuxt UI les met en inline-flex, donc à la largeur
+     * du texte, ex. « Commentaire » étroit). Une classe de largeur passée au composant (w-40, sm:w-64…)
+     * reste prioritaire : tailwind-merge garde la classe du composant.
+     */
     input: {
-      slots: { base: 'rounded-xl' },
+      slots: { root: 'w-full', base: 'rounded-xl' },
       variants: { size: { md: { base: 'min-h-11 px-3 py-2.5 text-sm' } } },
       defaultVariants: {
         size: 'md',
       },
     },
+    inputMenu: { slots: { root: 'w-full' } },
+    inputNumber: { slots: { root: 'w-full' } },
+    inputTags: { slots: { root: 'w-full' } },
+    selectMenu: { slots: { base: 'w-full' } },
     select: {
-      slots: { base: 'rounded-xl' },
+      slots: { base: 'w-full rounded-xl' },
       variants: { size: { md: { base: 'min-h-11 px-3 py-2.5 text-sm' } } },
       defaultVariants: {
         size: 'md',
       },
     },
     textarea: {
-      slots: { base: 'rounded-xl leading-relaxed' },
+      slots: { root: 'w-full', base: 'rounded-xl leading-relaxed' },
       defaultVariants: {
         size: 'md',
       },
