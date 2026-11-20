@@ -2,8 +2,9 @@
 
 /**
  * API publique - Photo d'une fiche publique (infirmier, laboratoire, professionnel).
- * GET /api/public/profile-photo/{id}?v={empreinte}
+ * GET /api/public/profile-photo/{id}?v={empreinte}&w={160|320|640}
  * Seuls les profils dont la fiche publique est activée sont servis.
+ * La photo est redimensionnée (WebP si le navigateur l'accepte et si le serveur sait l'encoder) et mise en cache sur disque.
  */
 
 require_once __DIR__ . '/../../../lib/PublicProfilePhoto.php';
@@ -18,6 +19,7 @@ if ($id === '' || !preg_match('/^[A-Za-z0-9-]{1,64}$/', $id)) {
     http_response_code(404);
     exit;
 }
+$width = PublicProfilePhoto::normalizeWidth($_GET['w'] ?? null);
 
 try {
     $config = require __DIR__ . '/../../../config/database.php';
@@ -40,16 +42,19 @@ try {
         header('Location: ' . $value, true, 302);
         exit;
     }
-    $image = PublicProfilePhoto::decode($value);
+
+    $acceptsWebp = str_contains((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'image/webp');
+    $image = PublicProfilePhoto::render($value, $width, $acceptsWebp);
     if ($image === null) {
         http_response_code(404);
         exit;
     }
 
-    $etag = '"' . substr(sha1($value), 0, 12) . '"';
+    $etag = '"' . substr(sha1($value), 0, 12) . '-' . $width . '-' . $image['ext'] . '"';
     header('ETag: ' . $etag);
     // L'URL contient l'empreinte de la photo (?v=) : elle change dès que la photo change.
     header('Cache-Control: public, max-age=31536000, immutable');
+    header('Vary: Accept');
     header('X-Content-Type-Options: nosniff');
     if (trim((string) ($_SERVER['HTTP_IF_NONE_MATCH'] ?? '')) === $etag) {
         http_response_code(304);

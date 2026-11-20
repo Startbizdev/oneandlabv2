@@ -45,9 +45,32 @@ final class PublicSeoHelpersTest extends TestCase
         self::assertSame('https://example.org/p.jpg', PublicProfilePhoto::url('abc-123', 'https://example.org/p.jpg'));
         self::assertNull(PublicProfilePhoto::url('abc-123', ''));
 
+        self::assertStringEndsWith('&w=320', (string) $url);
+        self::assertSame(640, PublicProfilePhoto::normalizeWidth('640'));
+        self::assertSame(320, PublicProfilePhoto::normalizeWidth('9999'));
+
         $decoded = PublicProfilePhoto::decode($dataUri);
         self::assertSame('image/jpeg', $decoded['mime'] ?? null);
         self::assertSame('fake-jpeg-bytes', $decoded['bytes'] ?? null);
         self::assertNull(PublicProfilePhoto::decode('data:text/html;base64,PGgxPg=='));
+    }
+
+    public function testRenderShrinksLargePhotos(): void
+    {
+        if (!function_exists('imagecreatetruecolor')) {
+            self::markTestSkipped('GD indisponible');
+        }
+        $img = imagecreatetruecolor(1200, 900);
+        imagefill($img, 0, 0, imagecolorallocate($img, 20, 180, 160));
+        ob_start();
+        imagejpeg($img, null, 90);
+        $dataUri = 'data:image/jpeg;base64,' . base64_encode((string) ob_get_clean());
+
+        $out = PublicProfilePhoto::render($dataUri, 320, false);
+        self::assertNotNull($out);
+        self::assertSame('image/jpeg', $out['mime']);
+        $size = getimagesizefromstring($out['bytes']);
+        self::assertSame(320, $size[0] ?? null);
+        self::assertSame(240, $size[1] ?? null);
     }
 }

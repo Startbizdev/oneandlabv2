@@ -24,3 +24,6 @@ Thumbs.db
 
 
 
+
+# Cache des photos de fiches publiques (régénéré à la demande)
+/storage/cache/
