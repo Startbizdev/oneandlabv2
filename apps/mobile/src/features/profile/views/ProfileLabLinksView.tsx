@@ -29,7 +29,7 @@ export function ProfileLabLinksView() {
     enabled: !!user?.id,
   });
 
-  const { dirty } = useProfileDraft(
+  const { dirty, commit: commitDraft } = useProfileDraft(
     user?.id,
     q.data,
     { websiteUrl, socialFacebook, socialLinkedin, socialInstagram },
@@ -61,6 +61,7 @@ export function ProfileLabLinksView() {
         }),
       }),
     onSuccess: async () => {
+      commitDraft();
       await fetchMe();
       await qc.invalidateQueries({ queryKey: queryKeys.profile.user(user!.id) });
       toast('Liens enregistrés', { type: 'success' });

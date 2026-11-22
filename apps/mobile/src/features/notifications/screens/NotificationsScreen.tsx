@@ -29,6 +29,7 @@ import {
   setUnreadNotificationsCount,
 } from '../lib/notifications-cache';
 import { resolveNotificationNavigation } from '../utils/notification-navigation';
+import { refreshNotificationTarget } from '../lib/notification-target-cache';
 import { usePharmacyModuleEnabled } from '@/features/pharmacy-orders/hooks/use-pharmacy-module-enabled';
 import { useStyles, type Theme } from '@/theme';
 
@@ -154,10 +155,11 @@ export function NotificationsScreen() {
   const onPressItem = useCallback(
     (n: AppNotification) => {
       if (!n.read_at) markRead.mutate(n.id);
+      refreshNotificationTarget(qc, n.type, n.data);
       const href = resolveNotificationNavigation(n, role, { pharmacyCanReceive, isPharmacyAccount: isOwnPharmacy });
       if (href) router.push(href);
     },
-    [isOwnPharmacy, markRead, pharmacyCanReceive, role, router],
+    [isOwnPharmacy, markRead, pharmacyCanReceive, qc, role, router],
   );
 
   return (

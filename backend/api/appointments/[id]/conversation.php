@@ -1,6 +1,9 @@
 <?php
 
 header('Content-Type: application/json');
+// Fil de santé, propre à chaque lecteur : aucun cache HTTP (sinon le cache d'URL iOS rejoue un fil périmé).
+header('Cache-Control: no-store, private, max-age=0');
+header('Pragma: no-cache');
 require_once __DIR__ . '/../../../middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../../../middleware/CSRFMiddleware.php';
 require_once __DIR__ . '/../../../config/database.php';
@@ -100,45 +103,10 @@ function notifyConversationParticipants(
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    $msgStmt = $db->prepare('
-        SELECT m.id, m.appointment_id, m.author_id, m.body, m.medical_document_id, m.created_at,
-               md.file_name, md.mime_type, md.document_type
-        FROM appointment_conversation_messages m
-        LEFT JOIN medical_documents md ON md.id = m.medical_document_id
-        WHERE m.appointment_id = ?
-        ORDER BY m.created_at ASC
-        LIMIT 500
-    ');
-    $msgStmt->execute([$appointmentId]);
-    $rows = $msgStmt->fetchAll(PDO::FETCH_ASSOC);
-    $authorIds = array_column($rows, 'author_id');
-    $names = $userModel->getDisplayNamesByIds($authorIds);
-
-    $messages = [];
-    foreach ($rows as $row) {
-        $messages[] = [
-            'id' => $row['id'],
-            'appointment_id' => $row['appointment_id'],
-            'author_id' => $row['author_id'],
-            'author_name' => $names[(string) $row['author_id']] ?? '',
-            'body' => $row['body'],
-            'medical_document_id' => $row['medical_document_id'],
-            'attachment' => $row['medical_document_id']
-                ? [
-                    'id' => $row['medical_document_id'],
-                    'file_name' => $row['file_name'],
-                    'mime_type' => $row['mime_type'],
-                    'document_type' => $row['document_type'],
-                ]
-                : null,
-            'created_at' => $row['created_at'],
-        ];
-    }
-
     echo json_encode([
         'success' => true,
         'data' => [
-            'messages' => $messages,
+            'messages' => AppointmentConversation::listMessages($db, (string) $appointmentId, $userModel),
             'can_post' => AppointmentConversation::canPost($user, $appointment),
         ],
     ]);
@@ -156,7 +124,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $body = '';
     $medicalDocumentId = null;
-    $attachment = null;
 
     if (isset($_FILES['file']) && $_FILES['file']['error'] === UPLOAD_ERR_OK) {
         $file = $_FILES['file'];
@@ -207,12 +174,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $encryptedData['dek'],
         ]);
         $medicalDocumentId = $docId;
-        $attachment = [
-            'id' => $docId,
-            'file_name' => $fileName,
-            'mime_type' => $mimeType,
-            'document_type' => 'conversation_attachment',
-        ];
         $body = trim((string) ($_POST['body'] ?? ''));
         if ($body === '') {
             $body = '[Pièce jointe]';
@@ -233,12 +194,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    $messageId = AppointmentConversation::newUuid();
-    $ins = $db->prepare('
-        INSERT INTO appointment_conversation_messages (id, appointment_id, author_id, body, medical_document_id, created_at)
-        VALUES (?, ?, ?, ?, ?, NOW())
-    ');
-    $ins->execute([$messageId, $appointmentId, $user['user_id'], $body, $medicalDocumentId]);
+    $message = AppointmentConversation::insertMessage(
+        $db,
+        $userModel,
+        (string) $appointmentId,
+        (string) $user['user_id'],
+        $body,
+        $medicalDocumentId
+    );
+    $messageId = (string) $message['id'];
 
     $logger->log($user['user_id'], $user['role'], 'create', 'appointment_conversation_message', $messageId, [
         'appointment_id' => $appointmentId,
@@ -254,19 +218,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $body
     );
 
-    echo json_encode([
-        'success' => true,
-        'data' => [
-            'id' => $messageId,
-            'appointment_id' => $appointmentId,
-            'author_id' => (string) $user['user_id'],
-            'author_name' => $userModel->getDisplayNamesByIds([(string) $user['user_id']])[(string) $user['user_id']] ?? '',
-            'body' => $body,
-            'medical_document_id' => $medicalDocumentId,
-            'attachment' => $attachment,
-            'created_at' => date('c'),
-        ],
-    ]);
+    echo json_encode(['success' => true, 'data' => $message]);
     exit;
 }
 

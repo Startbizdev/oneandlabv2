@@ -21,6 +21,7 @@ import { MustChangePasswordGate } from '@/features/auth/components/MustChangePas
 import { BiometricEnrollmentOfferHost } from '@/features/auth/components/BiometricEnrollmentOfferHost';
 import { AppUpdateGate } from '@/features/app-update/components/AppUpdateGate';
 import { registerNotificationHandlers } from '@/features/notifications/handlers/register-handlers';
+import { useNotificationTapNavigation } from '@/features/notifications/hooks/use-notification-tap-navigation';
 import { useAppointmentsRefreshOnNotifications } from '@/features/appointments/hooks/use-appointments-refresh-on-notifications';
 import { useDeepLinks } from '@/features/navigation/hooks/use-deep-links';
 import { NetworkProvider } from '@/providers/NetworkProvider';
@@ -53,6 +54,7 @@ function RootLayoutInner() {
   useOnboardingGate();
   useDeepLinks();
   usePushTokenRegistration();
+  useNotificationTapNavigation();
   useAppointmentsRefreshOnNotifications();
 
   return (

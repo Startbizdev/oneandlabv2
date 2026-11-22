@@ -1,0 +1,32 @@
+import { QueryClient } from '@tanstack/react-query';
+import { refreshNotificationTarget } from '../lib/notification-target-cache';
+import { resolveNotificationNavigation } from '../utils/notification-navigation';
+import { pushDataToAppNotification } from '../utils/push-notification-data';
+
+jest.mock('@/features/pharmacy-orders/hooks/pharmacy-order-cache', () => ({
+  invalidatePharmacyOrders: jest.fn(),
+}));
+
+describe('appui sur une notification de message', () => {
+  const push = { type: 'conversation_message', appointment_id: 'apt-1', message_id: 'm-9', notification_id: 'n-3' };
+
+  it('ouvre le fil du rendez-vous pour chaque participant', () => {
+    const notif = pushDataToAppNotification(push);
+    expect(notif.id).toBe('n-3');
+    for (const role of ['nurse', 'pro', 'patient', 'preleveur'] as const) {
+      expect(resolveNotificationNavigation(notif, role)).toEqual({
+        pathname: `/(${role})/appointment/[id]/conversation`,
+        params: { id: 'apt-1', fromNotification: '1', messageId: 'm-9' },
+      });
+    }
+  });
+
+  it('relit le fil concerné au lieu d’afficher le cache', () => {
+    const qc = new QueryClient();
+    const spy = jest.spyOn(qc, 'invalidateQueries');
+    refreshNotificationTarget(qc, 'conversation_message', JSON.stringify(push));
+    const keys = spy.mock.calls.map(([filters]) => JSON.stringify(filters?.queryKey));
+    expect(keys).toContain(JSON.stringify(['appointments', 'conversation', 'apt-1']));
+    expect(keys).toContain(JSON.stringify(['notifications', 'unread']));
+  });
+});

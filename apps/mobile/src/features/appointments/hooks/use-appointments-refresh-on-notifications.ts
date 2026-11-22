@@ -1,13 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { notificationShouldRefreshAppointmentsList } from '@oneandlab/shared-utils';
+import {
+  getNotificationAppointmentId,
+  notificationShouldRefreshAppointmentsList,
+  parseNotificationData,
+} from '@oneandlab/shared-utils';
 import { queryKeys } from '@/lib/query-keys';
 import { useNotificationPolling } from '@/features/notifications/hooks/use-notification-polling';
 import { useAuthStore } from '@/store/auth-store';
 
 export type NotificationRefreshTracker = { initialized: boolean; seenIds: Set<string> };
 
-type PolledNotification = { id: string | number; type?: string | null; data?: unknown };
+type PolledNotification = { id: string | number; type?: string | null; appointment_id?: string | null; data?: unknown };
 
 /**
  * Premier relevé = déjà vu (même vide) ; ensuite, toute nouvelle notification liée à un RDV
@@ -46,8 +50,16 @@ export function useAppointmentsRefreshOnNotifications(enabled = true) {
 
   useEffect(() => {
     if (!enabled || !data) return;
+    // Nouveau message d'un rendez-vous : le fil concerné est relu (sinon il reste en cache 2 min).
+    const known = trackerRef.current.initialized ? new Set(trackerRef.current.seenIds) : null;
     if (shouldRefreshAppointmentsFromNotifications(trackerRef.current, data)) {
       void qc.invalidateQueries({ queryKey: queryKeys.appointments.all });
+    }
+    if (!known) return;
+    for (const n of data) {
+      if (known.has(String(n.id)) || n.type !== 'conversation_message') continue;
+      const appointmentId = getNotificationAppointmentId(n, parseNotificationData(n.data));
+      if (appointmentId) void qc.invalidateQueries({ queryKey: queryKeys.appointments.conversation(appointmentId) });
     }
   }, [data, enabled, qc]);
 }

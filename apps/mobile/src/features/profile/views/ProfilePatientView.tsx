@@ -50,7 +50,7 @@ export function ProfilePatientView() {
     enabled: !!user?.id,
   });
 
-  const { dirty } = useProfileDraft(user?.id, q.data,
+  const { dirty, commit: commitDraft } = useProfileDraft(user?.id, q.data,
     { firstName, lastName, phone, birthDate, nir, gender, profileUrl, address, addressComplement },
     d => {
       const parsed = parseProfileAddress(d.address);
@@ -89,6 +89,7 @@ export function ProfilePatientView() {
       });
     },
     onSuccess: async () => {
+      commitDraft();
       await fetchMe();
       await qc.invalidateQueries({ queryKey: queryKeys.profile.user(user!.id) });
       toast('Profil enregistré', { type: 'success' });

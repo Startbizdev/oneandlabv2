@@ -29,4 +29,13 @@ export class ProfileDraft<T extends object> {
     this.previous = incoming;
     return next;
   }
+
+  /**
+   * The draft was just saved: `saved` becomes the reference, so the next server response replaces every
+   * field left untouched since (normalised values included) instead of being taken for a user edit.
+   */
+  commit(subject: string, saved: T): void {
+    this.subject = subject;
+    this.previous = saved;
+  }
 }

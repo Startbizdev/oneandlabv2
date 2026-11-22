@@ -99,4 +99,36 @@ final class AppointmentConversationAclTest extends TestCase
             ]
         ));
     }
+
+    public function testProCreatorCanAccessNursingAppointmentAssignedToNurse(): void
+    {
+        $this->assertTrue(AppointmentConversation::canPost(
+            ['user_id' => 'pro1', 'role' => 'pro'],
+            ['patient_id' => 'p1', 'created_by' => 'pro1', 'created_by_role' => 'pro', 'assigned_nurse_id' => 'n1', 'assigned_lab_id' => null, 'assigned_to' => null, 'status' => 'confirmed']
+        ));
+    }
+
+    public function testProAddressedByPatientCanAccess(): void
+    {
+        $this->assertTrue(AppointmentConversation::canAccess(
+            ['user_id' => 'pro2', 'role' => 'pro'],
+            ['patient_id' => 'p1', 'created_by' => 'p1', 'assigned_pro_id' => 'pro2', 'assigned_nurse_id' => 'n1', 'assigned_lab_id' => null, 'assigned_to' => null, 'status' => 'confirmed']
+        ));
+    }
+
+    public function testSuperAdminCanAccess(): void
+    {
+        $this->assertTrue(AppointmentConversation::canAccess(
+            ['user_id' => 'admin1', 'role' => 'super_admin'],
+            ['patient_id' => 'p1', 'created_by' => 'pro1', 'assigned_nurse_id' => 'n1', 'assigned_lab_id' => null, 'assigned_to' => null, 'status' => 'confirmed']
+        ));
+    }
+
+    public function testAssignedCollectorCanAccess(): void
+    {
+        $this->assertTrue(AppointmentConversation::canAccess(
+            ['user_id' => 'collector1', 'role' => 'preleveur'],
+            ['patient_id' => 'p1', 'created_by' => 'pro1', 'assigned_nurse_id' => null, 'assigned_lab_id' => 'lab1', 'assigned_to' => 'collector1', 'status' => 'confirmed']
+        ));
+    }
 }

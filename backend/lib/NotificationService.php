@@ -183,7 +183,8 @@ class NotificationService
             $data ? json_encode($data) : null,
         ]);
 
-        $this->sendPushForNotification($userId, $type, $title, $message, $data);
+        // L'identifiant permet à l'appli de marquer la notification lue quand on touche le push.
+        $this->sendPushForNotification($userId, $type, $title, $message, array_merge($data ?? [], ['notification_id' => $id]));
         
         return $id;
     }

@@ -46,7 +46,7 @@ export function ProfileNursePresentationScreen() {
     enabled: !!user?.id,
   });
 
-  const { dirty } = useProfileDraft(
+  const { dirty, commit: commitDraft } = useProfileDraft(
     user?.id,
     q.data,
     { biography, yearsExperience, websiteUrl, socialFacebook, socialLinkedin, socialInstagram },
@@ -84,6 +84,7 @@ export function ProfileNursePresentationScreen() {
         }),
       }),
     onSuccess: async () => {
+      commitDraft();
       await fetchMe();
       await qc.invalidateQueries({ queryKey: queryKeys.profile.user(user!.id) });
       toast('Présentation enregistrée', { type: 'success' });

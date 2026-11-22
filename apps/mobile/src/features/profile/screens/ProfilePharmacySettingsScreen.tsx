@@ -56,7 +56,7 @@ export function ProfilePharmacySettingsScreen() {
     enabled: !!userId && pharmacy.isOwnPharmacy,
   });
 
-  const { dirty } = useProfileDraft(userId || undefined, profileQ.data,
+  const { dirty, commit: commitDraft } = useProfileDraft(userId || undefined, profileQ.data,
     { clickCollect, homeDelivery, ordersPaused, clickCollectDays, homeDeliveryDays },
     (p) => ({
       clickCollect: boolField(p.pharmacy_accepts_click_collect),
@@ -84,6 +84,7 @@ export function ProfilePharmacySettingsScreen() {
         pharmacy_home_delivery_days_json: homeDeliveryDays,
       }),
     onSuccess: async () => {
+      commitDraft();
       await qc.invalidateQueries({ queryKey: queryKeys.profile.user(userId) });
       toast('Réglages de l’officine enregistrés', { type: 'success' });
     },

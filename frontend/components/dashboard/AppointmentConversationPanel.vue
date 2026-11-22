@@ -23,7 +23,7 @@
           icon="i-lucide-refresh-cw"
           :loading="loading"
           aria-label="Actualiser les messages"
-          @click="loadMessages"
+          @click="loadMessages()"
         />
       </div>
     </template>
@@ -168,10 +168,16 @@ function formatDate(raw?: string) {
   }
 }
 
-async function loadMessages() {
+/** Relecture du fil ; `silent` (intervalle, retour sur l'onglet) ne fait défiler que si un message est arrivé. */
+async function loadMessages(options: { silent?: boolean } = {}) {
   if (!props.appointmentId) return;
-  loading.value = true;
-  loadError.value = '';
+  const silent = options.silent === true;
+  if (silent && (loading.value || sending.value)) return;
+  if (!silent) {
+    loading.value = true;
+    loadError.value = '';
+  }
+  const previousLastId = messages.value[messages.value.length - 1]?.id;
   try {
     const res = (await apiFetch(`/appointments/${props.appointmentId}/conversation`, { method: 'GET' })) as {
       success?: boolean;
@@ -183,6 +189,8 @@ async function loadMessages() {
     }
     messages.value = res?.data?.messages ?? [];
     canPost.value = Boolean(res?.data?.can_post);
+    loadError.value = '';
+    if (silent && messages.value[messages.value.length - 1]?.id === previousLastId) return;
     await nextTick();
     const target = highlightedMessageId.value
       ? document.getElementById(`conversation-message-${highlightedMessageId.value}`)
@@ -190,11 +198,13 @@ async function loadMessages() {
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
     else scrollEl.value?.scrollTo({ top: scrollEl.value.scrollHeight, behavior: 'smooth' });
   } catch (error: unknown) {
+    // Relecture de fond : une coupure passagère ne remplace pas le fil affiché par une erreur.
+    if (silent) return;
     loadError.value = error instanceof Error
       ? error.message
       : 'Impossible de charger les échanges. Réessayez.';
   } finally {
-    loading.value = false;
+    if (!silent) loading.value = false;
   }
 }
 
@@ -204,7 +214,7 @@ async function sendMessage() {
   sending.value = true;
   actionError.value = '';
   try {
-    let response: { success?: boolean; error?: string } | undefined;
+    let response: { success?: boolean; error?: string; data?: AppointmentConversationMessage } | undefined;
     if (pendingFile.value) {
       const fd = new FormData();
       fd.append('file', pendingFile.value);
@@ -222,6 +232,11 @@ async function sendMessage() {
     draft.value = '';
     pendingFile.value = null;
     if (fileInputRef.value) fileInputRef.value.value = '';
+    // Message visible tout de suite, tel qu'enregistré, puis relecture complète du fil.
+    const sent = response.data;
+    if (sent?.id && !messages.value.some((m) => m.id === sent.id)) {
+      messages.value = [...messages.value, sent];
+    }
     await loadMessages();
   } catch (error: unknown) {
     actionError.value = error instanceof Error
@@ -246,7 +261,23 @@ function onFileChange(ev: Event) {
   pendingFile.value = file;
 }
 
-onMounted(() => void loadMessages());
+const REFRESH_INTERVAL_MS = 15_000;
+let refreshTimer: ReturnType<typeof setInterval> | null = null;
+
+function refreshWhenVisible() {
+  if (document.visibilityState === 'visible') void loadMessages({ silent: true });
+}
+
+onMounted(() => {
+  void loadMessages();
+  // Les autres participants voient les nouveaux messages sans quitter la fiche.
+  refreshTimer = setInterval(refreshWhenVisible, REFRESH_INTERVAL_MS);
+  document.addEventListener('visibilitychange', refreshWhenVisible);
+});
+onBeforeUnmount(() => {
+  if (refreshTimer) clearInterval(refreshTimer);
+  document.removeEventListener('visibilitychange', refreshWhenVisible);
+});
 watch(() => props.appointmentId, () => void loadMessages());
 function scrollConversationIntoView() {
   const el = document.getElementById('appointment-conversation');

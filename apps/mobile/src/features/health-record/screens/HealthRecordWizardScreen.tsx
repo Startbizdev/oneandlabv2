@@ -42,6 +42,8 @@ export function HealthRecordWizardScreen() {
   const sectionId = normalizeRouteParam(section);
   const questionKey = normalizeRouteParam(question);
   const wizard = useHealthRecordWizard(sectionId, questionKey);
+  /** Revient au carnet déjà dans la pile (sinon le remplace) : `replace` l'empilait une seconde fois et le retour y revenait. */
+  const goToRecap = () => router.dismissTo('/(patient)/health-record');
 
   if (wizard.loading) {
     return (
@@ -81,7 +83,7 @@ export function HealthRecordWizardScreen() {
                 : 'Les informations essentielles sont renseignées.'
             }
             actionLabel="Voir mon carnet"
-            onAction={() => router.replace('/(patient)/health-record')}
+            onAction={goToRecap}
           />
         </View>
       </StackChromeScreen>
@@ -90,7 +92,6 @@ export function HealthRecordWizardScreen() {
 
   const current = wizard.current;
   const isLast = wizard.stepIndex >= wizard.questions.length - 1;
-  const goToRecap = () => router.replace('/(patient)/health-record');
 
   const submit = async (key: string, value: unknown) => {
     setFailedAnswer(null);

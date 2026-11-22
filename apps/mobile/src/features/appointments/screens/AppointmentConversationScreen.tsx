@@ -1,14 +1,11 @@
 import { useAppColors } from '@/theme/use-app-colors';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { useIsFocused } from '@react-navigation/native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { appointmentTimeFrance } from '@oneandlab/shared-utils';
-import type { AppointmentConversationMessage } from '@oneandlab/shared-types';
-import { useAppActive } from '@/lib/hooks/use-app-active';
-import { focusedRefetchInterval } from '@/lib/focused-refetch-interval';
+import type { AppointmentConversationMessage, AppointmentConversationPayload } from '@oneandlab/shared-types';
 import { Row } from '@/components/layout/primitives';
 import { useLocalSearchParams } from 'expo-router';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Paperclip, Send } from 'lucide-react-native';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -23,7 +20,6 @@ import { StackChromeScreen } from '@/navigation/StackChromeScreen';
 import { useSceneBottomInset } from '@/navigation/use-scene-bottom-inset';
 import { ScreenKeyboardAvoidingView } from '@/components/navigation/ScreenFrame';
 import {
-  fetchAppointmentConversation,
   postAppointmentConversationAttachment,
   postAppointmentConversationMessage,
 } from '../detail/api/conversation.service';
@@ -38,6 +34,12 @@ import {
   withConversationDaySeparators,
 } from '../detail/components/conversation/ConversationDaySeparator';
 import { useLeaveConversation } from '../detail/hooks/use-leave-conversation';
+import { useAppointmentConversationQuery } from '../detail/hooks/use-appointment-conversation-query';
+import {
+  isConversationMessage,
+  mergeConversationMessages,
+  withConversationMessage,
+} from '../detail/utils/conversation-thread';
 import { ICON_STROKE_WIDTH, MIN_TOUCH_TARGET, radius, spacing, iconSize, useStyles, type Theme } from '@/theme';
 
 type OutboxMessage = {
@@ -72,24 +74,15 @@ export function AppointmentConversationScreen() {
   const { show: toast } = useToast();
   const [draft, setDraft] = useState('');
   const [outbox, setOutbox] = useState<OutboxMessage[]>([]);
+  /** Messages confirmés par le POST, affichés même si une relecture plus ancienne écrase le cache. */
+  const [confirmed, setConfirmed] = useState<AppointmentConversationMessage[]>([]);
   const [openingDocumentId, setOpeningDocumentId] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
   const leaveConversation = useLeaveConversation(appointmentId, userRole, fromNotification);
-  const focused = useIsFocused();
-  const appActive = useAppActive();
   const { footerPadding } = useSceneBottomInset();
 
-  const { data, error, isLoading, refetch } = useQuery({
-    queryKey: queryKeys.appointments.conversation(appointmentId),
-    queryFn: async () => {
-      const res = await fetchAppointmentConversation(appointmentId);
-      if (!res.success || !res.data) throw new Error(res.error ?? 'Chargement impossible');
-      return res.data;
-    },
-    enabled: !!appointmentId,
-    refetchInterval: focusedRefetchInterval(15000, focused, appActive),
-    refetchIntervalInBackground: false,
-  });
+  const conversationKey = queryKeys.appointments.conversation(appointmentId);
+  const { data, error, isLoading, refetch, pullRefresh } = useAppointmentConversationQuery(appointmentId);
 
   const sendMutation = useMutation({
     mutationFn: async (payload: SendPayload) => {
@@ -99,11 +92,20 @@ export function AppointmentConversationScreen() {
       if (!response.success) throw new Error(response.error ?? 'Le message n’a pas été envoyé.');
       return response;
     },
-    onSuccess: async (_response, payload) => {
-      await qc.invalidateQueries({ queryKey: queryKeys.appointments.conversation(appointmentId) });
+    onSuccess: async (response, payload) => {
+      const sent = response.data;
+      if (isConversationMessage(sent)) {
+        // Affichage immédiat du message tel que le serveur l'a enregistré, avant toute relecture.
+        await qc.cancelQueries({ queryKey: conversationKey });
+        qc.setQueryData<AppointmentConversationPayload>(conversationKey, (prev) =>
+          withConversationMessage(prev, sent),
+        );
+        setConfirmed((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
+      }
       if (payload.localId) {
         setOutbox((prev) => prev.filter((m) => m.localId !== payload.localId));
       }
+      void qc.invalidateQueries({ queryKey: conversationKey });
     },
     onError: (e, payload) => {
       if (payload.localId) {
@@ -151,7 +153,10 @@ export function AppointmentConversationScreen() {
     );
   }
 
-  const messages = useMemo(() => data?.messages ?? [], [data?.messages]);
+  const messages = useMemo(
+    () => mergeConversationMessages(data?.messages ?? [], confirmed),
+    [data?.messages, confirmed],
+  );
   const canPost = Boolean(data?.can_post);
 
   const threadItems = useMemo(() => {
@@ -205,6 +210,13 @@ export function AppointmentConversationScreen() {
           ref={scrollRef}
           contentContainerStyle={[styles.list, !threadLength && styles.listEmpty]}
           keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <RefreshControl
+              refreshing={pullRefresh.refreshing}
+              onRefresh={() => void pullRefresh.onRefresh()}
+              tintColor={c.primary}
+            />
+          }
         >
           {!threadLength ? (
             <EmptyState

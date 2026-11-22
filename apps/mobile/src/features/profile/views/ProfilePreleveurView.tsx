@@ -43,7 +43,7 @@ export function ProfilePreleveurView() {
     enabled: !!user?.id,
   });
 
-  const { dirty } = useProfileDraft(
+  const { dirty, commit: commitDraft } = useProfileDraft(
     user?.id,
     q.data,
     { firstName, lastName, phone, profileUrl, websiteUrl, socialFacebook, socialLinkedin, socialInstagram },
@@ -106,6 +106,7 @@ export function ProfilePreleveurView() {
         profile_image_url: profileUrl,
       }),
     onSuccess: async () => {
+      commitDraft();
       await fetchMe();
       await qc.invalidateQueries({ queryKey: queryKeys.profile.user(user!.id) });
       toast('Profil enregistré', { type: 'success' });

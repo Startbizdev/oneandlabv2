@@ -43,7 +43,7 @@ export function ProfileNurseCoordinatesScreen() {
     enabled: !!user?.id,
   });
 
-  const { dirty } = useProfileDraft(user?.id, q.data, { firstName, lastName, phone, gender, professionalId, address, addressComplement },
+  const { dirty, commit: commitDraft } = useProfileDraft(user?.id, q.data, { firstName, lastName, phone, gender, professionalId, address, addressComplement },
     d => {
       const parsed = parseProfileAddress(d.address);
       return { firstName: d.first_name ?? '', lastName: d.last_name ?? '', phone: d.phone ?? '', gender: d.gender ?? '', professionalId: getProfessionalIdDisplay(d.rpps, d.adeli), address: parsed, addressComplement: parsed?.complement ?? '' };
@@ -79,6 +79,7 @@ export function ProfileNurseCoordinatesScreen() {
       });
     },
     onSuccess: async () => {
+      commitDraft();
       await fetchMe();
       await qc.invalidateQueries({ queryKey: queryKeys.profile.user(user!.id) });
       toast('Coordonnées enregistrées', { type: 'success' });

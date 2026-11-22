@@ -69,7 +69,7 @@ export function ProfileProView() {
     enabled: !!user?.id,
   });
 
-  const { dirty } = useProfileDraft(user?.id, q.data,
+  const { dirty, commit: commitDraft } = useProfileDraft(user?.id, q.data,
     { firstName, lastName, phone, rpps, emploi, biography, websiteUrl, socialFacebook, socialLinkedin, socialInstagram, profileUrl, coverUrl },
     d => {
       const social = parseProfileSocialLinks(d.social_links);
@@ -138,6 +138,7 @@ export function ProfileProView() {
       return updateUser(user!.id, body);
     },
     onSuccess: async () => {
+      commitDraft();
       await fetchMe();
       await qc.invalidateQueries({ queryKey: queryKeys.profile.user(user!.id) });
       toast('Profil enregistré', { type: 'success' });
