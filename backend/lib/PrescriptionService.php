@@ -301,9 +301,8 @@ class PrescriptionService
                 return ['success' => false, 'http' => 400, 'error' => 'Le rendez-vous ne correspond pas au patient sélectionné'];
             }
             $patientId = $dossierId;
-            if ($prescriptionKind === self::KIND_NURSING && ($appointment['type'] ?? '') !== 'nursing') {
-                return ['success' => false, 'http' => 400, 'error' => 'Les prescriptions infirmières ne peuvent être générées que pour des rendez-vous de soins infirmiers'];
-            }
+            // Une prescription infirmière peut être liée à tout RDV du patient (soin ou prise de sang réalisée
+            // par l'infirmier) : l'accès au RDV est contrôlé juste en dessous.
             if (!self::canGenerateForAppointment($user, $appointment, $db)) {
                 return ['success' => false, 'http' => 403, 'error' => 'Accès refusé à ce rendez-vous'];
             }
