@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FullscreenImageViewer } from '@/components/ui/FullscreenImageViewer';
 import { exportLocalFile, openLocalFile } from '@/lib/downloads/open-local-file';
-import { resolveDocumentPreviewKind } from '@/lib/downloads/document-file-kind';
+import { detectLocalFileKind, type DocumentPreviewKind } from '@/lib/downloads/document-file-kind';
 import { inspectMedDocFile, logMedDoc } from '@/lib/uploads/medical-doc-file-debug';
 import { useToast } from '@/providers/ToastProvider';
 
@@ -13,33 +13,51 @@ interface Props {
 }
 
 /**
- * Aperçu d'un document : image en plein écran dans l'app, PDF dans le lecteur du système
- * (application PDF sur Android, feuille de partage avec aperçu sur iOS) ; `onClose` est appelé à son retour.
+ * Aperçu d'un document : image en plein écran sur place ; PDF (ou format inconnu) via `openLocalFile`,
+ * qui ouvre la visionneuse de l'app sur iOS et le lecteur du système sur Android. `onClose` est appelé
+ * une fois le PDF confié à la visionneuse.
  */
 export function MedicalDocumentPreviewModal({ visible, localUri, fileName, onClose }: Props) {
   const { show: toast } = useToast();
   const [exportBusy, setExportBusy] = useState(false);
-  const kind = resolveDocumentPreviewKind(fileName);
-  const openedPdfRef = useRef<string | null>(null);
+  const [kind, setKind] = useState<{
+    uri: string;
+    value: DocumentPreviewKind | null;
+  } | null>(null);
+  const openedRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!visible || !localUri) return;
-    logMedDoc('preview:OPEN', { localUri, fileName, kind });
-    void inspectMedDocFile(localUri, 'preview:modal');
-  }, [visible, localUri, fileName, kind]);
-
-  useEffect(() => {
-    if (!visible || !localUri || kind !== 'pdf') {
-      openedPdfRef.current = null;
+    if (!visible || !localUri) {
+      setKind(null);
+      openedRef.current = null;
       return;
     }
-    if (openedPdfRef.current === localUri) return;
-    openedPdfRef.current = localUri;
+    let cancelled = false;
+    void detectLocalFileKind(localUri, fileName).then((value) => {
+      if (cancelled) return;
+      logMedDoc('preview:OPEN', { localUri, fileName, kind: value });
+      void inspectMedDocFile(localUri, 'preview:modal');
+      setKind({ uri: localUri, value });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [visible, localUri, fileName]);
+
+  const resolved = kind && kind.uri === localUri ? kind.value : undefined;
+
+  useEffect(() => {
+    if (!visible || !localUri || resolved === undefined || resolved === 'image') return;
+    if (openedRef.current === localUri) return;
+    openedRef.current = localUri;
     void openLocalFile(localUri, fileName).then((res) => {
-      if (!res.ok) toast(res.error ?? 'Ouverture du PDF impossible', { type: 'error' });
+      if (!res.ok)
+        toast(res.error ?? 'Ouverture du document impossible', {
+          type: 'error',
+        });
       onClose();
     });
-  }, [visible, localUri, fileName, kind, toast, onClose]);
+  }, [visible, localUri, fileName, resolved, toast, onClose]);
 
   const handleExport = useCallback(async () => {
     if (!localUri || exportBusy) return;
@@ -51,7 +69,7 @@ export function MedicalDocumentPreviewModal({ visible, localUri, fileName, onClo
     }
   }, [exportBusy, fileName, localUri, toast]);
 
-  if (!visible || !localUri || kind !== 'image') return null;
+  if (!visible || !localUri || resolved !== 'image') return null;
 
   return (
     <FullscreenImageViewer

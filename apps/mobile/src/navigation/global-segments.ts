@@ -1,8 +1,9 @@
 /**
  * Routes accessibles quel que soit le rôle mobile connecté (`notifications` : redirection racine vers la stack du rôle).
  * `qr` et `pharmacie` : liens universels cary.bio qui aiguillent eux-mêmes vers l'écran du rôle.
+ * `document` : visionneuse PDF / image ouverte par-dessus l'écran courant.
  */
-export const GLOBAL_SEGMENTS = new Set(['profile', 'notifications', 'qr', 'pharmacie']);
+export const GLOBAL_SEGMENTS = new Set(['profile', 'notifications', 'qr', 'pharmacie', 'document']);
 
 /** Route racine des sheets natives (`app/sheet/[id].tsx`) : elle recouvre l'écran courant, les gardes l'ignorent. */
 export const SHEET_SEGMENT = 'sheet';

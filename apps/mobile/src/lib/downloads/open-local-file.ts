@@ -2,6 +2,8 @@ import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
 import * as Sharing from 'expo-sharing';
+import { detectLocalFileKind } from './document-file-kind';
+import { openDocumentViewer } from './document-viewer-route';
 
 export function sanitizeLocalFileName(fileName?: string): string {
   return (fileName?.trim() || 'document').replace(/[/\\?%*:|"<>]/g, '-');
@@ -22,16 +24,16 @@ export function guessMimeType(fileName: string): string {
 /**
  * Feuille de partage système → enregistrer dans Fichiers, Drive, Photos, etc.
  */
-export async function exportLocalFile(
-  localUri: string,
-  fileName?: string,
-): Promise<{ ok: boolean; error?: string }> {
+export async function exportLocalFile(localUri: string, fileName?: string): Promise<{ ok: boolean; error?: string }> {
   const name = sanitizeLocalFileName(fileName);
   const mimeType = guessMimeType(name);
 
   try {
     if (!(await Sharing.isAvailableAsync())) {
-      return { ok: false, error: 'L’enregistrement n’est pas disponible sur cet appareil.' };
+      return {
+        ok: false,
+        error: 'L’enregistrement n’est pas disponible sur cet appareil.',
+      };
     }
 
     await Sharing.shareAsync(localUri, {
@@ -53,17 +55,31 @@ export async function exportLocalFile(
 }
 
 /**
- * Ouvre un fichier local : lecteur PDF / image système (Android) ou feuille de partage
- * iOS (aperçu Quick Look + enregistrer dans Fichiers).
+ * Ouvre un fichier local pour le lire :
+ * - iOS : PDF et images dans la visionneuse plein écran de l'app (la feuille de partage n'est pas une lecture) ;
+ * - Android : lecteur PDF / image du système ;
+ * - autre format : feuille de partage iOS.
+ * La nature du fichier vient du nom, ou de son contenu si le nom n'a pas d'extension.
  */
-export async function openLocalFile(
-  localUri: string,
-  fileName?: string,
-): Promise<{ ok: boolean; error?: string }> {
+export async function openLocalFile(localUri: string, fileName?: string): Promise<{ ok: boolean; error?: string }> {
   const name = sanitizeLocalFileName(fileName);
-  const mimeType = guessMimeType(name);
+  const kind = await detectLocalFileKind(localUri, fileName);
+  const guessed = guessMimeType(name);
+  const mimeType =
+    guessed !== 'application/octet-stream'
+      ? guessed
+      : kind === 'pdf'
+        ? 'application/pdf'
+        : kind === 'image'
+          ? 'image/*'
+          : guessed;
 
   try {
+    if (Platform.OS === 'ios' && kind) {
+      openDocumentViewer({ uri: localUri, name, kind });
+      return { ok: true };
+    }
+
     if (Platform.OS === 'android') {
       const contentUri = await FileSystem.getContentUriAsync(localUri);
       await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
@@ -75,7 +91,10 @@ export async function openLocalFile(
     }
 
     if (!(await Sharing.isAvailableAsync())) {
-      return { ok: false, error: 'L’ouverture de fichiers n’est pas disponible sur cet appareil.' };
+      return {
+        ok: false,
+        error: 'L’ouverture de fichiers n’est pas disponible sur cet appareil.',
+      };
     }
 
     await Sharing.shareAsync(localUri, {

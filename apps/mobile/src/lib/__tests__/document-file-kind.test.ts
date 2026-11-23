@@ -1,10 +1,31 @@
 import {
   isImageFileName,
   isPdfFileName,
+  kindFromHeadBytes,
   resolveDocumentPreviewKind,
 } from '../downloads/document-file-kind';
 
+const bytes = (...values: (number | string)[]) =>
+  Uint8Array.from(values.flatMap((v) => (typeof v === 'string' ? Array.from(v, (ch) => ch.charCodeAt(0)) : [v])));
+
 describe('document-file-kind', () => {
+  describe('kindFromHeadBytes', () => {
+    it('reconnaît un PDF sans extension à sa signature', () => {
+      expect(kindFromHeadBytes(bytes('%PDF-1.7', 0x0a, 0x25, 0xe2))).toBe('pdf');
+    });
+
+    it('reconnaît les images courantes', () => {
+      expect(kindFromHeadBytes(bytes(0xff, 0xd8, 0xff, 0xe0))).toBe('image');
+      expect(kindFromHeadBytes(bytes(0x89, 'PNG', 0x0d, 0x0a))).toBe('image');
+      expect(kindFromHeadBytes(bytes('RIFF', 0, 0, 0, 0, 'WEBP'))).toBe('image');
+      expect(kindFromHeadBytes(bytes(0, 0, 0, 0x18, 'ftypheic'))).toBe('image');
+    });
+
+    it('ne devine pas un format inconnu', () => {
+      expect(kindFromHeadBytes(bytes('PK', 3, 4, 0, 0))).toBeNull();
+    });
+  });
+
   describe('isPdfFileName', () => {
     it('detects pdf extension case-insensitively', () => {
       expect(isPdfFileName('ordonnance.PDF')).toBe(true);

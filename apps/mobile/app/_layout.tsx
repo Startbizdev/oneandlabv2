@@ -74,7 +74,8 @@ function RootLayoutInner() {
         {/* Liens universels cary.bio : simples aiguilleurs, remplacés dès la résolution. */}
         <Stack.Screen name="qr/[token]" options={{ animation: 'none' }} />
         <Stack.Screen name="pharmacie/[id]" options={{ animation: 'none' }} />
-        <Stack.Screen name="sheet/[id]" options={({ route }) => sheetScreenOptions(theme, route.params)} />
+        <Stack.Screen name="document" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="sheet/[id]"options={({ route }) => sheetScreenOptions(theme, route.params)} />
       </Stack>
       <MustChangePasswordGate />
       <BiometricEnrollmentOfferHost />
