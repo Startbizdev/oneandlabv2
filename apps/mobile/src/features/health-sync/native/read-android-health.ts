@@ -4,6 +4,58 @@ import { requestDeviceHealthAuthorization } from './health-authorization';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Même plafond qu'Apple Santé : les mesures les plus récentes suffisent aux courbes sur 30 jours. */
+const MAX_METRICS_PER_TYPE = 500;
+
+type HealthConnectRow = Record<string, unknown>;
+
+function positive(value: unknown): number | null {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * Enregistrements Health Connect → mesures Cary. Poids : `weight.inKilograms` (objet Mass) ;
+ * fréquence cardiaque : une mesure par échantillon `samples[].beatsPerMinute`.
+ */
+export function healthConnectRecordsToMetrics(
+  metric: HealthBatchMetricInput['metric_type'],
+  unit: string,
+  records: readonly HealthConnectRow[],
+  fallbackTime: string,
+): HealthBatchMetricInput[] {
+  const out: HealthBatchMetricInput[] = [];
+  const push = (value: number | null, time: unknown, id: string) => {
+    if (value == null) return;
+    const date = new Date(String(time ?? fallbackTime));
+    if (Number.isNaN(date.getTime())) return;
+    out.push({
+      metric_type: metric,
+      value,
+      unit,
+      recorded_at: date.toISOString(),
+      external_id: `android:${metric}:${id}`,
+    });
+  };
+
+  for (const row of records) {
+    const recordId = (row.metadata as { id?: string } | undefined)?.id;
+    if (metric === 'weight') {
+      const mass = row.weight as { inKilograms?: number } | number | undefined;
+      const kg = positive(typeof mass === 'object' ? mass?.inKilograms : mass);
+      push(kg == null ? null : Math.round(kg * 10) / 10, row.time, recordId ?? `${row.time}:${kg}`);
+    } else if (metric === 'heart_rate') {
+      const samples = (row.samples as Array<{ beatsPerMinute?: number; time?: string }> | undefined) ?? [];
+      samples.forEach((sample, index) => {
+        const bpm = positive(sample.beatsPerMinute);
+        push(bpm, sample.time ?? row.startTime, `${recordId ?? row.startTime}:${index}`);
+      });
+    }
+  }
+  out.sort((a, b) => a.recorded_at.localeCompare(b.recorded_at));
+  return out.slice(-MAX_METRICS_PER_TYPE);
+}
+
 /**
  * Lecture Health Connect (Android). Build natif react-native-health-connect requis.
  */
@@ -37,9 +89,6 @@ export async function readAndroidHealthMetrics(days: number): Promise<HealthRead
     const mapType: Array<{ record: string; metric: HealthBatchMetricInput['metric_type']; unit: string }> = [
       { record: 'Weight', metric: 'weight', unit: 'kg' },
       { record: 'HeartRate', metric: 'heart_rate', unit: 'bpm' },
-      { record: 'Steps', metric: 'steps', unit: 'count' },
-      { record: 'Distance', metric: 'distance', unit: 'km' },
-      { record: 'ActiveCaloriesBurned', metric: 'active_energy', unit: 'kcal' },
     ];
 
     const granted = new Set(auth.grantedRecordTypes ?? []);
@@ -48,42 +97,7 @@ export async function readAndroidHealthMetrics(days: number): Promise<HealthRead
       const result = await HealthConnect.readRecords(m.record, { timeRangeFilter });
       const records = result?.records ?? [];
 
-      if (m.metric === 'steps') {
-        const byDay = new Map<string, number>();
-        for (const row of records) {
-          const time = String(row.startTime ?? row.time ?? endTime);
-          const dayKey = new Date(time).toISOString().slice(0, 10);
-          const value = Number(row.count ?? 0);
-          if (!Number.isFinite(value)) continue;
-          byDay.set(dayKey, (byDay.get(dayKey) ?? 0) + value);
-        }
-        for (const [dayKey, total] of byDay) {
-          metrics.push({
-            metric_type: 'steps',
-            value: Math.round(total),
-            unit: m.unit,
-            recorded_at: `${dayKey}T12:00:00.000Z`,
-            external_id: `android:steps:${dayKey}`,
-          });
-        }
-        continue;
-      }
-
-      for (const row of records as Array<Record<string, unknown>>) {
-        const distance = row.distance as { inKilometers?: number } | undefined;
-        const metadata = row.metadata as { id?: string } | undefined;
-        const time = String(row.startTime ?? row.time ?? endTime);
-        const value = Number(row.weight ?? row.beatsPerMinute ?? row.energy ?? distance?.inKilometers ?? 0);
-        if (!Number.isFinite(value) || value <= 0) continue;
-        const id = String(metadata?.id ?? `${m.metric}:${time}:${value}`);
-        metrics.push({
-          metric_type: m.metric,
-          value,
-          unit: m.unit,
-          recorded_at: new Date(time).toISOString(),
-          external_id: `android:${m.metric}:${id}`,
-        });
-      }
+      metrics.push(...healthConnectRecordsToMetrics(m.metric, m.unit, records, endTime));
     }
 
     return { available: true, permissions: { health_connect: true }, metrics };

@@ -29,7 +29,7 @@ export function HealthConnectOnboarding({ syncing = false, onConnect }: Props) {
           Vos mesures dans Cary
         </AppText>
         <AppText variant="secondary" style={styles.centered}>
-          Vos pas, votre activité, votre fréquence cardiaque et votre poids au même endroit.
+          {platform.measuresSentence}
         </AppText>
       </View>
 

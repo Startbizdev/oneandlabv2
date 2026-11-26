@@ -102,7 +102,7 @@ export function HealthDataScreen() {
               onDisconnect={revokeConnection}
             />
 
-            {hasData || todaySteps != null || avgSteps7d != null ? (
+            {platform.showsActivity && (hasData || todaySteps != null || avgSteps7d != null) ? (
               <HealthActivityHero
                 todaySteps={todaySteps}
                 avgSteps7d={avgSteps7d}
@@ -125,7 +125,7 @@ export function HealthDataScreen() {
               <View style={styles.noData}>
                 <AppText variant="headline">Aucune mesure importée</AppText>
                 <AppText variant="secondary">
-                  Autorisez Cary à lire vos pas, votre fréquence cardiaque et votre poids dans{' '}
+                  Autorisez Cary à lire {platform.readsLabel} dans{' '}
                   {platform.name}, puis synchronisez.
                 </AppText>
                 <Button title={`Ouvrir ${platform.name}`} variant="secondary" onPress={openPlatformSettings} />
@@ -138,12 +138,14 @@ export function HealthDataScreen() {
                   <AppText style={styles.sectionTitle} accessibilityRole="header">
                     30 derniers jours
                   </AppText>
-                  <HealthMetricChart
-                    title="Pas"
-                    unit="pas/j"
-                    points={steps}
-                    formatValue={(v) => Math.round(v).toLocaleString('fr-FR')}
-                  />
+                  {platform.showsActivity ? (
+                    <HealthMetricChart
+                      title="Pas"
+                      unit="pas/j"
+                      points={steps}
+                      formatValue={(v) => Math.round(v).toLocaleString('fr-FR')}
+                    />
+                  ) : null}
                   <HealthMetricChart title="Fréquence cardiaque" unit="bpm" points={heart} />
                   <HealthMetricChart title="Poids" unit="kg" points={weight} isLast />
                 </View>

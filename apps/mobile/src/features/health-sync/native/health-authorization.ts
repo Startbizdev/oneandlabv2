@@ -10,13 +10,11 @@ const IOS_READ_TYPES = [
   'HKQuantityTypeIdentifierDistanceWalkingRunning',
 ] as const;
 
-const ANDROID_READ_RECORD_TYPES = [
-  'Weight',
-  'HeartRate',
-  'Steps',
-  'Distance',
-  'ActiveCaloriesBurned',
-] as const;
+/**
+ * Health Connect : uniquement les types affichés dans « Mes données santé » (règle de portée minimale
+ * de Google Play, refus du 24 nov. 2026 pour pas / distance / calories non exploités).
+ */
+export const ANDROID_READ_RECORD_TYPES = ['Weight', 'HeartRate'] as const;
 
 export type HealthAuthorizationResult = {
   ok: boolean;
