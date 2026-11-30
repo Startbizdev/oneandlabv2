@@ -16,15 +16,30 @@ export function useBellUnread() {
     return serverUnread.value === null ? local : Math.max(serverUnread.value, local);
   });
 
-  async function refreshUnreadCount(): Promise<void> {
+  /** Rafraîchit le total non lu ; renvoie le nouveau total (null si indisponible). */
+  async function refreshUnreadCount(): Promise<number | null> {
     try {
       const res = await apiFetch<{ success: boolean; data?: { count?: number } }>('/notifications/unread?count=1', {
         method: 'GET',
       });
-      if (res?.success && typeof res.data?.count === 'number') serverUnread.value = res.data.count;
+      if (res?.success && typeof res.data?.count === 'number') {
+        serverUnread.value = res.data.count;
+        return res.data.count;
+      }
     } catch {
       // Badge sur la liste chargée en attendant le prochain passage.
     }
+    return null;
+  }
+
+  /**
+   * Passage de polling léger : on lit d'abord le total non lu (requête minuscule) et on ne recharge
+   * la liste que si ce total a changé ou si elle n'a jamais été chargée.
+   */
+  async function unreadChangedSinceLastPoll(): Promise<boolean> {
+    const before = serverUnread.value;
+    const after = await refreshUnreadCount();
+    return before === null || after === null || after !== before || notifications.value.length === 0;
   }
 
   /** Marque toutes les notifications comme lues, y compris celles hors des 10 affichées. */
@@ -44,5 +59,5 @@ export function useBellUnread() {
     }
   }
 
-  return { unreadCount, refreshUnreadCount, markAllRead };
+  return { unreadCount, refreshUnreadCount, unreadChangedSinceLastPoll, markAllRead };
 }

@@ -27,7 +27,44 @@ class Logger
             $config['charset']
         );
         
-        $this->db = new PDO($dsn, $config['username'], $config['password'], $config['options']);
+        // Une seule connexion par requête pour tous les Logger (chaque `new Logger()` en ouvrait une).
+        self::$sharedDb ??= new PDO($dsn, $config['username'], $config['password'], $config['options']);
+        $this->db = self::$sharedDb;
+    }
+
+    private static ?PDO $sharedDb = null;
+
+    /**
+     * Traces de déchiffrement d'une requête web, écrites en une seule insertion à la fin de la requête
+     * (une ligne d'audit par ressource, comme avant ; seule l'écriture est groupée).
+     *
+     * @var list<array{0: PDO, 1: list<mixed>}>
+     */
+    private static array $pendingDecrypts = [];
+    private static bool $flushRegistered = false;
+
+    /** Écrit les traces de déchiffrement en attente (appelé automatiquement en fin de requête). */
+    public static function flushPendingDecrypts(): void
+    {
+        $pending = self::$pendingDecrypts;
+        self::$pendingDecrypts = [];
+        $byConnection = [];
+        foreach ($pending as [$db, $row]) {
+            $byConnection[spl_object_id($db)]['db'] = $db;
+            $byConnection[spl_object_id($db)]['rows'][] = $row;
+        }
+        foreach ($byConnection as $group) {
+            foreach (array_chunk($group['rows'], 250) as $chunk) {
+                try {
+                    $stmt = $group['db']->prepare('INSERT INTO access_logs
+                        (user_id, role, action, resource_type, resource_id, details, ip_address, user_agent, created_at)
+                        VALUES ' . implode(',', array_fill(0, count($chunk), '(?, ?, ?, ?, ?, ?, ?, ?, NOW())')));
+                    $stmt->execute(array_merge(...$chunk));
+                } catch (Throwable $e) {
+                    error_log('access_logs flush: ' . $e->getMessage());
+                }
+            }
+        }
     }
 
     /**
@@ -84,16 +121,37 @@ class Logger
         ?string $ipAddress = null,
         ?string $userAgent = null
     ): void {
-        $this->log(
-            $userId,
-            $role,
+        // Scripts CLI et tests : écriture immédiate, comme avant.
+        if (PHP_SAPI === 'cli') {
+            $this->log(
+                $userId,
+                $role,
+                'decrypt',
+                $resourceType,
+                $resourceId,
+                ['fields' => array_keys($decryptedFields)],
+                $ipAddress,
+                $userAgent
+            );
+            return;
+        }
+        self::$pendingDecrypts[] = [$this->db, [
+            ($userId === '' || $userId === 'system') ? null : $userId,
+            in_array($role, self::ALLOWED_ROLES, true) ? $role : null,
             'decrypt',
             $resourceType,
             $resourceId,
-            ['fields' => array_keys($decryptedFields)],
-            $ipAddress,
-            $userAgent
-        );
+            json_encode(['fields' => array_keys($decryptedFields)]),
+            $ipAddress ?? $this->getIpAddress(),
+            $userAgent ?? $this->getUserAgent(),
+        ]];
+        if (!self::$flushRegistered) {
+            self::$flushRegistered = true;
+            register_shutdown_function([self::class, 'flushPendingDecrypts']);
+        }
+        if (count(self::$pendingDecrypts) >= 250) {
+            self::flushPendingDecrypts();
+        }
     }
 
     /** Preserve one audit record per resource while avoiding one commit per profile. */

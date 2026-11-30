@@ -228,7 +228,29 @@ final class AppointmentListGetHandler
             return;
         }
 
-        $sql .= $orderBy . ' LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset;
+        // Deux temps : les IDs de la page via l'index de tri (sans jointures si le filtre n'en a pas besoin),
+        // puis les lignes complètes de ces seuls IDs. Avant, MySQL joignait et triait toute la table à chaque page.
+        $whereParams = array_slice($params, 0, count($params) - count($orderParams));
+        $wherePos = strpos($sql, ' WHERE 1=1');
+        if ($wherePos !== false) {
+            $whereSql = substr($sql, $wherePos);
+            $idFrom = preg_match('/\b(?:pr|cc)\./', $whereSql . $orderBy)
+                ? (string) preg_replace('/^\s*SELECT[\s\S]*?\bFROM\b/i', 'FROM', substr($sql, 0, $wherePos), 1)
+                : 'FROM appointments a';
+            $idStmt = $db->prepare('SELECT a.id ' . $idFrom . $whereSql . $orderBy
+                . ' LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset);
+            $idStmt->execute($params);
+            $pageIds = array_map('strval', $idStmt->fetchAll(PDO::FETCH_COLUMN));
+            if ($pageIds === []) {
+                $sql .= ' AND 1=0';
+                $params = $whereParams;
+            } else {
+                $sql .= ' AND a.id IN (' . implode(',', array_fill(0, count($pageIds), '?')) . ')' . $orderBy;
+                $params = array_merge($whereParams, $pageIds, $orderParams);
+            }
+        } else {
+            $sql .= $orderBy . ' LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset;
+        }
 
         AppointmentApiLogging::logAppointment('Exécution de la requête principale', ['sql' => $sql, 'params' => $params]);
 

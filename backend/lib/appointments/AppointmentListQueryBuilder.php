@@ -61,10 +61,15 @@ final class AppointmentListQueryBuilder
         $fromJoin = $this->buildFromJoin();
         $where = ' WHERE 1=1' . $this->whereSuffix;
         $selectSql = 'SELECT' . $this->selectColumns . $fromJoin . $where;
-        $countExpr = $this->useRelativeJoin
-            ? 'COUNT(DISTINCT a.id) as total'
-            : 'COUNT(*) as total';
-        $countSql = 'SELECT ' . $countExpr . $fromJoin . $where;
+        // Les jointures (proche, catégorie) se font sur une clé primaire : elles ne multiplient pas les RDV.
+        // Si le filtre ne les utilise pas, on compte directement sur appointments (index), sans DISTINCT.
+        $whereUsesJoins = (bool) preg_match('/\b(?:pr|cc)\./', $where);
+        if ($whereUsesJoins) {
+            $countExpr = $this->useRelativeJoin ? 'COUNT(DISTINCT a.id) as total' : 'COUNT(*) as total';
+            $countSql = 'SELECT ' . $countExpr . $fromJoin . $where;
+        } else {
+            $countSql = 'SELECT COUNT(*) as total FROM appointments a' . $where;
+        }
 
         return new AppointmentListSqlResult(
             selectSql: $selectSql,

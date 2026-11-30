@@ -5,6 +5,9 @@
 import { isSessionRejected } from '@oneandlab/shared-api';
 import { ApiHttpError, apiFetch } from '~/utils/api';
 
+/** Requête /auth/me en cours (navigateur uniquement), partagée par les appels simultanés. */
+let currentUserRequest: Promise<any> | null = null;
+
 export const useAuth = () => {
   const token = useState<string | null>('auth.token', () => null);
   const user = useState<any | null>('auth.user', () => null);
@@ -129,7 +132,20 @@ export const useAuth = () => {
     }
   };
   
+  /**
+   * Appels simultanés (layout, middleware, page) : une seule requête /auth/me en vol côté navigateur.
+   * Jamais côté serveur (état partagé entre utilisateurs en SSR).
+   */
   const fetchCurrentUser = async () => {
+    if (!process.client) return loadCurrentUser();
+    if (currentUserRequest) return currentUserRequest;
+    currentUserRequest = loadCurrentUser().finally(() => {
+      currentUserRequest = null;
+    });
+    return currentUserRequest;
+  };
+
+  const loadCurrentUser = async () => {
     if (!token.value) {
       return null;
     }

@@ -584,7 +584,7 @@ const handleNotificationClick = (item: any) => {
 }
 
 // Cloche : badge = total serveur, « tout lire » en un appel (toutes les non lues, pas seulement les 10 affichées)
-const { unreadCount, refreshUnreadCount, markAllRead: markAllNotificationsAsRead } = useBellUnread();
+const { unreadCount, unreadChangedSinceLastPoll, markAllRead: markAllNotificationsAsRead } = useBellUnread();
 
 // Watcher pour marquer les notifications comme lues quand on ouvre le menu
 watch(notificationsMenuOpen, async (isOpen) => {
@@ -624,11 +624,7 @@ onMounted(async () => {
   })
 
   if (isAuthenticated.value) {
-    // Charger les notifications immédiatement
-    void refreshUnreadCount();
-    const res = await apiFetch('/notifications?limit=10', { method: 'GET' })
-    if (res && res.success) notifications.value = res.data
-    // Démarrer le polling
+    // Le polling charge les notifications dès son démarrage (pas de double chargement).
     startPolling()
   }
 })
@@ -676,7 +672,8 @@ const patientListRefreshTrigger = useState<number>('patientAppointmentsRefreshTr
 const { start: startPolling } = usePolling(
   async () => {
     if (isAuthenticated.value) {
-      void refreshUnreadCount();
+      // Requête légère d'abord : la liste n'est rechargée que si le total non lu a bougé.
+      if (!(await unreadChangedSinceLastPoll())) return
       const res = await apiFetch('/notifications?limit=10', { method: 'GET' })
       if (res && res.success) {
         const incoming = res.data as Array<{ id?: string; type?: string; data?: unknown; read_at?: string | null }>

@@ -478,7 +478,7 @@ const handleNotificationClick = (item: any) => {
 };
 
 // Cloche : badge = total serveur, « tout lire » en un appel (toutes les non lues, pas seulement les 10 affichées)
-const { unreadCount, refreshUnreadCount, markAllRead: markAllNotificationsAsRead } = useBellUnread();
+const { unreadCount, unreadChangedSinceLastPoll, markAllRead: markAllNotificationsAsRead } = useBellUnread();
 
 // Watcher pour marquer les notifications comme lues quand on ouvre le menu
 watch(notificationsMenuOpen, async (isOpen) => {
@@ -1406,9 +1406,9 @@ function appointmentsPendingOffersUrl(role: string | undefined): string {
 
 const { start: startPolling, stop: stopPolling } = usePolling(
   async () => {
-    console.log('[NotificationPolling] Fetching notifications...');
     try {
-      void refreshUnreadCount();
+      // Requête légère d'abord : la liste n'est rechargée que si le total non lu a bougé.
+      if (!(await unreadChangedSinceLastPoll())) return;
       const res = await apiFetch("/notifications?limit=10", { method: "GET" });
       if (res && res.success) {
         const oldCount = notifications.value.filter(n => !n.read_at).length;
@@ -1436,9 +1436,9 @@ const { start: startPolling, stop: stopPolling } = usePolling(
       console.error('[NotificationPolling] Error:', error);
     }
   },
-  10000,
+  30000,
   { shouldSkip: skipPollDuringBooking },
-); // Réduire à 10 secondes pour les notifications
+); // 30 s : le total non lu est vérifié à chaque passage, la liste seulement s'il change
 
 // Détecter les nouveaux rendez-vous pour infirmiers, lab et sous-compte (popup auto, file d'attente FIFO)
 const { start: startAppointmentPolling, stop: stopAppointmentPolling, isPolling: isAppointmentPolling } = usePolling(async () => {
@@ -1596,14 +1596,7 @@ onMounted(async () => {
   if (['nurse', 'pro'].includes(user.value?.role ?? '')) {
     void fetchModuleFlags().catch(() => {});
   }
-  // Charger les notifications immédiatement
-  void refreshUnreadCount();
-  const res = await apiFetch('/notifications?limit=10', { method: 'GET' })
-  if (res && res.success) {
-    // Forcer la réactivité en créant un nouveau tableau
-    notifications.value = [...res.data]
-  }
-  // Démarrer le polling des notifications
+  // Le polling charge les notifications dès son démarrage (pas de double chargement à l'ouverture).
   startPolling()
   // S'assurer que les infos utilisateur sont complètes (éviter double appel avec le watch)
   if (user.value && (!user.value.first_name || !user.value.last_name) && !hasRefetchedIncompleteUser.value) {

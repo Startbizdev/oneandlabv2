@@ -999,9 +999,10 @@ const shouldPollList = computed(() =>
   ['/nurse', '/lab', '/subaccount', '/pro'].some((p) => props.basePath.startsWith(p))
 );
 const { holdCount } = useBookingApiHold();
+// 30 s : rafraîchissement de fond ; les nouvelles demandes restent détectées en 10 s par le layout.
 const { start: startListPolling } = usePolling(
   () => fetchAppointments(true),
-  15000,
+  30000,
   { shouldSkip: () => holdCount.value > 0 },
 );
 

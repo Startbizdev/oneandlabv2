@@ -52,40 +52,55 @@ final class AppointmentListCards
             throw new RuntimeException('SQL liste RDV invalide pour pagination cartes');
         }
 
-        $innerSql = "
-            SELECT {$cardExpr} AS card_key, a.created_at AS sort_created_at
-            {$fromWhere}
-        ";
-
+        // Parcours par l'index created_at (du plus récent au plus ancien) : on s'arrête dès que la page est
+        // pleine, au lieu de regrouper toute la table à chaque chargement. Même ordre que
+        // « GROUP BY carte ORDER BY MAX(created_at) DESC, carte DESC » : la 1re ligne vue d'une carte est son max.
         $offset = max(0, ($page - 1) * $limit);
-        $pageSql = "
-            SELECT card_key, MAX(sort_created_at) AS sort_created_at
-            FROM ({$innerSql}) card_src
-            GROUP BY card_key
-            ORDER BY sort_created_at DESC, card_key DESC
-            LIMIT " . (int) $limit . ' OFFSET ' . (int) $offset;
-
-        $stmt = $db->prepare($pageSql);
-        $stmt->execute($params);
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        $keys = array_values(array_map(static fn(array $r): string => (string) $r['card_key'], $rows));
+        $needed = $offset + $limit + 1; // +1 : savoir s'il reste une page
+        $chunk = max(200, $needed * 4);
+        $firstSeen = [];
+        $scanned = 0;
+        while (true) {
+            $scanSql = "SELECT {$cardExpr} AS card_key, a.created_at AS sort_created_at {$fromWhere}"
+                . ' ORDER BY a.created_at DESC, a.id DESC LIMIT ' . (int) $chunk . ' OFFSET ' . (int) $scanned;
+            $scanStmt = $db->prepare($scanSql);
+            $scanStmt->execute($params);
+            $batch = $scanStmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($batch as $row) {
+                $key = (string) $row['card_key'];
+                if (!isset($firstSeen[$key])) {
+                    $firstSeen[$key] = (string) $row['sort_created_at'];
+                }
+            }
+            $scanned += count($batch);
+            if (count($batch) < $chunk) {
+                break; // plus aucun RDV
+            }
+            if (count($firstSeen) >= $needed) {
+                // Assez de cartes, sauf si la dernière ligne lue partage encore la date de la carte frontière.
+                $dates = array_values($firstSeen);
+                rsort($dates);
+                $lastScanned = (string) $batch[count($batch) - 1]['sort_created_at'];
+                if (strcmp($lastScanned, $dates[$needed - 1]) < 0) {
+                    break;
+                }
+            }
+            $chunk *= 2;
+        }
+        $ordered = array_map('strval', array_keys($firstSeen));
+        usort($ordered, static function (string $a, string $b) use ($firstSeen): int {
+            return strcmp($firstSeen[$b], $firstSeen[$a]) ?: strcmp($b, $a);
+        });
+        $keys = array_slice($ordered, $offset, $limit);
 
         $totalCards = 0;
         if (!$skipCount) {
-            $countSql = "
-                SELECT COUNT(*) AS total_cards
-                FROM (
-                    SELECT card_key
-                    FROM ({$innerSql}) card_src
-                    GROUP BY card_key
-                ) counted
-            ";
-            $countStmt = $db->prepare($countSql);
+            $countStmt = $db->prepare("SELECT COUNT(DISTINCT {$cardExpr}) AS total_cards {$fromWhere}");
             $countStmt->execute($params);
             $totalCards = (int) ($countStmt->fetch(PDO::FETCH_ASSOC)['total_cards'] ?? 0);
         }
 
-        $hasMore = count($keys) >= $limit;
+        $hasMore = count($ordered) > $offset + count($keys);
         if (!$skipCount && $totalCards > 0) {
             $hasMore = ($offset + count($keys)) < $totalCards;
         }
@@ -166,7 +181,9 @@ final class AppointmentListCards
         }
 
         $cardExpr = self::cardKeyExpr('a');
-        $fromWhere = preg_replace('/^\s*SELECT[\s\S]*?\bFROM\b/i', 'FROM', $listSql, 1);
+        // Classement limité aux RDV des cartes de la page (index id / creation_batch_id), pas à toute la table.
+        $restrictedSql = self::appendCardKeysFilter($listSql, $cardKeys, $params);
+        $fromWhere = preg_replace('/^\s*SELECT[\s\S]*?\bFROM\b/i', 'FROM', $restrictedSql, 1);
         if (!is_string($fromWhere) || $fromWhere === '' || preg_match('/^\s*SELECT\b/i', $fromWhere)) {
             throw new RuntimeException('SQL liste RDV invalide pour IDs représentatifs');
         }

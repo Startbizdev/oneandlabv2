@@ -21,6 +21,13 @@ apps/web/
 /data/
 /backups/
 
+# --- Dossiers personnels lourds (vidéos, venv Python, PDF, rapports) : jamais dans le build mobile ---
+/marketing/
+/artifacts/
+/DOCSHDS/
+/research_notes/
+/reports/
+
 # --- Cursor / plans locaux ---
 .cursor/
 **/.cursor/

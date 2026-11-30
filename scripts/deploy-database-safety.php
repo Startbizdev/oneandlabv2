@@ -95,6 +95,8 @@ if ($mode === 'backup') {
     echo applyMigration136PpaPharmacyOrder($db, $releaseRoot . '/database/migrations') . "\n";
     // 137 : patient-record-migrations.php est déjà chargé plus haut.
     echo applyMigration137PatientRelativesPhoto($db, $releaseRoot . '/database/migrations') . "\n";
+    require_once $releaseRoot . '/backend/scripts/migrations/performance-migrations.php';
+    echo applyMigration138AppointmentsListSortIndexes($db, $releaseRoot . '/database/migrations') . "\n";
 } elseif ($mode === 'verify') {
     require_once dirname(__DIR__) . '/backend/scripts/migrations/assistant-migrations.php';
     $before=json_decode(file_get_contents($dir.'/counts-before.json'),true,512,JSON_THROW_ON_ERROR);

@@ -440,7 +440,7 @@ function handleNotificationClick(item: { disabled?: boolean; click?: () => void 
 }
 
 // Cloche : badge = total serveur, « tout lire » en un appel (toutes les non lues, pas seulement les 10 affichées)
-const { unreadCount, refreshUnreadCount, markAllRead: markAllNotificationsAsRead } = useBellUnread();
+const { unreadCount, unreadChangedSinceLastPoll, markAllRead: markAllNotificationsAsRead } = useBellUnread();
 
 watch(notificationsMenuOpen, async (isOpen) => {
   if (isOpen) await markAllNotificationsAsRead();
@@ -557,7 +557,8 @@ const notificationItems = computed<Array<{ label: string; description?: string; 
 const { start: startPolling } = usePolling(
   async () => {
     if (isAuthenticated.value) {
-      void refreshUnreadCount();
+      // Requête légère d'abord : la liste n'est rechargée que si le total non lu a bougé.
+      if (!(await unreadChangedSinceLastPoll())) return;
       const res = await apiFetch('/notifications?limit=10', { method: 'GET' });
       if (res && res.success) notifications.value = res.data;
     }
@@ -574,9 +575,7 @@ onMounted(async () => {
   window.addEventListener('scroll', onScroll, { passive: true });
 
   if (isAuthenticated.value) {
-    void refreshUnreadCount();
-    const res = await apiFetch('/notifications?limit=10', { method: 'GET' });
-    if (res && res.success) notifications.value = res.data;
+    // Le polling charge les notifications dès son démarrage (pas de double chargement).
     startPolling();
   }
 });
