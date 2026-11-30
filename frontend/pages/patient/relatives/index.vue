@@ -51,9 +51,11 @@
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-start gap-3 flex-1 min-w-0">
               <div class="flex-shrink-0">
-                <div class="w-12 h-12 rounded-xl bg-primary-50 flex items-center justify-center text-primary-900 font-semibold text-lg">
-                  {{ getInitials(relative.first_name, relative.last_name) }}
-                </div>
+                <RelativePhotoAvatar
+                  :photo-api-path="relative.photo_api_path"
+                  :first-name="relative.first_name"
+                  :last-name="relative.last_name"
+                />
               </div>
               <div class="flex-1 min-w-0">
                 <h3 class="text-lg font-normal text-gray-900 dark:text-gray-100 truncate group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
@@ -159,6 +161,51 @@
           @submit="saveRelative"
           class="space-y-4"
         >
+          <div v-if="editingRelative" class="flex items-center gap-4">
+            <RelativePhotoAvatar
+              size="lg"
+              :photo-api-path="editingRelative.photo_api_path"
+              :first-name="relativeForm.first_name"
+              :last-name="relativeForm.last_name"
+            />
+            <div class="flex flex-col items-start gap-2 min-w-0">
+              <p class="text-sm text-gray-500 dark:text-gray-400">
+                La photo remplace les initiales sur vos écrans.
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <UButton
+                  size="sm"
+                  color="primary"
+                  variant="outline"
+                  icon="i-lucide-camera"
+                  :loading="photoSaving"
+                  :disabled="photoSaving"
+                  @click="photoInput?.click()"
+                >
+                  {{ editingRelative.photo_api_path ? 'Changer la photo' : 'Ajouter une photo' }}
+                </UButton>
+                <UButton
+                  v-if="editingRelative.photo_api_path"
+                  size="sm"
+                  color="error"
+                  variant="ghost"
+                  icon="i-lucide-trash-2"
+                  :disabled="photoSaving"
+                  @click="removePhoto"
+                >
+                  Supprimer la photo
+                </UButton>
+              </div>
+              <input
+                ref="photoInput"
+                type="file"
+                class="hidden"
+                :accept="RELATIVE_PHOTO_ACCEPT"
+                @change="onPhotoSelected"
+              >
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <UFormField label="Prénom" name="first_name" required>
               <UInput
@@ -246,7 +293,12 @@
             </div>
           </div>
         </UForm>
-        <UAlert v-else title="Dossier du proche indisponible" color="error" variant="soft">
+        <RelativeDocumentsPanel
+          v-if="editingRelative?.id && !loadingRelative && !relativeLoadError"
+          :relative-id="String(editingRelative.id)"
+          class="mt-6 border-t border-default pt-6"
+        />
+        <UAlert v-else-if="relativeLoadError" title="Dossier du proche indisponible" color="error" variant="soft">
           <template #actions><UButton label="Recharger le proche" color="neutral" variant="outline" @click="editRelative(editingRelative)" /></template>
         </UAlert>
       </template>
@@ -297,6 +349,7 @@
 <script setup lang="ts">
 import { resolveUiColor } from '~/utils/ui-appearance';
 import { apiFetch } from '~/utils/api';
+import { RELATIVE_PHOTO_ACCEPT, RelativePhotoError, prepareRelativePhoto } from '~/utils/relative-photo';
 
 definePageMeta({
   layout: 'patient',
@@ -319,6 +372,8 @@ const loadingRelative = ref(false);
 const showCreateModal = ref(false);
 const showDeleteModal = ref(false);
 const editingRelative = ref<any>(null);
+const photoSaving = ref(false);
+const photoInput = ref<HTMLInputElement | null>(null);
 const deletingRelative = ref<any>(null);
 
 // Formulaire
@@ -493,6 +548,56 @@ const editRelative = async (relative: any) => {
   }
 };
 
+/** Nouvelle photo (ou suppression) : fiche ouverte et liste mises à jour. */
+const applyPhoto = (relativeId: string, photoApiPath: string | null) => {
+  if (editingRelative.value && String(editingRelative.value.id) === relativeId) {
+    editingRelative.value = { ...editingRelative.value, photo_api_path: photoApiPath };
+  }
+  relatives.value = relatives.value.map(r => (String(r.id) === relativeId ? { ...r, photo_api_path: photoApiPath } : r));
+};
+
+const onPhotoSelected = async (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  const relativeId = editingRelative.value ? String(editingRelative.value.id) : '';
+  if (!file || !relativeId || photoSaving.value) return;
+  photoSaving.value = true;
+  try {
+    const blob = await prepareRelativePhoto(file);
+    const body = new FormData();
+    body.append('file', blob, 'proche.jpg');
+    const response = await apiFetch(`/patient-relatives/${encodeURIComponent(relativeId)}/photo`, { method: 'POST', body });
+    if (!response.success) throw new Error(response.error || 'Impossible d’enregistrer la photo');
+    applyPhoto(relativeId, response.data?.photo_api_path ?? null);
+    toast.add({ title: 'Photo enregistrée', color: 'green' });
+  } catch (error: any) {
+    toast.add({
+      title: 'Photo non enregistrée',
+      description: error instanceof RelativePhotoError || error?.message ? error.message : 'Réessayez plus tard.',
+      color: 'red',
+    });
+  } finally {
+    photoSaving.value = false;
+  }
+};
+
+const removePhoto = async () => {
+  const relativeId = editingRelative.value ? String(editingRelative.value.id) : '';
+  if (!relativeId || photoSaving.value) return;
+  photoSaving.value = true;
+  try {
+    const response = await apiFetch(`/patient-relatives/${encodeURIComponent(relativeId)}/photo`, { method: 'DELETE' });
+    if (!response.success) throw new Error(response.error || 'Impossible de supprimer la photo');
+    applyPhoto(relativeId, null);
+    toast.add({ title: 'Photo supprimée', color: 'green' });
+  } catch (error: any) {
+    toast.add({ title: 'Erreur', description: error?.message || 'Impossible de supprimer la photo', color: 'red' });
+  } finally {
+    photoSaving.value = false;
+  }
+};
+
 const deleteRelative = (relative: any) => {
   deletingRelative.value = relative;
   showDeleteModal.value = true;
@@ -596,12 +701,6 @@ const getRelationshipIcon = (type: string) => {
     other: 'i-lucide-user',
   };
   return icons[type] || 'i-lucide-user';
-};
-
-const getInitials = (firstName: string, lastName: string) => {
-  const first = firstName?.charAt(0).toUpperCase() || '';
-  const last = lastName?.charAt(0).toUpperCase() || '';
-  return `${first}${last}` || '?';
 };
 
 const formatDate = (date: string) => {

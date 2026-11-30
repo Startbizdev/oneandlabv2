@@ -76,11 +76,7 @@ export async function uploadPatientProfileDocuments(
   return failed;
 }
 
-export const RELATIVE_PROFILE_UPLOAD_TYPES = [
-  'carte_vitale',
-  'carte_mutuelle',
-  'attestation_droits_ame',
-] as const;
+export const RELATIVE_PROFILE_UPLOAD_TYPES = ['carte_vitale', 'carte_mutuelle', 'attestation_droits_ame'] as const;
 
 export type RelativeProfileUploadType = (typeof RELATIVE_PROFILE_UPLOAD_TYPES)[number];
 
@@ -101,14 +97,17 @@ export async function fetchPatientProfile(userId: string) {
 }
 
 /** Historique dossier patient staff — même payload déchiffré que la liste RDV (créneaux, soins, assignés). */
-export async function fetchStaffPatientHistoryAppointments(patientId: string) {
+export async function fetchStaffPatientHistoryAppointments(patientId: string, page = 1) {
+  // Le serveur plafonne à 50 par page : l'écran charge les pages suivantes au défilement.
   const { appointments, pagination } = await fetchAppointmentsPaginated({
     patient_id: patientId,
-    page: 1,
-    limit: 120,
+    page,
+    limit: STAFF_PATIENT_HISTORY_PAGE_SIZE,
   });
-  return { appointments, total: pagination.total };
+  return { appointments, total: pagination.total, page: pagination.page, hasMore: pagination.has_more };
 }
+
+export const STAFF_PATIENT_HISTORY_PAGE_SIZE = 50;
 
 export async function fetchPatientDocuments(userId: string) {
   return fetchProfileDocuments({ userId });
@@ -148,22 +147,16 @@ export async function fetchProfileDocuments(params: FetchProfileDocumentsParams 
     qs.set('user_id', params.userId);
   }
   const query = qs.toString();
-  return api.get<PatientDocumentRow[]>(
-    query ? `/patient-documents?${query}` : '/patient-documents',
-  );
+  return api.get<PatientDocumentRow[]>(query ? `/patient-documents?${query}` : '/patient-documents');
 }
 
-export function filterCoverageProfileDocuments(
-  rows: PatientDocumentRow[] | undefined,
-): PatientDocumentRow[] {
+export function filterCoverageProfileDocuments(rows: PatientDocumentRow[] | undefined): PatientDocumentRow[] {
   return (rows ?? []).filter((row) =>
     PATIENT_PROFILE_UPLOAD_TYPES.includes(row.document_type as PatientProfileUploadType),
   );
 }
 
-export function mapProfileDocumentsByType(
-  rows: PatientDocumentRow[] | undefined,
-): Record<string, PatientDocumentRow> {
+export function mapProfileDocumentsByType(rows: PatientDocumentRow[] | undefined): Record<string, PatientDocumentRow> {
   const map: Record<string, PatientDocumentRow> = {};
   for (const row of rows ?? []) {
     const t = row.document_type;

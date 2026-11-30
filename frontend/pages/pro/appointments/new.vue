@@ -2,7 +2,8 @@
   <ClientOnly>
     <DashboardMultiAppointmentWizard
       base-path="/pro"
-      selection-title="Quels soins pour ce rendez-vous ?"
+      :selection-title="nursingOnly ? 'Quels soins infirmiers pour cette visite ?' : 'Quels soins pour ce rendez-vous ?'"
+      :restrict-category-types="nursingOnly ? ['nursing'] : undefined"
     />
     <template #fallback>
       <div
@@ -24,5 +25,9 @@ definePageMeta({
   role: 'pro',
 });
 
-useHead({ title: 'Nouveau rendez-vous – Professionnel' });
+// « Réserver une visite de soins » (compte officine) : seuls les soins infirmiers sont proposés.
+const route = useRoute();
+const nursingOnly = computed(() => route.query.care_type === 'nursing');
+
+useHead({ title: () => (nursingOnly.value ? 'Réserver une visite de soins' : 'Nouveau rendez-vous – Professionnel') });
 </script>

@@ -54,11 +54,9 @@ export const queryKeys = {
   profile: {
     user: (id: string) => ['profile', 'user', id] as const,
     fullUser: (id: string) => ['profile', 'user', id, 'full'] as const,
-    coverageZones: (ownerId: string, role: string) =>
-      ['profile', 'coverage-zones', ownerId, role] as const,
+    coverageZones: (ownerId: string, role: string) => ['profile', 'coverage-zones', ownerId, role] as const,
     nursePreferences: ['profile', 'nurse-category-preferences'] as const,
-    publicProvider: (type: 'nurse' | 'lab', slug: string) =>
-      ['profile', 'public', type, slug] as const,
+    publicProvider: (type: 'nurse' | 'lab', slug: string) => ['profile', 'public', type, slug] as const,
     providerName: (providerId: string) => ['profile', 'provider-name', providerId] as const,
   },
   documents: {
@@ -103,5 +101,6 @@ export const queryKeys = {
       ['pharmacy-orders', 'catalog', postal, mode, patientId] as const,
     pharmacy: (id: string) => ['pharmacy-orders', 'pharmacy', id] as const,
     favorites: (userId: string) => ['pharmacy-orders', 'favorites', userId] as const,
+    patientFile: (patientId: string) => ['pharmacy-orders', 'list', 'patient-file', patientId] as const,
   },
 } as const;

@@ -7,7 +7,9 @@ import {
   Pill,
   QrCode,
   Share2,
+  ShoppingBag,
   Sparkles,
+  Stethoscope,
   Store,
 } from 'lucide-react-native';
 import type { SettingsRowProps } from '@/components/ui/SettingsRow';
@@ -32,6 +34,23 @@ export default function ProMore() {
   const nav = (href: Href) => router.push(href);
   const rxEnabled = prescriptionGenerationEnabled(user);
   const rxInTabBar = SHOW_PRESCRIPTIONS_TAB_NAV && rxEnabled;
+
+  // Compte officine : raccourcis dédiés ; la pharmacie est le compte connecté, rien à ressaisir.
+  const pharmacyShortcuts: SettingsRowProps[] = [];
+  if (isOwnPharmacy) {
+    pharmacyShortcuts.push({
+      icon: Stethoscope,
+      label: 'Réserver une visite de soins',
+      onPress: () => nav({ pathname: '/(pro)/appointments/new', params: { care_type: 'nursing' } }),
+    });
+    if (pharmacyCanOrder) {
+      pharmacyShortcuts.push({
+        icon: ShoppingBag,
+        label: 'Commander Pharma',
+        onPress: () => nav('/(pro)/commandes-pharmacie/new'),
+      });
+    }
+  }
 
   const activity: SettingsRowProps[] = [
     { icon: CalendarPlus, label: 'Nouveau rendez-vous', onPress: () => nav('/(pro)/appointments/new') },
@@ -66,6 +85,7 @@ export default function ProMore() {
         roleLabel="Professionnel de santé"
         legalHref="/(pro)/informations-legales"
         sections={[
+          ...(pharmacyShortcuts.length ? [{ title: 'Pharmacie', items: pharmacyShortcuts }] : []),
           { title: 'Activité', items: activity },
           { title: 'Professionnel', items: professional },
         ]}

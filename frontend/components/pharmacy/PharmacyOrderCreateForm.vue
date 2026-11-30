@@ -39,7 +39,7 @@
       </template>
       <UFormField label="Bénéficiaire" name="beneficiary">
         <USelect
-          v-model="selfRelativeId"
+          v-model="beneficiarySelectValue"
           :items="beneficiaryOptions"
           value-key="value"
           class="w-full"
@@ -70,6 +70,39 @@
       </div>
       <UFormField v-else-if="!isOwnPharmacy" label="Pharmacie" name="pharmacy" class="mt-3">
         <div class="flex flex-col gap-2">
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <UInput
+              v-model="pharmacySearch"
+              icon="i-lucide-search"
+              placeholder="Rechercher une pharmacie par nom"
+              aria-label="Rechercher une pharmacie par nom"
+              class="min-w-0 flex-1"
+            />
+            <div class="flex gap-1 rounded-lg bg-elevated p-1" role="radiogroup" aria-label="Trier les pharmacies">
+              <UButton
+                v-for="option in [
+                  { value: 'arrondissement', label: 'Arrondissement', icon: 'i-lucide-map-pin' },
+                  { value: 'distance', label: 'À proximité', icon: 'i-lucide-locate-fixed' },
+                ] as const"
+                :key="option.value"
+                type="button"
+                size="sm"
+                :icon="option.icon"
+                :color="pharmacySort === option.value ? 'primary' : 'neutral'"
+                :variant="pharmacySort === option.value ? 'soft' : 'ghost'"
+                role="radio"
+                :aria-checked="pharmacySort === option.value"
+                :loading="option.value === 'distance' && geoStatus === 'loading'"
+                @click="selectPharmacySort(option.value)"
+              >
+                {{ option.label }}
+              </UButton>
+            </div>
+          </div>
+          <p v-if="pharmacySortNotice" class="text-xs text-muted">{{ pharmacySortNotice }}</p>
+          <p v-if="pharmacySearch.trim() && !visiblePharmacyRows.length" class="text-sm text-muted">
+            Aucune pharmacie ne correspond à « {{ pharmacySearch.trim() }} ».
+          </p>
           <div v-for="pharmacy in visiblePharmacyRows" :key="pharmacy.id" class="flex items-center gap-2">
           <button
             type="button"
@@ -94,6 +127,7 @@
               <span class="block truncate text-sm font-medium">{{ pharmacy.display_name }}</span>
               <span v-if="pharmacy.id === pinnedPharmacyId" class="block text-xs text-primary">Pharmacie du QR code</span>
               <span v-else-if="pharmacy.postal_code" class="block text-xs text-muted">{{ pharmacy.postal_code }}</span>
+              <span v-if="pharmacyMeta(pharmacy)" class="block text-xs text-muted">{{ pharmacyMeta(pharmacy) }}</span>
             </span>
             <UIcon
               v-if="pharmacyId === pharmacy.id"
@@ -294,6 +328,17 @@
 import type { PharmacyFulfillmentMode } from '@oneandlab/shared-types';
 import { PHARMACY_FULFILLMENT_LABELS } from '@oneandlab/shared-constants';
 import type { StaffHubPatientItem } from '@oneandlab/shared-types';
+import {
+  effectivePharmacySort,
+  filterPharmaciesByName,
+  formatPharmacyDistance,
+  lastUsedPharmacyId,
+  parisBookingClock,
+  pharmacyDistanceKm,
+  sortPharmacyCatalog,
+  type GeoPoint,
+  type PharmacyCatalogSort,
+} from '@oneandlab/shared-utils';
 import { apiFetch } from '~/utils/api';
 import { fetchStaffPatientHubSearch } from '~/utils/staff-patient-hub-search';
 import {
@@ -352,10 +397,11 @@ const showOtherPharmacies = ref(false);
 const profileOpen = ref(false);
 const selfRelativeId = ref('');
 const selfRelatives = ref<Array<{ id: string; first_name?: string; last_name?: string }>>([]);
-const desiredDate = ref(new Date().toISOString().slice(0, 10));
+// Date du jour à Paris : le serveur valide en Europe/Paris (toISOString donnait la veille entre minuit et 1–2 h).
+const desiredDate = ref(parisBookingClock().date);
 const deliveryAddress = ref('');
-const todayIso = new Date().toISOString().slice(0, 10);
-const maximumDateIso = new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10);
+const todayIso = parisBookingClock().date;
+const maximumDateIso = parisBookingClock(Date.now() + 90 * 86400000).date;
 
 const docsLoading = ref(false);
 const ordonnanceOptions = ref<{ label: string; value: string }[]>([]);
@@ -392,13 +438,25 @@ watch(patientSearch, (q) => {
   }, 250);
 });
 
+// Déclaré avant le watch immédiat : sinon loadPatients lit la variable avant son initialisation.
+let patientsRequest = 0;
+
 watch(debouncedPatientSearch, () => {
   if (forSelf.value) return;
   void loadPatients();
 }, { immediate: true });
 
+// Le menu refuse une valeur vide : « Moi » passe par une valeur sentinelle, `selfRelativeId` reste '' pour soi.
+const SELF_BENEFICIARY = 'self';
+const beneficiarySelectValue = computed({
+  get: () => selfRelativeId.value || SELF_BENEFICIARY,
+  set: (value: string) => {
+    selfRelativeId.value = value === SELF_BENEFICIARY ? '' : value;
+  },
+});
+
 const beneficiaryOptions = computed(() => [
-  { value: '', label: 'Moi' },
+  { value: SELF_BENEFICIARY, label: 'Moi' },
   ...selfRelatives.value.map((relative) => ({
     value: relative.id,
     label: `${relative.first_name ?? ''} ${relative.last_name ?? ''}`.trim() || 'Proche',
@@ -436,9 +494,60 @@ const pharmacyCatalogOpen = computed(() => pharmacyCatalog.value.filter((item) =
   item.id === pinnedPharmacyId || pharmacyOpenOnDate(item, fulfillmentMode.value, desiredDate.value)
 )));
 
+const pharmacySearch = ref('');
+const pharmacySort = ref<PharmacyCatalogSort>('arrondissement');
+const geoOrigin = ref<GeoPoint | null>(null);
+const geoStatus = ref<'idle' | 'loading' | 'granted' | 'denied' | 'unavailable'>('idle');
+const appliedPharmacySort = computed(() => effectivePharmacySort({ sort: pharmacySort.value, origin: geoOrigin.value }));
+const lastUsedId = computed(() => lastUsedPharmacyId(pharmacyCatalogOpen.value));
+
+/** Proximité : position demandée au choix de ce tri ; refusée, la liste reste triée par arrondissement. */
+function selectPharmacySort(next: PharmacyCatalogSort) {
+  pharmacySort.value = next;
+  if (next !== 'distance' || geoOrigin.value || geoStatus.value === 'loading') return;
+  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    geoStatus.value = 'unavailable';
+    return;
+  }
+  geoStatus.value = 'loading';
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      geoOrigin.value = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      geoStatus.value = 'granted';
+    },
+    (err) => {
+      geoStatus.value = err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable';
+    },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+  );
+}
+
+const pharmacySortNotice = computed(() => {
+  if (pharmacySort.value !== 'distance') return null;
+  if (geoStatus.value === 'loading') return 'Recherche de votre position…';
+  if (geoStatus.value === 'denied') {
+    return 'Localisation refusée : pharmacies triées par arrondissement. Autorisez-la dans votre navigateur pour trier par proximité.';
+  }
+  if (geoStatus.value === 'unavailable') return 'Position indisponible : pharmacies triées par arrondissement.';
+  return null;
+});
+
+function pharmacyMeta(pharmacy: PharmacyCatalogRow): string | null {
+  const parts = [
+    pharmacy.id === lastUsedId.value ? 'Dernière utilisée' : null,
+    appliedPharmacySort.value === 'distance' ? formatPharmacyDistance(pharmacyDistanceKm(pharmacy, geoOrigin.value)) : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(' · ') : null;
+}
+
 const pharmacySplit = computed(() => {
   const ownId = isOwnPharmacy.value ? selfUserId() : '';
-  return splitPharmacyCatalog(withOwnPharmacyOption(pharmacyCatalogOpen.value, ownId), ownId, pinnedPharmacyId);
+  const sorted = sortPharmacyCatalog(pharmacyCatalogOpen.value, {
+    sort: pharmacySort.value,
+    origin: geoOrigin.value,
+    postalCode: postalCode.value,
+  });
+  return splitPharmacyCatalog(withOwnPharmacyOption(sorted, ownId), ownId, pinnedPharmacyId);
 });
 
 watch(desiredDate, () => {
@@ -455,6 +564,10 @@ const pinnedPharmacyMissing = computed(() => (
 ));
 
 const visiblePharmacyRows = computed(() => {
+  // Recherche par nom : sur tout le catalogue ouvert ce jour-là, sans accents ni casse.
+  if (pharmacySearch.value.trim()) {
+    return filterPharmaciesByName([...pharmacySplit.value.preferred, ...pharmacySplit.value.others], pharmacySearch.value);
+  }
   if (pharmacySplit.value.preferred.length > 0 && !showOtherPharmacies.value) {
     return pharmacySplit.value.preferred;
   }
@@ -469,7 +582,7 @@ const visiblePharmacyOptions = computed(() => {
 });
 
 const otherPharmacyCount = computed(() => (
-  pharmacySplit.value.preferred.length > 0 ? pharmacySplit.value.others.length : 0
+  pharmacySplit.value.preferred.length > 0 && !pharmacySearch.value.trim() ? pharmacySplit.value.others.length : 0
 ));
 
 const favoritePendingId = ref<string | null>(null);
@@ -611,7 +724,6 @@ async function uploadPendingOrdonnances(patientId: string): Promise<string[]> {
   return ids;
 }
 
-let patientsRequest = 0;
 
 /** Admin : annuaire patients (recherche indexée sur toute la base) — le hub `/search` est réservé aux soignants. */
 async function fetchAdminPatientItems(q: string): Promise<StaffHubPatientItem[]> {
@@ -665,7 +777,10 @@ async function loadPharmacies() {
       pharmacyId.value = pinnedPharmacyId;
       return;
     }
-    const patientPharmacy = pharmacyCatalogOpen.value.find((item) => item.is_patient_pharmacy === true);
+    // Rappel : la dernière pharmacie utilisée (ouverte ce jour-là), sinon celle du patient.
+    const recentId = lastUsedPharmacyId(pharmacyCatalogOpen.value);
+    const patientPharmacy = pharmacyCatalogOpen.value.find((item) => item.id === recentId)
+      ?? pharmacyCatalogOpen.value.find((item) => item.is_patient_pharmacy === true);
     if (patientPharmacy && (pharmacyId.value === '' || pharmacyId.value === ownId)) {
       pharmacyId.value = patientPharmacy.id;
       return;

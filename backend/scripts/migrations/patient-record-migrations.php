@@ -7,8 +7,8 @@ require_once __DIR__ . '/lab-network-migrations.php';
 /**
  * Migrations 119 (absence sans date de fin), 121 (téléphones patient), 122 (transmissions),
  * 126 (dossier patient des proches), 128 (remplacement d'ordonnance)
- * et 129 (dates de visite d'un bilan), idempotentes.
- * Partagées entre les scripts apply-migration-119/121/122/126/128/129 et scripts/deploy-database-safety.php.
+ * 129 (dates de visite d'un bilan) et 137 (photo d'un proche), idempotentes.
+ * Partagées entre les scripts apply-migration-119/121/122/126/128/129/137 et scripts/deploy-database-safety.php.
  */
 
 function applyMigration119PatientAbsencesOpenEnd(PDO $pdo, string $migrationsDir): string
@@ -120,4 +120,28 @@ function applyMigration129AppointmentsVisitDates(PDO $pdo, string $migrationsDir
     }
 
     return 'Migration 129 applied: appointments.visit_dates.';
+}
+
+/** Migration 137 : photo chiffrée d'un proche (patient_relatives.photo_*), additive. */
+function applyMigration137PatientRelativesPhoto(PDO $pdo, string $migrationsDir): string
+{
+    $expected = ['photo_path', 'photo_dek', 'photo_mime', 'photo_updated_at'];
+    $present = static fn (): array => $pdo->query("
+        SELECT COLUMN_NAME FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'patient_relatives'
+          AND COLUMN_NAME IN ('photo_path', 'photo_dek', 'photo_mime', 'photo_updated_at')
+    ")->fetchAll(PDO::FETCH_COLUMN);
+    $before = $present();
+    if (count($before) === count($expected)) {
+        return 'Migration 137 verified: patient_relatives.photo_* present.';
+    }
+    if ($before !== []) {
+        throw new RuntimeException('Migration 137 partiellement appliquée (patient_relatives.photo_*) : correction manuelle requise.');
+    }
+    $pdo->exec(readMigrationSql($migrationsDir, '137_patient_relatives_photo.sql'));
+    if (count($present()) !== count($expected)) {
+        throw new RuntimeException('Migration 137 non appliquée : patient_relatives.photo_* absentes.');
+    }
+
+    return 'Migration 137 applied: patient_relatives.photo_*.';
 }

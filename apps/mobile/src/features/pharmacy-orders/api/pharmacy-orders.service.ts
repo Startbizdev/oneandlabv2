@@ -61,6 +61,28 @@ export async function fetchPharmacyOrders(
   return api.get<PharmacyOrder[]>(`/pharmacy-orders?${params.toString()}`);
 }
 
+export type PatientFileOrdersPage = { orders: PharmacyOrder[]; page: number; pages: number; total: number };
+
+/** Commandes d'un dossier patient vues depuis sa fiche (soignant ou pharmacie partie à la commande), récentes d'abord. */
+export async function fetchPatientFilePharmacyOrders(
+  patientId: string,
+  page = 1,
+  limit = 20,
+): Promise<PatientFileOrdersPage> {
+  const params = new URLSearchParams({
+    scope: 'patient_file',
+    patient_id: patientId,
+    page: String(page),
+    limit: String(limit),
+  });
+  const res = await api.get<PharmacyOrder[]>(`/pharmacy-orders?${params.toString()}`);
+  if (!res.success || !Array.isArray(res.data)) {
+    throw new Error(res.error ?? 'Commandes indisponibles');
+  }
+  const p = res.pagination as { page?: number; pages?: number; total?: number } | undefined;
+  return { orders: res.data, page: p?.page ?? page, pages: p?.pages ?? 1, total: p?.total ?? res.data.length };
+}
+
 export async function fetchPharmacyOrder(orderId: string) {
   return api.get<PharmacyOrder>(`/pharmacy-orders/${encodeURIComponent(orderId)}`);
 }
@@ -87,14 +109,9 @@ export async function attachPharmacyOrderPrescriptions(orderId: string, document
 }
 
 export async function fetchPharmacyOrderMessages(orderId: string) {
-  return api.get<PharmacyOrderMessagesResponse>(
-    `/pharmacy-orders/${encodeURIComponent(orderId)}/messages`,
-  );
+  return api.get<PharmacyOrderMessagesResponse>(`/pharmacy-orders/${encodeURIComponent(orderId)}/messages`);
 }
 
 export async function postPharmacyOrderMessage(orderId: string, body: string) {
-  return api.post<PharmacyOrderMessage>(
-    `/pharmacy-orders/${encodeURIComponent(orderId)}/messages`,
-    { body },
-  );
+  return api.post<PharmacyOrderMessage>(`/pharmacy-orders/${encodeURIComponent(orderId)}/messages`, { body });
 }

@@ -16,6 +16,8 @@ export interface PatientRelative {
   email?: string;
   phone?: string;
   address?: AddressPayload | null;
+  /** Photo importée, chemin relatif à la base d'API (servie avec authentification) ; null → avatar dessiné. */
+  photo_api_path?: string | null;
 }
 
 export function relativeRelationshipType(r: PatientRelative): string {
@@ -70,5 +72,26 @@ export async function updatePatientRelative(
 export async function deletePatientRelative(id: string) {
   const response = await api.delete(`/patient-relatives/${encodeURIComponent(id)}`);
   if (!response.success) throw new Error(response.error ?? 'Impossible de supprimer le proche');
+  return response;
+}
+
+/** Photo JPEG déjà recadrée et compressée (`pickRelativePhoto`). */
+export async function uploadPatientRelativePhoto(
+  id: string,
+  photo: { uri: string; fileName: string; mimeType: string },
+) {
+  const fd = new FormData();
+  fd.append('file', { uri: photo.uri, name: photo.fileName, type: photo.mimeType });
+  const response = await api.postForm<{ photo_api_path: string }>(
+    `/patient-relatives/${encodeURIComponent(id)}/photo`,
+    fd,
+  );
+  if (!response.success) throw new Error(response.error ?? 'Impossible d’enregistrer la photo');
+  return response;
+}
+
+export async function deletePatientRelativePhoto(id: string) {
+  const response = await api.delete(`/patient-relatives/${encodeURIComponent(id)}/photo`);
+  if (!response.success) throw new Error(response.error ?? 'Impossible de supprimer la photo');
   return response;
 }

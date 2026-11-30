@@ -5,6 +5,7 @@ require_once __DIR__ . '/../lib/Crypto.php';
 require_once __DIR__ . '/../lib/Logger.php';
 require_once __DIR__ . '/../lib/DatabaseTransaction.php';
 require_once __DIR__ . '/../lib/RelativeProfile.php';
+require_once __DIR__ . '/../lib/RelativePhoto.php';
 require_once __DIR__ . '/../lib/search/PersonSearchIndex.php';
 
 /**
@@ -357,8 +358,15 @@ class PatientRelative
             return false;
         }
 
+        $photoStmt = $this->db->prepare('SELECT photo_path FROM patient_relatives WHERE id = ? AND patient_id = ?');
+        $photoStmt->execute([$id, $patientId]);
+        $photoPath = $photoStmt->fetchColumn();
+
         $stmt = $this->db->prepare('DELETE FROM patient_relatives WHERE id = ? AND patient_id = ?');
         $result = $stmt->execute([$id, $patientId]);
+        if ($result && is_string($photoPath) && $photoPath !== '') {
+            RelativePhoto::deleteFile($photoPath);
+        }
         PersonSearchIndex::safeReindex($this->db, 'relative', $id);
         if (!empty($relative['profile_id'])) {
             RelativeProfile::forget((string) $relative['profile_id']);
@@ -417,6 +425,8 @@ class PatientRelative
                 $relative['birth_date_encrypted'],
                 $relative['birth_date_dek']
             ) : null,
+            // Chemin d'API (relatif à /api) de la photo importée ; null → avatar dessiné.
+            'photo_api_path' => RelativePhoto::apiPath($relative),
             'created_at' => $relative['created_at'],
             'updated_at' => $relative['updated_at'],
         ];

@@ -72,6 +72,7 @@ $checks = [
     '126 patient_relatives.profile_id' => "SHOW COLUMNS FROM patient_relatives LIKE 'profile_id'",
     '127 nurse_collaborations' => "SHOW TABLES LIKE 'nurse_collaborations'",
     '128 medical_documents.replaced_by_document_id' => "SHOW COLUMNS FROM medical_documents LIKE 'replaced_by_document_id'",
+    '137 patient_relatives.photo_path' => "SHOW COLUMNS FROM patient_relatives LIKE 'photo_path'",
     '109 Pansement-plaie wound_type lourd' => "
         SELECT 1
         FROM care_category_options cco

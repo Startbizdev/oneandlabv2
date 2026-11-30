@@ -70,9 +70,10 @@ if ($user['role'] === 'patient') {
     exit;
 }
 
-// Patient / staff : optionnellement relative_id pour les documents d'un proche
+// Patient / staff / admin : optionnellement relative_id pour les documents d'un proche
+// (propriété vérifiée par resolveProfileDocumentsTarget : le proche doit appartenir au titulaire user_id).
 $relativeId = null;
-$rolesWithRelativeUpload = ['patient', 'preleveur', 'pro', 'nurse', 'lab', 'subaccount'];
+$rolesWithRelativeUpload = ['patient', 'preleveur', 'pro', 'nurse', 'lab', 'subaccount', 'super_admin'];
 if (in_array($user['role'], $rolesWithRelativeUpload, true)) {
     $relativeId = isset($_POST['relative_id']) ? trim((string) $_POST['relative_id']) : null;
     if ($relativeId !== null && $relativeId === '') {

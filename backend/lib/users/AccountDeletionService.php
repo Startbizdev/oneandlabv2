@@ -95,6 +95,11 @@ final class AccountDeletionService
                 $filesNotDeleted++;
             }
         }
+        foreach ($result['relative_photo_paths'] as $photoPath) {
+            if (!MedicalDocumentsInternal::deleteStoredFile($photoPath)) {
+                $filesNotDeleted++;
+            }
+        }
         if ($filesNotDeleted > 0) {
             error_log(sprintf('AccountDeletionService: %d fichier(s) du profil %s non supprimé(s) du disque', $filesNotDeleted, $userId));
         }
@@ -157,7 +162,7 @@ final class AccountDeletionService
     }
 
     /**
-     * @return array{file_paths: list<string>, deleted_reviews: int}
+     * @return array{file_paths: list<string>, relative_photo_paths: list<string>, deleted_reviews: int}
      */
     private function deletePatientRows(string $userId, string $scope): array
     {
@@ -175,6 +180,10 @@ final class AccountDeletionService
         $systemAccountId = $this->systemAccountId();
 
         $documents = $this->ownProfileDocuments($userId);
+        // Photos des proches : les lignes partent avec le profil (ON DELETE CASCADE), les fichiers après le commit.
+        $photos = $this->db->prepare('SELECT photo_path FROM patient_relatives WHERE patient_id = ? AND photo_path IS NOT NULL');
+        $photos->execute([$userId]);
+        $relativePhotoPaths = array_map('strval', $photos->fetchAll(PDO::FETCH_COLUMN));
 
         $reviews = $this->db->prepare('DELETE FROM reviews WHERE patient_id = ?');
         $reviews->execute([$userId]);
@@ -209,7 +218,11 @@ final class AccountDeletionService
             throw new RuntimeException('Profil non supprimé');
         }
 
-        return ['file_paths' => array_values($documents), 'deleted_reviews' => $deletedReviews];
+        return [
+            'file_paths' => array_values($documents),
+            'relative_photo_paths' => $relativePhotoPaths,
+            'deleted_reviews' => $deletedReviews,
+        ];
     }
 
     private function assertNothingActive(string $userId): void

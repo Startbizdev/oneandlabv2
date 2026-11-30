@@ -18,28 +18,16 @@ import { queryKeys } from '@/lib/query-keys';
 import { useToast } from '@/providers/ToastProvider';
 import { handleApiError } from '@/lib/errors/handle-api-error';
 import { pickMedicalDocumentFile } from '@/lib/uploads/pick-medical-document';
-import { downloadMedicalDocument } from '@/lib/downloads/download-medical-document';
+import { openMedicalDocument } from '@/lib/downloads/download-medical-document';
 import { getDocumentTypeLabel } from '@/features/appointments/detail/utils/document-labels';
-import {
-  formatDocumentFileSubtitle,
-  formatDocumentRowTitle,
-} from '@/utils/document-display-name';
+import { formatDocumentFileSubtitle, formatDocumentRowTitle } from '@/utils/document-display-name';
 import { PatientPaginationBar } from '@/features/appointments/detail/components/patient/PatientPaginationBar';
 import { SettingsSection } from '@/components/ui/SettingsSection';
 import type { SettingsRowProps } from '@/components/ui/SettingsRow';
 import { ListRowShell } from '@/components/ui/ListRowShell';
 import { SkeletonList } from '@/components/ui/skeletons';
 import { ErrorState } from '@/components/ui/ErrorState';
-import {
-  AppText,
-  ICON_STROKE_WIDTH,
-  iconSize,
-  radius,
-  spacing,
-  useAppColors,
-  useStyles,
-  type Theme,
-} from '@/theme';
+import { AppText, ICON_STROKE_WIDTH, iconSize, radius, spacing, useAppColors, useStyles, type Theme } from '@/theme';
 
 const PAGE_SIZE = 8;
 
@@ -48,10 +36,10 @@ const DOC_ICONS: Record<string, LucideIcon> = {
   carte_mutuelle: Shield,
 };
 
-const UPLOAD_SLOTS: { key: RelativeProfileUploadType; Icon: LucideIcon }[] = [
-  { key: 'carte_vitale', Icon: CreditCard },
-  { key: 'carte_mutuelle', Icon: Shield },
-];
+/** Un emplacement par type accepté pour un proche (Carte Vitale, mutuelle, attestation de droits / AME). */
+const UPLOAD_SLOTS: { key: RelativeProfileUploadType; Icon: LucideIcon }[] = RELATIVE_PROFILE_UPLOAD_TYPES.map(
+  (key) => ({ key, Icon: DOC_ICONS[key] ?? FileText }),
+);
 
 function uploadSlotDescription(busy: boolean, hasType: boolean): string {
   if (busy) return 'Envoi en cours…';
@@ -87,11 +75,7 @@ export function PatientRelativeDocumentsScreen() {
 
   const existingTypes = useMemo(
     () =>
-      new Set(
-        allDocs
-          .map((d) => d.document_type)
-          .filter((t): t is string => typeof t === 'string' && t.length > 0),
-      ),
+      new Set(allDocs.map((d) => d.document_type).filter((t): t is string => typeof t === 'string' && t.length > 0)),
     [allDocs],
   );
 
@@ -120,7 +104,7 @@ export function PatientRelativeDocumentsScreen() {
   const handleDownload = useCallback(
     async (medicalDocId: string, fileName?: string) => {
       setDownloadingId(medicalDocId);
-      const res = await downloadMedicalDocument(medicalDocId, fileName);
+      const res = await openMedicalDocument(medicalDocId, fileName);
       setDownloadingId(null);
       if (res.ok) {
         await markDownloaded(medicalDocId);
@@ -175,15 +159,13 @@ export function PatientRelativeDocumentsScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             {relativeName ? (
-              <AppText variant="secondary">Carte Vitale et mutuelle de {relativeName}.</AppText>
+              <AppText variant="secondary">
+                Documents de {relativeName}, y compris ceux ajoutés par l'équipe Cary.
+              </AppText>
             ) : null}
             <SettingsSection title="Ajouter" items={uploadItems} />
             {docsQ.isError && !docsQ.data ? (
-              <ErrorState
-                error={docsQ.error}
-                title="Documents indisponibles"
-                onRetry={() => void docsQ.refetch()}
-              />
+              <ErrorState error={docsQ.error} title="Documents indisponibles" onRetry={() => void docsQ.refetch()} />
             ) : allDocs.length > 0 ? (
               <AppText variant="caption" style={styles.sectionTitle} accessibilityRole="header">
                 Enregistrés ({allDocs.length})
@@ -211,9 +193,7 @@ export function PatientRelativeDocumentsScreen() {
                 </View>
               }
               title={label}
-              hint={formatDocumentFileSubtitle(
-                item.created_at,
-              )}
+              hint={formatDocumentFileSubtitle(item.created_at)}
               actions={
                 <DocumentDownloadButton
                   downloaded={isDownloaded(medicalId)}

@@ -5,10 +5,7 @@ import {
 } from '@/features/profile/utils/professional-profile-sheet';
 
 /** Chemins fiche publique Nuxt (parité web). */
-export function providerPublicProfilePath(
-  providerType: 'nurse' | 'lab',
-  slug: string,
-): string {
+export function providerPublicProfilePath(providerType: 'nurse' | 'lab', slug: string): string {
   const s = slug.trim();
   if (!s) return '';
   return providerType === 'nurse' ? `/infirmier/${s}` : `/laboratoire/${s}`;
@@ -38,6 +35,8 @@ export type CreatorOrigin = {
     instagram?: string;
   } | null;
   role?: string;
+  /** `pro` : compte officine, `display_name` porte alors le nom de la pharmacie. */
+  is_pharmacy?: boolean;
 };
 
 export function creatorOriginTitle(origin: CreatorOrigin, viewerRole?: string): string {
@@ -55,7 +54,7 @@ export function creatorOriginTitle(origin: CreatorOrigin, viewerRole?: string): 
     case 'nurse':
       return 'Rendez-vous pris par';
     case 'pro':
-      return 'Professionnel';
+      return origin.is_pharmacy ? 'Pharmacie' : 'Professionnel';
     case 'lab_team':
       return 'Équipe laboratoire';
     default:
@@ -90,11 +89,7 @@ export function isPatientPlatformOrigin(origin?: CreatorOrigin | null): boolean 
 
 /** Créateur affichable côté patient (pro / infirmier / labo — pas soi-même via Cary). */
 export function isCreatorOriginVisibleToPatient(origin: CreatorOrigin): boolean {
-  return (
-    origin.kind === 'pro' ||
-    origin.kind === 'nurse' ||
-    origin.kind === 'lab_team'
-  );
+  return origin.kind === 'pro' || origin.kind === 'nurse' || origin.kind === 'lab_team';
 }
 
 export function assigneeCreatorOriginVisible(
@@ -132,9 +127,7 @@ export type AssigneeProfileSheetState =
     }
   | { kind: 'pro'; profile: ProfessionalProfileData; title: string };
 
-export function professionalProfileFromCreatorOrigin(
-  origin: CreatorOrigin,
-): ProfessionalProfileData | null {
+export function professionalProfileFromCreatorOrigin(origin: CreatorOrigin): ProfessionalProfileData | null {
   if (origin.kind !== 'pro') return null;
   const social = parseProfileSocialLinks(origin.social_links ?? undefined);
   const hasSocial = Boolean(social.facebook || social.linkedin || social.instagram);
@@ -154,13 +147,9 @@ export function professionalProfileFromCreatorOrigin(
 }
 
 /** Fiche web publique (infirmier / labo) ou fiche native pro (sans page publique). */
-export function resolveCreatorOriginProfileSheet(
-  origin: CreatorOrigin,
-): AssigneeProfileSheetState | null {
+export function resolveCreatorOriginProfileSheet(origin: CreatorOrigin): AssigneeProfileSheetState | null {
   const profile = professionalProfileFromCreatorOrigin(origin);
-  const name = profile
-    ? professionalProfileDisplayName(profile)
-    : creatorOriginName(origin);
+  const name = profile ? professionalProfileDisplayName(profile) : creatorOriginName(origin);
   const slug = origin.public_slug?.trim();
   if (origin.kind === 'nurse' && slug) {
     return {
@@ -186,10 +175,7 @@ export function resolveCreatorOriginProfileSheet(
   return null;
 }
 
-export function creatorOriginSubtitle(
-  origin: CreatorOrigin,
-  viewerRole?: string,
-): string | undefined {
+export function creatorOriginSubtitle(origin: CreatorOrigin, viewerRole?: string): string | undefined {
   if (origin.kind === 'patient_platform') {
     return undefined;
   }

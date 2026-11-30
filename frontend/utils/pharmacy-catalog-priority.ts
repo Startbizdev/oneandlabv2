@@ -1,4 +1,5 @@
 import type { PharmacyCatalogItem } from '@oneandlab/shared-types';
+import { lastUsedPharmacyId } from '@oneandlab/shared-utils';
 
 export type PharmacyCatalogRow = PharmacyCatalogItem & {
   is_patient_pharmacy?: boolean;
@@ -6,28 +7,26 @@ export type PharmacyCatalogRow = PharmacyCatalogItem & {
 
 /**
  * `pinnedPharmacyId` : pharmacie choisie via son QR code, affichée en tête des préférées.
- * Ordre des préférées : QR code, pharmacie du patient / du compte, puis favorites du demandeur.
+ * Ordre des préférées : QR code, compte pharmacie, favorites du demandeur, dernière pharmacie utilisée,
+ * puis pharmacies du patient. L'ordre reçu (tri arrondissement / proximité) départage chaque groupe.
  */
 export function splitPharmacyCatalog(
   items: PharmacyCatalogRow[],
   ownPharmacyId: string,
   pinnedPharmacyId = '',
 ): { preferred: PharmacyCatalogRow[]; others: PharmacyCatalogRow[] } {
-  const preferred: PharmacyCatalogRow[] = [];
-  const favorites: PharmacyCatalogRow[] = [];
+  const lastUsed = lastUsedPharmacyId(items);
+  const groups: PharmacyCatalogRow[][] = [[], [], [], [], []];
   const others: PharmacyCatalogRow[] = [];
   for (const item of items) {
-    if (pinnedPharmacyId !== '' && item.id === pinnedPharmacyId) {
-      preferred.unshift(item);
-    } else if (item.is_patient_pharmacy === true || (ownPharmacyId !== '' && item.id === ownPharmacyId)) {
-      preferred.push(item);
-    } else if (item.is_favorite === true) {
-      favorites.push(item);
-    } else {
-      others.push(item);
-    }
+    if (pinnedPharmacyId !== '' && item.id === pinnedPharmacyId) groups[0].push(item);
+    else if (ownPharmacyId !== '' && item.id === ownPharmacyId) groups[1].push(item);
+    else if (item.is_favorite === true) groups[2].push(item);
+    else if (item.id === lastUsed) groups[3].push(item);
+    else if (item.is_patient_pharmacy === true) groups[4].push(item);
+    else others.push(item);
   }
-  return { preferred: [...preferred, ...favorites], others };
+  return { preferred: groups.flat(), others };
 }
 
 /** Le compte pharmacie reste choisissable même s'il est absent du catalogue filtré. */

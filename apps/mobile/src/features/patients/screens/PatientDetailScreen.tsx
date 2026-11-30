@@ -33,6 +33,7 @@ import {
   fetchStaffPatientHistoryAppointments,
   filterCoverageProfileDocuments,
 } from '../api/patient-profile.service';
+import { fetchPatientFilePharmacyOrders } from '@/features/pharmacy-orders/api/pharmacy-orders.service';
 import { useStaffPatientProfile } from '../hooks/use-staff-patient-profile';
 import { useAuthStore } from '@/store/auth-store';
 import { deletePatient } from '../api/patients.service';
@@ -90,8 +91,12 @@ function PatientDossier({ rolePrefix, patientId }: { rolePrefix: StaffRoutePrefi
   const historyQ = useQuery({
     queryKey: queryKeys.patients.historyCount(patientId),
     queryFn: async () => {
-      const { total } = await fetchStaffPatientHistoryAppointments(patientId);
-      return total;
+      // Rendez-vous + commandes pharmacie : un échec des commandes ne masque pas le compteur des RDV.
+      const [appointments, orders] = await Promise.all([
+        fetchStaffPatientHistoryAppointments(patientId),
+        fetchPatientFilePharmacyOrders(patientId, 1, 1).catch(() => null),
+      ]);
+      return appointments.total + (orders?.total ?? 0);
     },
     enabled: !!patientId,
   });
@@ -246,7 +251,11 @@ function PatientDossier({ rolePrefix, patientId }: { rolePrefix: StaffRoutePrefi
   return (
     <StackChromeScreen
       headerRight={
-        <HeaderAction label="Modifier" accessibilityLabel="Modifier la fiche patient" onPress={() => setEditOpen(true)} />
+        <HeaderAction
+          label="Modifier"
+          accessibilityLabel="Modifier la fiche patient"
+          onPress={() => setEditOpen(true)}
+        />
       }
     >
       <ScrollView
@@ -259,7 +268,12 @@ function PatientDossier({ rolePrefix, patientId }: { rolePrefix: StaffRoutePrefi
         <Cluster
           gap={spacing[3]}
           leading={
-            <ProfileAvatar profileImageUrl={p.profile_image_url} seed={p.id ?? name} gender={p.gender} size={avatarSize.md} />
+            <ProfileAvatar
+              profileImageUrl={p.profile_image_url}
+              seed={p.id ?? name}
+              gender={p.gender}
+              size={avatarSize.md}
+            />
           }
         >
           <View style={styles.heroText}>

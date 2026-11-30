@@ -155,14 +155,26 @@
             v-if="showPatientProfileHistory"
             class="order-2 min-w-0 lg:order-1 lg:self-start lg:sticky lg:top-6 lg:max-h-[min(calc(100dvh-5rem),72rem)] lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-contain lg:pr-2 lg:[scrollbar-gutter:stable]"
           >
-            <PatientAppointmentHistorySection
-              :patient-id="effectiveUserId"
-              :relative-id="editingRelativeId"
-            />
+            <div class="space-y-6">
+              <PatientAppointmentHistorySection
+                :patient-id="effectiveUserId"
+                :relative-id="editingRelativeId"
+              />
+              <PatientPharmacyOrdersSection
+                :patient-id="effectiveUserId"
+                :relative-id="editingRelativeId"
+              />
+            </div>
           </aside>
 
           <!-- Colonne formulaire et sections principales -->
           <div class="order-1 min-w-0 space-y-6 lg:order-2 lg:space-y-8">
+            <RelativePhotoManager
+              v-if="isAdmin && editingRelativeId"
+              :relative-id="editingRelativeId"
+              :first-name="profileFormSafe.first_name"
+              :last-name="profileFormSafe.last_name"
+            />
             <ProfilePersonalInfo
               ref="personalInfoRef"
               :model-value="profileFormSafe"
@@ -2933,7 +2945,8 @@ const handleDocumentChange = async (documentType: string, file: File | null) => 
     if ((isAdmin.value || isProEditingPatient.value) && editingUserId.value) {
       formData.append('user_id', editingUserId.value)
     }
-    if (isEditingRelativeProfile.value && editingRelativeId.value) {
+    // Même cible que loadDocuments : l'admin qui consulte un proche (?userId=titulaire&relativeId=…) dépose chez le proche.
+    if ((isEditingRelativeProfile.value || (isAdmin.value && editingUserId.value)) && editingRelativeId.value) {
       formData.append('relative_id', editingRelativeId.value)
     }
 

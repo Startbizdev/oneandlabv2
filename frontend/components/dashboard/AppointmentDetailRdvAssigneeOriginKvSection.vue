@@ -300,7 +300,7 @@
           <div class="min-w-0 flex-1 space-y-3">
             <div>
               <p class="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                Professionnel de santé
+                {{ appointment.creator_origin.is_pharmacy ? 'Pharmacie' : 'Professionnel de santé' }}
               </p>
               <p class="text-sm font-medium text-gray-900 dark:text-white leading-snug mt-0.5">
                 <template v-if="appointment.creator_origin.first_name || appointment.creator_origin.last_name">

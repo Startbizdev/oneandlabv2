@@ -272,12 +272,21 @@ final class AppointmentReadService
                                 $socialLinks = $cp['social_links'];
                             }
                         }
+                        // RDV réservé par une officine : on affiche la pharmacie (nom commercial), pas la personne.
+                        require_once __DIR__ . '/../pharmacy/PharmacyModuleConfig.php';
+                        $isPharmacy = PharmacyModuleConfig::isPharmacyAccount(
+                            $cp + ['role' => 'pro'],
+                            (new PharmacyModuleConfig($this->db))->getConfig()
+                        );
+                        $company = trim((string) ($cp['company_name'] ?? ''));
+                        $showPharmacy = $isPharmacy && $company !== '';
                         $appointment['creator_origin'] = array_merge([
                             'kind' => 'pro',
                             'id' => (string) $cb,
-                            'display_name' => trim($fn . ' ' . $ln) ?: null,
-                            'first_name' => $fn !== '' ? $fn : null,
-                            'last_name' => $ln !== '' ? $ln : null,
+                            'is_pharmacy' => $isPharmacy,
+                            'display_name' => $showPharmacy ? $company : (trim($fn . ' ' . $ln) ?: null),
+                            'first_name' => !$showPharmacy && $fn !== '' ? $fn : null,
+                            'last_name' => !$showPharmacy && $ln !== '' ? $ln : null,
                             'phone' => isset($cp['phone']) ? trim((string) $cp['phone']) : null,
                             'email' => isset($cp['email']) && trim((string) $cp['email']) !== '' ? trim((string) $cp['email']) : null,
                             'adeli' => isset($cp['adeli']) ? trim((string) $cp['adeli']) : null,

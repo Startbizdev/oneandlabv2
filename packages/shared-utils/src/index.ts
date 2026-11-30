@@ -38,6 +38,7 @@ export * from './care-duration';
 export * from './appointment-date-france';
 export * from './pharmacy-module-access';
 export * from './pharmacy-order-list';
+export * from './pharmacy-catalog-sort';
 export * from './nurse-collaboration';
 export * from './prescription-replace';
 export * from './appointment-documents-summary';

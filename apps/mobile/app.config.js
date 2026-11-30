@@ -142,7 +142,7 @@ module.exports = {
         'expo-location',
         {
           locationWhenInUsePermission:
-            'Cary utilise votre position pour optimiser l’ordre de votre tournée et afficher les distances entre vos passages.',
+            'Cary utilise votre position pour optimiser l’ordre de votre tournée, afficher les distances entre vos passages et trier les pharmacies les plus proches de vous.',
         },
       ],
     ],

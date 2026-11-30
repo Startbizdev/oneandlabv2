@@ -6,10 +6,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react-native';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ListRowShell } from '@/components/ui/ListRowShell';
-import { ProfileAvatar } from '@/components/ui/ProfileAvatar';
 import { QueryFlatList } from '@/components/ui/QueryFlatList';
 import { ScreenFab, useScreenFabScrollClearance } from '@/components/ui/ScreenFab';
 import { PatientRelativeFormSheet } from '@/features/patient-relatives/components/PatientRelativeFormSheet';
+import { RelativeAvatar } from '@/features/patient-relatives/components/RelativeAvatar';
 import {
   createPatientRelative,
   fetchPatientRelatives,
@@ -43,13 +43,7 @@ function relativeMeta(r: PatientRelative): string {
   return [rel, age != null ? `${age} an${age > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
 }
 
-const RelativeRow = React.memo(function RelativeRow({
-  item,
-  onPress,
-}: {
-  item: PatientRelative;
-  onPress: () => void;
-}) {
+const RelativeRow = React.memo(function RelativeRow({ item, onPress }: { item: PatientRelative; onPress: () => void }) {
   const c = useAppColors();
   const styles = useStyles(buildStyles);
   const name = displayName(item);
@@ -62,23 +56,14 @@ const RelativeRow = React.memo(function RelativeRow({
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
       <ListRowShell
-        leading={
-          <ProfileAvatar
-            profileImageUrl={null}
-            seed={item.id ?? name}
-            gender={item.gender}
-            size={avatarSize.sm}
-          />
-        }
+        leading={<RelativeAvatar relative={item} size={avatarSize.sm} />}
         body={
           <View style={styles.texts}>
             <AppText style={styles.name}>{name}</AppText>
             {meta ? <AppText variant="caption">{meta}</AppText> : null}
           </View>
         }
-        trailing={
-          <ChevronRight size={iconSize.md} color={c.textTertiary} strokeWidth={ICON_STROKE_WIDTH} />
-        }
+        trailing={<ChevronRight size={iconSize.md} color={c.textTertiary} strokeWidth={ICON_STROKE_WIDTH} />}
       />
     </Pressable>
   );
@@ -119,7 +104,10 @@ export function PatientRelativesScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: PatientRelative }) => (
-      <RelativeRow item={item} onPress={() => router.push({ pathname: '/(patient)/relatives/[id]', params: { id: item.id } })} />
+      <RelativeRow
+        item={item}
+        onPress={() => router.push({ pathname: '/(patient)/relatives/[id]', params: { id: item.id } })}
+      />
     ),
     [router],
   );

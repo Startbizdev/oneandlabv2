@@ -14,6 +14,7 @@ require_once __DIR__ . '/../RelativeProfile.php';
 require_once __DIR__ . '/../DatabaseTransaction.php';
 require_once __DIR__ . '/../AppointmentCreationRequest.php';
 require_once __DIR__ . '/../QrCodeService.php';
+require_once __DIR__ . '/../users/PatientProfessionalAccessService.php';
 
 /**
  * CRUD et transitions commandes pharmacie.
@@ -279,6 +280,49 @@ final class PharmacyOrderService
         );
     }
 
+    /**
+     * Commandes d'un dossier patient (titulaire ou proche) vues depuis sa fiche, de la plus récente à la plus ancienne.
+     * Un professionnel ne voit que les commandes dont il est partie (demandeur ou pharmacie), comme ses propres listes ;
+     * l'admin voit tout.
+     *
+     * @return array{data: list<array<string, mixed>>, pagination: array{page: int, limit: int, total: int, pages: int}}
+     */
+    public function listForPatientFile(array $user, string $dossierId, int $page = 1, int $limit = 20): array
+    {
+        $uid = (string) ($user['user_id'] ?? '');
+        $page = max(1, $page);
+        $limit = min(max($limit, 1), 50);
+        [$subjectSql, $params] = RelativeProfile::appointmentSubjectSql($this->db, 'po', $dossierId);
+        $where = $subjectSql;
+        if ((string) ($user['role'] ?? '') !== 'super_admin') {
+            $where .= ' AND (po.requester_id = ? OR po.pharmacy_id = ?)';
+            array_push($params, $uid, $uid);
+        }
+
+        $count = $this->db->prepare("SELECT COUNT(*) FROM pharmacy_orders po WHERE $where");
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
+
+        $offset = ($page - 1) * $limit;
+        $stmt = $this->db->prepare(
+            "SELECT po.* FROM pharmacy_orders po WHERE $where ORDER BY po.created_at DESC, po.id DESC LIMIT $limit OFFSET $offset"
+        );
+        $stmt->execute($params);
+        $orders = $this->enrichOrdersWithDisplayNames(
+            array_map(fn ($r) => $this->mapOrder($r), $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [])
+        );
+
+        return [
+            'data' => $orders,
+            'pagination' => [
+                'page' => $page,
+                'limit' => $limit,
+                'total' => $total,
+                'pages' => (int) ceil($total / $limit),
+            ],
+        ];
+    }
+
     /** @return array{active: int, history: int} */
     public function segmentCounts(array $user, string $scope): array
     {
@@ -415,12 +459,43 @@ final class PharmacyOrderService
             null
         );
 
+        if ($newStatus === 'acceptee') {
+            $this->linkPatientToPharmacy($order);
+        }
+
         $updated = $this->getByIdRaw($orderId);
         if ($updated === null) {
             throw new RuntimeException('Mise à jour échouée');
         }
 
         return $updated;
+    }
+
+    /**
+     * Commande acceptée : le patient (ou le proche concerné) entre durablement dans « Mes patients »
+     * de la pharmacie. Le lien survit à la clôture et à l'annulation ; une seconde commande ne le duplique pas.
+     *
+     * @param array<string, mixed> $order
+     */
+    private function linkPatientToPharmacy(array $order): void
+    {
+        $pharmacyId = (string) ($order['pharmacy_id'] ?? '');
+        $patientId = (string) ($order['patient_id'] ?? '');
+        if ($pharmacyId === '' || $patientId === '') {
+            return;
+        }
+        $relativeId = trim((string) ($order['relative_id'] ?? ''));
+        try {
+            $subjectId = RelativeProfile::ensureAppointmentSubject($this->db, $patientId, $relativeId !== '' ? $relativeId : null);
+            if ($subjectId === $pharmacyId) {
+                return;
+            }
+            (new PatientProfessionalAccessService($this->db))
+                ->linkPatientProfessional($subjectId, $pharmacyId, null, 'pharmacy_order');
+        } catch (Throwable $e) {
+            // La transition est déjà enregistrée : un échec de lien ne doit pas la défaire.
+            error_log('pharmacy order patient link: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -635,11 +710,13 @@ final class PharmacyOrderService
         ');
         $stmt->execute([$pharmacyId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        if (!$row || ($row['role'] ?? '') !== 'pro') {
+        // Même périmètre que le catalogue : un compte pro qui n'est pas une officine ne reçoit pas de commande.
+        if (!$row || !PharmacyModuleConfig::isPharmacyAccount($row, $this->moduleConfig->getConfig())) {
             throw new InvalidArgumentException('Pharmacie introuvable');
         }
+        // Revérifié à l'envoi : la pharmacie a pu se mettre en pause depuis l'affichage de la liste.
         if (empty($row['pharmacy_orders_enabled']) || !empty($row['pharmacy_orders_paused'])) {
-            throw new InvalidArgumentException('Cette pharmacie n\'accepte pas de commandes');
+            throw new InvalidArgumentException('Cette pharmacie n\'accepte plus de commandes pour le moment. Choisissez-en une autre.');
         }
         if ($fulfillmentMode === 'click_collect' && empty($row['pharmacy_accepts_click_collect'])) {
             throw new InvalidArgumentException('Click & collect non disponible');
@@ -657,7 +734,7 @@ final class PharmacyOrderService
         }
         $weekday = (int) (new DateTimeImmutable($desiredDate))->format('N');
         if (!in_array($weekday, array_map('intval', $days), true)) {
-            throw new InvalidArgumentException('La pharmacie n’est pas disponible à cette date');
+            throw new InvalidArgumentException('La pharmacie n’est pas disponible à cette date. Choisissez un autre jour ou une autre pharmacie.');
         }
     }
 

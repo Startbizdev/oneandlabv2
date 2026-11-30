@@ -91,6 +91,10 @@ if ($mode === 'backup') {
     // 130 is intentionally destructive: drops the legacy AI assistant tables (allowlisted in verify).
     require_once $releaseRoot . '/backend/scripts/migrations/assistant-migrations.php';
     echo applyMigration130AssistantRebuild($db, $releaseRoot . '/database/migrations') . "\n";
+    require_once $releaseRoot . '/backend/scripts/migrations/pharmacy-migrations.php';
+    echo applyMigration136PpaPharmacyOrder($db, $releaseRoot . '/database/migrations') . "\n";
+    // 137 : patient-record-migrations.php est déjà chargé plus haut.
+    echo applyMigration137PatientRelativesPhoto($db, $releaseRoot . '/database/migrations') . "\n";
 } elseif ($mode === 'verify') {
     require_once dirname(__DIR__) . '/backend/scripts/migrations/assistant-migrations.php';
     $before=json_decode(file_get_contents($dir.'/counts-before.json'),true,512,JSON_THROW_ON_ERROR);

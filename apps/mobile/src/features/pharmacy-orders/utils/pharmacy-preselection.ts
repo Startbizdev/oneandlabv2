@@ -1,8 +1,10 @@
-import type {
-  PharmacyCatalogItem,
-  PharmacyFulfillmentMode,
-  PharmacyPublicProfile,
-} from '@oneandlab/shared-types';
+import type { PharmacyCatalogItem, PharmacyFulfillmentMode, PharmacyPublicProfile } from '@oneandlab/shared-types';
+import {
+  filterPharmaciesByName,
+  lastUsedPharmacyId,
+  sortPharmacyCatalog,
+  type PharmacyCatalogSortOptions,
+} from '@oneandlab/shared-utils';
 
 /**
  * Pharmacie imposée par un QR code (`pharmacy_id` de l'assistant) : elle reste en tête et sélectionnée,
@@ -75,12 +77,16 @@ export function initialModeForPharmacy(
   return current;
 }
 
-/** Catalogue trié : pharmacie du QR, puis pharmacies du patient, favoris, ordre alphabétique. */
+/**
+ * Ordre de l'assistant : pharmacie du QR, favoris, dernière utilisée, pharmacies du patient,
+ * puis le tri choisi (arrondissement ou proximité).
+ */
 export function sortWizardCatalog(
   items: readonly PharmacyCatalogItem[],
   favorites: ReadonlySet<string>,
   preselected: PharmacyCatalogItem | null,
   mode: PharmacyFulfillmentMode,
+  sortOptions: PharmacyCatalogSortOptions = { sort: 'arrondissement' },
 ): PharmacyCatalogItem[] {
   const merged = [...items];
   // Le serveur l'inclut via `include_id` ; le profil chargé à part couvre une réponse sans elle.
@@ -88,18 +94,23 @@ export function sortWizardCatalog(
     merged.push(preselected);
   }
   const preselectedId = preselected?.id ?? null;
-  return merged.sort((a, b) => {
-    const aq = a.id === preselectedId ? 0 : 1;
-    const bq = b.id === preselectedId ? 0 : 1;
-    if (aq !== bq) return aq - bq;
-    const ap = a.is_patient_pharmacy ? 0 : 1;
-    const bp = b.is_patient_pharmacy ? 0 : 1;
-    if (ap !== bp) return ap - bp;
-    const af = favorites.has(a.id) ? 1 : 0;
-    const bf = favorites.has(b.id) ? 1 : 0;
-    if (af !== bf) return bf - af;
-    return a.display_name.localeCompare(b.display_name, 'fr');
-  });
+  const ranked = sortPharmacyCatalog(
+    merged.map((p) => ({ ...p, is_favorite: favorites.has(p.id) })),
+    sortOptions,
+  );
+  const lastUsed = lastUsedPharmacyId(ranked);
+  const rank = (p: PharmacyCatalogItem) => {
+    if (p.id === preselectedId) return 0;
+    if (p.is_favorite) return 1;
+    if (p.id === lastUsed) return 2;
+    if (p.is_patient_pharmacy) return 3;
+    return 4;
+  };
+  // Tri stable : l'ordre de `ranked` départage chaque groupe.
+  return ranked
+    .map((p, index) => ({ p, index }))
+    .sort((a, b) => rank(a.p) - rank(b.p) || a.index - b.index)
+    .map(({ p }) => p);
 }
 
 /**
@@ -115,13 +126,21 @@ export function catalogOpenOnDate(
   return items.filter((p) => p.id === keepId || pharmacyOpenOnDate(p, mode, date));
 }
 
-/** Liste visible repliée : pharmacies du patient et pharmacie du QR ; tout le catalogue sinon. */
+/**
+ * Liste visible repliée : pharmacie du QR, favoris, dernière utilisée et pharmacies du patient ;
+ * tout le catalogue sinon. Une recherche par nom porte sur tout le catalogue.
+ */
 export function visibleWizardCatalog(
   sorted: readonly PharmacyCatalogItem[],
   showAll: boolean,
   preselectedId: string | null,
+  query = '',
 ): PharmacyCatalogItem[] {
-  const pinned = sorted.filter((p) => p.is_patient_pharmacy || p.id === preselectedId);
+  if (query.trim()) return filterPharmaciesByName([...sorted], query);
+  const lastUsed = lastUsedPharmacyId([...sorted]);
+  const pinned = sorted.filter(
+    (p) => p.is_patient_pharmacy || p.is_favorite || p.id === preselectedId || p.id === lastUsed,
+  );
   const hasPatientPharmacy = sorted.some((p) => p.is_patient_pharmacy);
   return hasPatientPharmacy && !showAll ? pinned : [...sorted];
 }

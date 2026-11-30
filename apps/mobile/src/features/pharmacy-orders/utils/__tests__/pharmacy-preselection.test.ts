@@ -28,13 +28,47 @@ const NO_FAV = new Set<string>();
 const MONDAY = '2026-10-19';
 
 describe('sortWizardCatalog', () => {
-  it('sans présélection : pharmacie du patient, favoris, puis alphabétique (comportement inchangé)', () => {
+  it('sans présélection : favoris en premier, puis pharmacie du patient, puis alphabétique', () => {
     const items = [pharmacy('c'), pharmacy('b'), pharmacy('a', { is_patient_pharmacy: true })];
-    expect(sortWizardCatalog(items, new Set(['c']), null, 'click_collect').map((p) => p.id)).toEqual([
-      'a',
+    expect(sortWizardCatalog(items, new Set(['c']), null, 'click_collect').map((p) => p.id)).toEqual(['c', 'a', 'b']);
+  });
+
+  it('rappelle la dernière pharmacie utilisée juste après les favoris', () => {
+    const items = [
+      pharmacy('a', { is_patient_pharmacy: true }),
+      pharmacy('b', { last_ordered_at: '2026-11-02 10:00:00' }),
+      pharmacy('c', { last_ordered_at: '2026-11-20 09:00:00' }),
+      pharmacy('f'),
+    ];
+    expect(sortWizardCatalog(items, new Set(['f']), null, 'click_collect').map((p) => p.id)).toEqual([
+      'f',
       'c',
+      'a',
       'b',
     ]);
+  });
+
+  it('trie par proximité quand la position est connue', () => {
+    const origin = { lat: 48.8566, lng: 2.3522 };
+    const items = [
+      pharmacy('loin', { latitude: 48.9, longitude: 2.5 }),
+      pharmacy('sans'),
+      pharmacy('pres', { latitude: 48.857, longitude: 2.353 }),
+    ];
+    expect(
+      sortWizardCatalog(items, NO_FAV, null, 'click_collect', { sort: 'distance', origin }).map((p) => p.id),
+    ).toEqual(['pres', 'loin', 'sans']);
+  });
+
+  it('proximité sans position (refusée) : retombe sur l’arrondissement', () => {
+    const items = [pharmacy('b', { postal_code: '75011' }), pharmacy('a', { postal_code: '75003' })];
+    expect(
+      sortWizardCatalog(items, NO_FAV, null, 'click_collect', {
+        sort: 'distance',
+        origin: null,
+        postalCode: '75011',
+      }).map((p) => p.id),
+    ).toEqual(['b', 'a']);
   });
 
   it('place la pharmacie du QR en tête, avant celle du patient', () => {
@@ -64,6 +98,20 @@ describe('visibleWizardCatalog', () => {
 
   it('sans présélection, seules les pharmacies du patient restent visibles', () => {
     expect(visibleWizardCatalog(sorted.slice(1), false, null).map((p) => p.id)).toEqual(['a']);
+  });
+
+  it('la liste repliée garde aussi les favoris', () => {
+    const withFav = [...sorted, pharmacy('f', { is_favorite: true })];
+    expect(visibleWizardCatalog(withFav, false, 'q').map((p) => p.id)).toEqual(['q', 'a', 'f']);
+  });
+
+  it('une recherche porte sur tout le catalogue, sans accents ni casse', () => {
+    const named = [
+      pharmacy('a', { is_patient_pharmacy: true }),
+      pharmacy('e', { display_name: 'Pharmacie de l’Étoile' }),
+    ];
+    expect(visibleWizardCatalog(named, false, null, 'ETOILE').map((p) => p.id)).toEqual(['e']);
+    expect(visibleWizardCatalog(named, false, null, 'introuvable')).toEqual([]);
   });
 
   it('tout le catalogue quand on déplie ou sans pharmacie patient', () => {
@@ -130,7 +178,9 @@ describe('catalogOpenOnDate', () => {
   const noDays = pharmacy('sans-jours');
 
   it('retire une pharmacie fermée le jour choisi', () => {
-    const ids = catalogOpenOnDate([closedSaturday, openSaturday, noDays], 'home_delivery', SATURDAY, null).map((p) => p.id);
+    const ids = catalogOpenOnDate([closedSaturday, openSaturday, noDays], 'home_delivery', SATURDAY, null).map(
+      (p) => p.id,
+    );
     expect(ids).toEqual(['paradis', 'sans-jours']);
   });
 

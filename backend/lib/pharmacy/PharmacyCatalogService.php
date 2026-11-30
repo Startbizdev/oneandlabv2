@@ -107,8 +107,10 @@ final class PharmacyCatalogService
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         $favoriteIds = [];
+        $lastOrderedAt = [];
         if ($favoriteUserId !== null && $favoriteUserId !== '') {
             $favoriteIds = $this->favoritePharmacyIds($favoriteUserId);
+            $lastOrderedAt = $this->lastOrderedAtByPharmacy($favoriteUserId);
         }
 
         $items = [];
@@ -130,6 +132,7 @@ final class PharmacyCatalogService
                 }
             }
             $item['is_favorite'] = in_array($item['id'], $favoriteIds, true);
+            $item['last_ordered_at'] = $lastOrderedAt[$item['id']] ?? null;
             $items[] = $item;
         }
 
@@ -326,8 +329,51 @@ final class PharmacyCatalogService
             'home_delivery_days' => $this->decodeDays($row['pharmacy_home_delivery_days_json'] ?? null),
             'address' => $address,
             'postal_code' => is_array($address) ? (string) ($address['postal_code'] ?? '') : '',
+            // Adresse d'officine (publique) : coordonnées pour le tri par proximité côté client.
+            'latitude' => $this->coordinate($address, ['latitude', 'lat']),
+            'longitude' => $this->coordinate($address, ['longitude', 'lng', 'lon']),
             'profile_image_url' => $this->nullableString($row['profile_image_url'] ?? null),
         ];
+    }
+
+    /**
+     * @param array<string, mixed>|null $address
+     * @param list<string> $keys
+     */
+    private function coordinate(?array $address, array $keys): ?float
+    {
+        if (!is_array($address)) {
+            return null;
+        }
+        foreach ($keys as $key) {
+            if (isset($address[$key]) && is_numeric($address[$key])) {
+                return (float) $address[$key];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Date de la dernière commande passée par cet utilisateur auprès de chaque pharmacie (rappel « dernière utilisée »).
+     *
+     * @return array<string, string>
+     */
+    private function lastOrderedAtByPharmacy(string $requesterId): array
+    {
+        if (!DbSchemaCache::tableExists($this->db, 'pharmacy_orders')) {
+            return [];
+        }
+        $stmt = $this->db->prepare(
+            'SELECT pharmacy_id, MAX(created_at) AS last_at FROM pharmacy_orders WHERE requester_id = ? GROUP BY pharmacy_id'
+        );
+        $stmt->execute([$requesterId]);
+        $out = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $out[(string) $row['pharmacy_id']] = (string) $row['last_at'];
+        }
+
+        return $out;
     }
 
     /** @return list<int> */

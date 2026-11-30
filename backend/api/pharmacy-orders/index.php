@@ -6,6 +6,7 @@ require_once __DIR__ . '/../pharmacy/_helpers.php';
 require_once __DIR__ . '/../../lib/NotificationService.php';
 require_once __DIR__ . '/../../lib/pharmacy/PharmacyNotificationHelper.php';
 require_once __DIR__ . '/../../lib/ApiServerError.php';
+require_once __DIR__ . '/../../lib/Validation.php';
 
 [$user, $db, $moduleConfig, $orderService] = pharmacyApiBootstrap(['GET', 'POST', 'OPTIONS']);
 $notifications = new NotificationService();
@@ -19,6 +20,40 @@ if ($method === 'GET') {
         $segment = null;
     }
     $search = isset($_GET['q']) ? trim((string) $_GET['q']) : null;
+    if ($scope === 'patient_file') {
+        // Fiche patient côté soignant : commandes du dossier (titulaire ou proche) dont il est partie.
+        $patientId = trim((string) ($_GET['patient_id'] ?? ''));
+        if (!in_array((string) ($user['role'] ?? ''), ['pro', 'nurse', 'lab', 'subaccount', 'preleveur', 'super_admin'], true)) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'error' => 'Accès refusé']);
+            exit;
+        }
+        if ($patientId === '' || !Validation::uuid($patientId)) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'patient_id invalide']);
+            exit;
+        }
+        // Fiche titulaire ouverte sur un proche (relative_id) : le dossier est celui du proche.
+        $relativeId = trim((string) ($_GET['relative_id'] ?? ''));
+        if ($relativeId !== '') {
+            $owned = $db->prepare('SELECT 1 FROM patient_relatives WHERE id = ? AND patient_id = ? LIMIT 1');
+            $owned->execute([$relativeId, $patientId]);
+            if (!Validation::uuid($relativeId) || !$owned->fetchColumn()) {
+                http_response_code(400);
+                echo json_encode(['success' => false, 'error' => 'relative_id invalide']);
+                exit;
+            }
+            $patientId = (string) MedicalDocumentAccess::subjectDossierId($db, $patientId, $relativeId);
+        }
+        $result = $orderService->listForPatientFile(
+            $user,
+            $patientId,
+            (int) ($_GET['page'] ?? 1),
+            (int) ($_GET['limit'] ?? 20)
+        );
+        echo json_encode(['success' => true, 'data' => $result['data'], 'pagination' => $result['pagination']]);
+        exit;
+    }
     if (($user['role'] ?? '') === 'super_admin' && $scope === 'all') {
         $orders = $orderService->listForUser($user, 'all', $segment, $search);
         $listScope = 'all';

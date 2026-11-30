@@ -3,10 +3,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FilePlus2, Home, Plus, Store, Trash2 } from 'lucide-react-native';
+import { FilePlus2, Home, LocateFixed, MapPin, Plus, Search, Store, Trash2 } from 'lucide-react-native';
 import type { PharmacyCatalogItem, PharmacyFulfillmentMode } from '@oneandlab/shared-types';
 import { PHARMACY_FULFILLMENT_LABELS } from '@oneandlab/shared-constants';
-import { createAppointmentRequestId } from '@oneandlab/shared-utils';
+import {
+  createAppointmentRequestId,
+  effectivePharmacySort,
+  formatPharmacyDistance,
+  lastUsedPharmacyId,
+  parisBookingClock,
+  pharmacyDistanceKm,
+  type PharmacyCatalogSort,
+} from '@oneandlab/shared-utils';
 import { FormScreen } from '@/components/layout/FormScreen';
 import { Row } from '@/components/layout/primitives';
 import { FullWidthSegmentBar } from '@/components/ui/FullWidthSegmentBar';
@@ -57,12 +65,9 @@ import {
 import { pickPrescriptionPage, uploadPrescriptionPages } from '../api/prescription-pages';
 import { invalidatePharmacyOrders } from '../hooks/pharmacy-order-cache';
 import { PharmacyOrderCreationAttempt } from '../utils/pharmacy-order-creation-attempt';
-import {
-  formatPharmacyDesiredDate,
-  personDisplayName,
-  pharmacyFulfillmentLabel,
-} from '../utils/order-display';
+import { formatPharmacyDesiredDate, personDisplayName, pharmacyFulfillmentLabel } from '../utils/order-display';
 import { usePharmacyModuleEnabled } from '../hooks/use-pharmacy-module-enabled';
+import { useCatalogOrigin } from '../hooks/use-catalog-origin';
 import {
   catalogItemFromPharmacyProfile,
   catalogOpenOnDate,
@@ -144,19 +149,19 @@ export function PharmacyOrderWizardScreen({ rolePrefix, initialPatientId, initia
   const [profilePharmacyId, setProfilePharmacyId] = useState<string | null>(null);
   const [comment, setComment] = useState('');
   const [rxFiles, setRxFiles] = useState<DocumentFileRef[]>([]);
-  const [desiredDate, setDesiredDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [desiredDate, setDesiredDate] = useState(() => parisBookingClock().date);
   const [relativeSheetOpen, setRelativeSheetOpen] = useState(false);
   const [favoritePendingId, setFavoritePendingId] = useState<string | null>(null);
   const [showOtherPharmacies, setShowOtherPharmacies] = useState(false);
+  const [catalogSearch, setCatalogSearch] = useState('');
+  const [catalogSort, setCatalogSort] = useState<PharmacyCatalogSort>('arrondissement');
+  const catalogOrigin = useCatalogOrigin();
 
   const [addressMissing, setAddressMissing] = useState(false);
   const addressLabelRef = useRef('');
 
   const patientsQ = usePrescriptionPatientPickerInfinite(!isPatient);
-  const patients = useMemo(
-    () => flattenPrescriptionPickerPatients(patientsQ.data?.pages),
-    [patientsQ.data?.pages],
-  );
+  const patients = useMemo(() => flattenPrescriptionPickerPatients(patientsQ.data?.pages), [patientsQ.data?.pages]);
   useEffect(() => {
     if (fixedPatientId) setPatientId(fixedPatientId);
   }, [fixedPatientId]);
@@ -253,9 +258,11 @@ export function PharmacyOrderWizardScreen({ rolePrefix, initialPatientId, initia
       return;
     }
     if (selectedPharmacyId) return;
-    const primary = catalog.find(
-      (item) => item.is_patient_pharmacy && pharmacyOpenOnDate(item, fulfillmentMode, desiredDate),
-    );
+    // Rappel : la dernière pharmacie utilisée (ouverte ce jour-là), sinon celle du patient.
+    const openCatalog = catalog.filter((item) => pharmacyOpenOnDate(item, fulfillmentMode, desiredDate));
+    const lastUsed = lastUsedPharmacyId(openCatalog);
+    const primary =
+      openCatalog.find((item) => item.id === lastUsed) ?? openCatalog.find((item) => item.is_patient_pharmacy);
     if (primary) setSelectedPharmacyId(primary.id);
   }, [catalogQ.data, desiredDate, fulfillmentMode, isOwnPharmacy, qrPharmacyId, selectedPharmacyId, userId]);
 
@@ -343,27 +350,52 @@ export function PharmacyOrderWizardScreen({ rolePrefix, initialPatientId, initia
     return () => {
       cancelled = true;
     };
-  }, [
-    applyAddressIfResolvable,
-    fulfillmentMode,
-    patientId,
-    relativeId,
-    selectedPatient?.address,
-    selectedRelative,
-  ]);
+  }, [applyAddressIfResolvable, fulfillmentMode, patientId, relativeId, selectedPatient?.address, selectedRelative]);
 
   // Pharmacies fermées le jour choisi : non proposées (sinon refus au moment de continuer).
   const sortedCatalog = useMemo(
     () =>
       catalogOpenOnDate(
-        sortWizardCatalog(catalogQ.data ?? [], favoritesQ.data ?? new Set<string>(), qrPharmacy, fulfillmentMode),
+        sortWizardCatalog(catalogQ.data ?? [], favoritesQ.data ?? new Set<string>(), qrPharmacy, fulfillmentMode, {
+          sort: catalogSort,
+          origin: catalogOrigin.origin,
+          postalCode: address?.postal_code,
+        }),
         fulfillmentMode,
         desiredDate,
         qrPharmacyId,
       ),
-    [catalogQ.data, desiredDate, favoritesQ.data, fulfillmentMode, qrPharmacy, qrPharmacyId],
+    [
+      address?.postal_code,
+      catalogOrigin.origin,
+      catalogQ.data,
+      catalogSort,
+      desiredDate,
+      favoritesQ.data,
+      fulfillmentMode,
+      qrPharmacy,
+      qrPharmacyId,
+    ],
   );
-  const visibleCatalog = visibleWizardCatalog(sortedCatalog, showOtherPharmacies, qrPharmacyId);
+  const visibleCatalog = visibleWizardCatalog(sortedCatalog, showOtherPharmacies, qrPharmacyId, catalogSearch);
+  const lastUsedId = lastUsedPharmacyId(sortedCatalog);
+  const appliedSort = effectivePharmacySort({ sort: catalogSort, origin: catalogOrigin.origin });
+  const selectCatalogSort = (next: PharmacyCatalogSort) => {
+    setCatalogSort(next);
+    if (next === 'distance' && !catalogOrigin.origin && catalogOrigin.status !== 'loading') {
+      void catalogOrigin.request();
+    }
+  };
+  const sortNotice =
+    catalogSort !== 'distance'
+      ? null
+      : catalogOrigin.status === 'loading'
+        ? 'Recherche de votre position…'
+        : catalogOrigin.status === 'denied'
+          ? 'Localisation refusée : pharmacies triées par arrondissement. Autorisez-la dans les réglages pour trier par proximité.'
+          : catalogOrigin.status === 'unavailable'
+            ? 'Position indisponible : pharmacies triées par arrondissement.'
+            : null;
 
   const wizardSteps = isOwnPharmacy ? 3 : CATALOG_WIZARD_STEPS;
   const stepLabels = isOwnPharmacy
@@ -430,14 +462,14 @@ export function PharmacyOrderWizardScreen({ rolePrefix, initialPatientId, initia
   const favoriteMut = useMutation({
     mutationFn: async ({ pharmacyId, favorite }: { pharmacyId: string; favorite: boolean }) => {
       setFavoritePendingId(pharmacyId);
-      const res = favorite
-        ? await removePharmacyFavorite(pharmacyId)
-        : await addPharmacyFavorite(pharmacyId);
+      const res = favorite ? await removePharmacyFavorite(pharmacyId) : await addPharmacyFavorite(pharmacyId);
       if (!res.success) throw new Error(res.error ?? 'Favori impossible');
     },
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: queryKeys.pharmacyOrders.favorites(userId) });
-      await qc.invalidateQueries({ queryKey: queryKeys.pharmacyOrders.catalog(postalCode, fulfillmentMode, patientId) });
+      await qc.invalidateQueries({
+        queryKey: queryKeys.pharmacyOrders.catalog(postalCode, fulfillmentMode, patientId),
+      });
     },
     onError: (e) => handleApiError(e, toast, 'pharmacy-favorite'),
     onSettled: () => setFavoritePendingId(null),
@@ -561,23 +593,25 @@ export function PharmacyOrderWizardScreen({ rolePrefix, initialPatientId, initia
 
         {step === 2 ? (
           <View style={styles.block}>
-            {!fixedPatientId ? <PrescriptionPatientSelectField
-              patients={patients}
-              selectedId={patientId}
-              onSelect={(id) => {
-                setPatientId(id);
-                setRelativeId(null);
-                setAddress(null);
-                setAddressComplement('');
-              }}
-              loading={patientsQ.isLoading}
-              totalCount={prescriptionPatientPickerTotalCount(patientsQ.data?.pages)}
-              hasNextPage={patientsQ.hasNextPage}
-              isFetchingNextPage={patientsQ.isFetchingNextPage}
-              onLoadMore={() => void patientsQ.fetchNextPage()}
-              label="Patient"
-              placeholder="Choisir un patient…"
-            /> : !isPatient && patientName ? (
+            {!fixedPatientId ? (
+              <PrescriptionPatientSelectField
+                patients={patients}
+                selectedId={patientId}
+                onSelect={(id) => {
+                  setPatientId(id);
+                  setRelativeId(null);
+                  setAddress(null);
+                  setAddressComplement('');
+                }}
+                loading={patientsQ.isLoading}
+                totalCount={prescriptionPatientPickerTotalCount(patientsQ.data?.pages)}
+                hasNextPage={patientsQ.hasNextPage}
+                isFetchingNextPage={patientsQ.isFetchingNextPage}
+                onLoadMore={() => void patientsQ.fetchNextPage()}
+                label="Patient"
+                placeholder="Choisir un patient…"
+              />
+            ) : !isPatient && patientName ? (
               <View style={styles.fixedPatient}>
                 <AppText variant="caption">Patient</AppText>
                 <AppText variant="body">{patientName}</AppText>
@@ -626,9 +660,7 @@ export function PharmacyOrderWizardScreen({ rolePrefix, initialPatientId, initia
             ) : null}
 
             {isOwnPharmacy ? (
-              <AppText style={styles.hint}>
-                Cette commande sera préparée par votre pharmacie.
-              </AppText>
+              <AppText style={styles.hint}>Cette commande sera préparée par votre pharmacie.</AppText>
             ) : null}
 
             {fulfillmentMode === 'home_delivery' ? (
@@ -689,10 +721,37 @@ export function PharmacyOrderWizardScreen({ rolePrefix, initialPatientId, initia
                 error={catalogQ.error}
                 onRetry={() => void catalogQ.refetch()}
               />
-            ) : visibleCatalog.length === 0 ? (
+            ) : sortedCatalog.length === 0 ? (
               <AppText variant="secondary">
                 Aucune pharmacie disponible ce jour-là pour ce mode et ce secteur : essayez une autre date.
               </AppText>
+            ) : (
+              <View style={styles.catalogTools}>
+                <Input
+                  label="Rechercher une pharmacie"
+                  value={catalogSearch}
+                  onChangeText={setCatalogSearch}
+                  placeholder="Nom de la pharmacie"
+                  autoCorrect={false}
+                  returnKeyType="search"
+                  leftIcon={<Search size={iconSize.sm} color={c.textTertiary} strokeWidth={ICON_STROKE_WIDTH} />}
+                />
+                <FullWidthSegmentBar<PharmacyCatalogSort>
+                  segments={[
+                    { id: 'arrondissement', label: 'Arrondissement', Icon: MapPin },
+                    { id: 'distance', label: 'À proximité', Icon: LocateFixed },
+                  ]}
+                  value={catalogSort}
+                  onChange={selectCatalogSort}
+                  accessibilityRole="radiogroup"
+                  accessibilityLabel="Trier les pharmacies"
+                />
+                {sortNotice ? <AppText variant="caption">{sortNotice}</AppText> : null}
+              </View>
+            )}
+            {catalogQ.isLoading || catalogQ.isError || sortedCatalog.length === 0 ? null : visibleCatalog.length ===
+              0 ? (
+              <AppText variant="secondary">Aucune pharmacie ne correspond à « {catalogSearch.trim()} ».</AppText>
             ) : (
               <View style={styles.catalogList}>
                 {visibleCatalog.map((item: PharmacyCatalogItem) => {
@@ -704,18 +763,26 @@ export function PharmacyOrderWizardScreen({ rolePrefix, initialPatientId, initia
                       selected={selectedPharmacyId === item.id}
                       favorite={fav}
                       favoriteLoading={favoritePendingId === item.id}
+                      meta={
+                        [
+                          item.id === lastUsedId ? 'Dernière utilisée' : null,
+                          appliedSort === 'distance'
+                            ? formatPharmacyDistance(pharmacyDistanceKm(item, catalogOrigin.origin))
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ') || null
+                      }
                       onPress={() => {
                         userPickedPharmacyRef.current = true;
                         setSelectedPharmacyId(item.id);
                       }}
                       onViewProfile={() => setProfilePharmacyId(item.id)}
-                      onToggleFavorite={() =>
-                        favoriteMut.mutate({ pharmacyId: item.id, favorite: fav })
-                      }
+                      onToggleFavorite={() => favoriteMut.mutate({ pharmacyId: item.id, favorite: fav })}
                     />
                   );
                 })}
-                {!showOtherPharmacies && sortedCatalog.length > visibleCatalog.length ? (
+                {!showOtherPharmacies && !catalogSearch.trim() && sortedCatalog.length > visibleCatalog.length ? (
                   <Pressable
                     onPress={() => setShowOtherPharmacies(true)}
                     accessibilityRole="button"
@@ -735,9 +802,12 @@ export function PharmacyOrderWizardScreen({ rolePrefix, initialPatientId, initia
               <AppText style={field.label}>Ordonnance (optionnel)</AppText>
               <AppText variant="secondary">Ajoutez toutes les pages, recto-verso compris.</AppText>
               {rxFiles.map((file, index) => (
-                <View key={`${index}-${isLocalFileRef(file) ? file.uri : file.medical_document_id}`} style={styles.documentRow}>
+                <View
+                  key={`${index}-${isLocalFileRef(file) ? file.uri : file.medical_document_id}`}
+                  style={styles.documentRow}
+                >
                   <AppText style={styles.documentName}>
-                    Page {index + 1} · {isLocalFileRef(file) ? file.name : file.file_name ?? 'Ordonnance'}
+                    Page {index + 1} · {isLocalFileRef(file) ? file.name : (file.file_name ?? 'Ordonnance')}
                   </AppText>
                   <IconActionButton
                     label={`Retirer la page ${index + 1}`}
@@ -920,6 +990,7 @@ function buildStyles({ colors: c, fontSize }: Theme) {
       color: c.primary,
     },
     catalogList: { gap: spacing[2] },
+    catalogTools: { minWidth: 0, gap: spacing[2] },
     recap: {
       padding: spacing[3],
       borderRadius: radius.lg,

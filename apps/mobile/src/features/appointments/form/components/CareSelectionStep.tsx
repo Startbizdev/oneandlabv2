@@ -73,9 +73,7 @@ function CareListTile({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={
-        selected ? `${cat.label}, sélectionné` : `Ajouter ${cat.label}`
-      }
+      accessibilityLabel={selected ? `${cat.label}, sélectionné` : `Ajouter ${cat.label}`}
       style={({ pressed }) => [styles.tileHit, pressed && styles.tilePressed]}
     >
       <Row gap={spacing[3]} align="center" style={[styles.tile, selected ? styles.tileSelected : styles.tileDefault]}>
@@ -83,14 +81,15 @@ function CareListTile({
 
         <View style={styles.tileCopy}>
           <AppText style={styles.tileLabel}>{cat.label}</AppText>
-          {hint ? <AppText variant="caption" style={styles.tileHint}>{hint}</AppText> : null}
+          {hint ? (
+            <AppText variant="caption" style={styles.tileHint}>
+              {hint}
+            </AppText>
+          ) : null}
         </View>
 
         <View
-          style={[
-            styles.tileAction,
-            selected ? styles.tileActionSelected : styles.tileActionIdle,
-          ]}
+          style={[styles.tileAction, selected ? styles.tileActionSelected : styles.tileActionIdle]}
           pointerEvents="none"
         >
           {selected ? (
@@ -142,10 +141,7 @@ export function CareSelectionStep({
     setDetailSheetOpen(true);
   }, []);
 
-  const fullList = useMemo(
-    () => [...nursingCategories, ...bloodCategories],
-    [nursingCategories, bloodCategories],
-  );
+  const fullList = useMemo(() => [...nursingCategories, ...bloodCategories], [nursingCategories, bloodCategories]);
 
   const filterTabs = useMemo(() => buildCareFilterTabs(fullList), [fullList]);
 
@@ -156,9 +152,19 @@ export function CareSelectionStep({
     }
   }, [filterTab, filterTabs, fullList.length]);
 
+  // Filtre d'entrée (ex. « Réserver une visite de soins ») sans aucun soin rangé dedans : on ouvre sur « Tous »
+  // plutôt qu'une liste vide. Vérifié une seule fois, au premier chargement du catalogue.
+  const initialFilterCheckedRef = useRef(false);
+  useEffect(() => {
+    if (initialFilterCheckedRef.current || fullList.length === 0) return;
+    initialFilterCheckedRef.current = true;
+    if (filterTab !== 'all' && filterCategoriesByTab(fullList, filterTab).length === 0) {
+      setFilterTab('all');
+    }
+  }, [filterTab, fullList]);
+
   const displayList = useMemo(
-    () =>
-      sortCareCategoriesWithAutreLast(filterCategoriesByTab(fullList, filterTab)),
+    () => sortCareCategoriesWithAutreLast(filterCategoriesByTab(fullList, filterTab)),
     [fullList, filterTab],
   );
 
@@ -176,14 +182,9 @@ export function CareSelectionStep({
   const hasSelection = selectionCount > 0;
 
   const floatingCtaBottom = footerPadding + spacing[3];
-  const scrollBottomPad = hasSelection
-    ? PREMIUM_CTA_HEIGHT + spacing[4] + floatingCtaBottom
-    : spacing[3];
+  const scrollBottomPad = hasSelection ? PREMIUM_CTA_HEIGHT + spacing[4] + floatingCtaBottom : spacing[3];
 
-  const isSelected = useCallback(
-    (catId: string) => selectedServices.some((s) => s.id === catId),
-    [selectedServices],
-  );
+  const isSelected = useCallback((catId: string) => selectedServices.some((s) => s.id === catId), [selectedServices]);
 
   const attemptAdd = useCallback(
     async (cat: CareCategory) => {
@@ -212,9 +213,7 @@ export function CareSelectionStep({
               category_id: ready.id,
               icon: ready.icon ?? undefined,
               category_image_url: ready.image_url ?? null,
-              ...(ready.skip_prescription_documents
-                ? { skip_prescription_documents: true as const }
-                : {}),
+              ...(ready.skip_prescription_documents ? { skip_prescription_documents: true as const } : {}),
             },
             slice: defaultBookingSliceForCareCategory(ready),
           });
@@ -229,14 +228,7 @@ export function CareSelectionStep({
         toast(msg || 'Impossible de charger ce soin', { type: 'error' });
       }
     },
-    [
-      isSelected,
-      onQuickAdd,
-      onRemove,
-      onEnsureCategoryReady,
-      resetFilterAfterAdd,
-      toast,
-    ],
+    [isSelected, onQuickAdd, onRemove, onEnsureCategoryReady, resetFilterAfterAdd, toast],
   );
 
   const autoAddedRef = useRef(false);
@@ -251,21 +243,12 @@ export function CareSelectionStep({
   const listHeader = useMemo(
     () => (
       <View style={styles.listHeader}>
-        <BookingWizardProgress
-          current={1}
-          total={phases.length}
-          phases={phases}
-          label={phases[0]}
-        />
+        <BookingWizardProgress current={1} total={phases.length} phases={phases} label={phases[0]} />
 
         {contextBanner}
 
         {filterTabs.length > 0 ? (
-          <CareCategoryFilterBar
-            tabs={filterTabs}
-            value={filterTab}
-            onChange={setFilterTab}
-          />
+          <CareCategoryFilterBar tabs={filterTabs} value={filterTab} onChange={setFilterTab} />
         ) : null}
 
         {hasSelection ? (
@@ -275,24 +258,13 @@ export function CareSelectionStep({
         ) : null}
       </View>
     ),
-    [
-      contextBanner,
-      filterTab,
-      filterTabs,
-      hasSelection,
-      phases,
-      styles,
-    ],
+    [contextBanner, filterTab, filterTabs, hasSelection, phases, styles],
   );
 
   const listBody = useMemo(() => {
     if (gridItems.length === 0) {
       return filterTab === 'all' ? (
-        <EmptyState
-          illustration="booking"
-          title="Aucun soin disponible"
-          description="Revenez un peu plus tard."
-        />
+        <EmptyState illustration="booking" title="Aucun soin disponible" description="Revenez un peu plus tard." />
       ) : (
         <EmptyState
           illustration="search"
@@ -306,12 +278,7 @@ export function CareSelectionStep({
     return (
       <View style={styles.list}>
         {gridItems.map((cat) => (
-          <CareListTile
-            key={cat.id}
-            cat={cat}
-            selected={isSelected(cat.id)}
-            onPress={() => void attemptAdd(cat)}
-          />
+          <CareListTile key={cat.id} cat={cat} selected={isSelected(cat.id)} onPress={() => void attemptAdd(cat)} />
         ))}
       </View>
     );
@@ -390,111 +357,109 @@ export function CareSelectionStep({
         onClose={() => setDetailSheetOpen(false)}
         onRemove={onRemove}
       />
-
     </>
   );
 }
 
 function buildStyles({ colors: c, text }: Theme) {
   return {
-  root: {
-    minWidth: 0,
-    flex: 1,
-    minHeight: 0,
-    backgroundColor: c.background,
-  },
-  listScroll: {
-    minWidth: 0,
-    flex: 1,
-    backgroundColor: c.background,
-  },
-  listContent: {
-    minWidth: 0,
-    paddingHorizontal: H_PAD,
-    paddingTop: spacing[4],
-    flexGrow: 1,
-  },
-  floatingCta: {
-    position: 'absolute' as const,
-    left: H_PAD,
-    right: H_PAD,
-    zIndex: 20,
-  },
-  listHeader: {
-    gap: spacing[4],
-    marginBottom: spacing[4],
-  },
-  metaCopy: {
-    minWidth: 0,
-  },
-  list: {
-    gap: LIST_GAP,
-    width: '100%' as const,
-  },
-  tileHit: {
-    width: '100%' as const,
-  },
-  tilePressed: {
-    opacity: 0.85,
-  },
-  tile: {
-    minWidth: 0,
-    width: '100%' as const,
-    minHeight: 64,
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[3],
-    borderRadius: radius.lg,
-    borderWidth: 1.5,
-    overflow: 'hidden' as const,
-  },
-  tileDefault: {
-    borderColor: c.cardBorder,
-    backgroundColor: c.surface,
-  },
-  tileSelected: {
-    borderColor: c.primary,
-    backgroundColor: c.primaryLight,
-  },
-  tileCopy: {
-    flex: 1,
-    minWidth: 0,
-    gap: spacing[0.5],
-    justifyContent: 'center' as const,
-  },
-  tileLabel: {
-    ...text.body,
-    ...font.semiBold,
-    color: c.textPrimary,
-  },
-  tileHint: {
-    color: c.textSecondary,
-  },
-  tileAction: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    flexShrink: 0,
-  },
-  tileActionIdle: {
-    borderWidth: 1.5,
-    borderColor: c.border,
-  },
-  tileActionSelected: {
-    backgroundColor: c.primary,
-  },
-  autreBlock: {
-    marginTop: spacing[4],
-    gap: LIST_GAP,
-    paddingTop: spacing[4],
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: c.borderLight,
-  },
-  autreKicker: {
-    ...font.semiBold,
-    color: c.textSecondary,
-  },
-};
+    root: {
+      minWidth: 0,
+      flex: 1,
+      minHeight: 0,
+      backgroundColor: c.background,
+    },
+    listScroll: {
+      minWidth: 0,
+      flex: 1,
+      backgroundColor: c.background,
+    },
+    listContent: {
+      minWidth: 0,
+      paddingHorizontal: H_PAD,
+      paddingTop: spacing[4],
+      flexGrow: 1,
+    },
+    floatingCta: {
+      position: 'absolute' as const,
+      left: H_PAD,
+      right: H_PAD,
+      zIndex: 20,
+    },
+    listHeader: {
+      gap: spacing[4],
+      marginBottom: spacing[4],
+    },
+    metaCopy: {
+      minWidth: 0,
+    },
+    list: {
+      gap: LIST_GAP,
+      width: '100%' as const,
+    },
+    tileHit: {
+      width: '100%' as const,
+    },
+    tilePressed: {
+      opacity: 0.85,
+    },
+    tile: {
+      minWidth: 0,
+      width: '100%' as const,
+      minHeight: 64,
+      paddingHorizontal: spacing[4],
+      paddingVertical: spacing[3],
+      borderRadius: radius.lg,
+      borderWidth: 1.5,
+      overflow: 'hidden' as const,
+    },
+    tileDefault: {
+      borderColor: c.cardBorder,
+      backgroundColor: c.surface,
+    },
+    tileSelected: {
+      borderColor: c.primary,
+      backgroundColor: c.primaryLight,
+    },
+    tileCopy: {
+      flex: 1,
+      minWidth: 0,
+      gap: spacing[0.5],
+      justifyContent: 'center' as const,
+    },
+    tileLabel: {
+      ...text.body,
+      ...font.semiBold,
+      color: c.textPrimary,
+    },
+    tileHint: {
+      color: c.textSecondary,
+    },
+    tileAction: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: 'center' as const,
+      justifyContent: 'center' as const,
+      flexShrink: 0,
+    },
+    tileActionIdle: {
+      borderWidth: 1.5,
+      borderColor: c.border,
+    },
+    tileActionSelected: {
+      backgroundColor: c.primary,
+    },
+    autreBlock: {
+      marginTop: spacing[4],
+      gap: LIST_GAP,
+      paddingTop: spacing[4],
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: c.borderLight,
+    },
+    autreKicker: {
+      ...font.semiBold,
+      color: c.textSecondary,
+    },
+  };
 }
-

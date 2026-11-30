@@ -1186,6 +1186,30 @@ const navigationItems = computed(() => {
       });
     }
     if (role === 'pro') {
+      // Compte officine : raccourcis dédiés, la pharmacie est le compte connecté (rien à ressaisir).
+      if (flags.is_pharmacy_account) {
+        const nursingShortcut = route.path === '/pro/appointments/new' && route.query.care_type === 'nursing';
+        // Une seule entrée surlignée : le raccourci, pas « Rendez-vous ».
+        if (nursingShortcut) {
+          for (const item of primary) {
+            if (item.to === '/pro/appointments') item.active = false;
+          }
+        }
+        pharmacyItems.push({
+          label: 'Réserver une visite de soins',
+          icon: 'i-lucide-stethoscope',
+          to: '/pro/appointments/new?care_type=nursing',
+          active: nursingShortcut,
+        });
+        if (flags.can_order) {
+          pharmacyItems.push({
+            label: 'Commander Pharma',
+            icon: 'i-lucide-shopping-bag',
+            to: '/pro/commandes-pharmacie/new',
+            active: active('/pro/commandes-pharmacie/new'),
+          });
+        }
+      }
       if (flags.can_order) {
         pharmacyItems.push({
           label: 'Commandes pharmacie',

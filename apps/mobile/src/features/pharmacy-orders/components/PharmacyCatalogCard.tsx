@@ -5,7 +5,17 @@ import { Star } from 'lucide-react-native';
 import type { PharmacyCatalogItem } from '@oneandlab/shared-types';
 import { IconActionButton } from '@/components/ui/IconActionButton';
 import { ProfileAvatar } from '@/components/ui/ProfileAvatar';
-import { ICON_STROKE_WIDTH, avatarSize, radius, spacing, iconSize, AppText, useStyles, font, type Theme } from '@/theme';
+import {
+  ICON_STROKE_WIDTH,
+  avatarSize,
+  radius,
+  spacing,
+  iconSize,
+  AppText,
+  useStyles,
+  font,
+  type Theme,
+} from '@/theme';
 
 interface Props {
   item: PharmacyCatalogItem;
@@ -15,6 +25,8 @@ interface Props {
   onViewProfile?: () => void;
   onToggleFavorite?: () => void;
   favoriteLoading?: boolean;
+  /** Ligne d'information courte : « Dernière utilisée », distance. */
+  meta?: string | null;
 }
 
 /** Pharmacie du catalogue (assistant de commande) : sélection et favori. */
@@ -26,6 +38,7 @@ export function PharmacyCatalogCard({
   onViewProfile,
   onToggleFavorite,
   favoriteLoading = false,
+  meta = null,
 }: Props) {
   const c = useAppColors();
   const styles = useStyles(buildStyles);
@@ -46,13 +59,7 @@ export function PharmacyCatalogCard({
     >
       <Cluster
         gap={spacing[3]}
-        leading={
-          <ProfileAvatar
-            profileImageUrl={item.profile_image_url}
-            seed={item.id}
-            size={avatarSize.md}
-          />
-        }
+        leading={<ProfileAvatar profileImageUrl={item.profile_image_url} seed={item.id} size={avatarSize.md} />}
         actions={
           onToggleFavorite ? (
             <IconActionButton
@@ -74,6 +81,7 @@ export function PharmacyCatalogCard({
           <AppText style={styles.title}>{item.display_name}</AppText>
           {item.emploi ? <AppText variant="secondary">{item.emploi}</AppText> : null}
           {addressLine ? <AppText variant="caption">{addressLine}</AppText> : null}
+          {meta ? <AppText style={styles.meta}>{meta}</AppText> : null}
           {onViewProfile ? (
             <Pressable
               onPress={(event) => {
@@ -116,6 +124,11 @@ function buildStyles({ colors: c, fontSize }: Theme) {
       ...font.semiBold,
       fontSize: fontSize.base,
       color: c.textPrimary,
+    },
+    meta: {
+      ...font.medium,
+      fontSize: fontSize.sm,
+      color: c.textSecondary,
     },
     profileLink: {
       ...font.medium,

@@ -10,7 +10,7 @@ require_once __DIR__ . '/../RelativeProfile.php';
 final class PatientProfessionalAccessService
 {
     /** Doit rester inclus dans l'ENUM patient_professional_access.source (qr_origin est posé par QrCodeService). */
-    public const LINK_SOURCES = ['created', 'appointment_accepted', 'appointment_linked', 'manual_link', 'lab_assignment'];
+    public const LINK_SOURCES = ['created', 'appointment_accepted', 'appointment_linked', 'manual_link', 'lab_assignment', 'pharmacy_order'];
 
     public function __construct(private PDO $db)
     {

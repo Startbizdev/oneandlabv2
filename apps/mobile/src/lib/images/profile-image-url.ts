@@ -9,7 +9,8 @@ export function resolveProfileImageUrl(url: string | null | undefined): string |
   if (
     trimmed.startsWith('http://') ||
     trimmed.startsWith('https://') ||
-    trimmed.startsWith('data:')
+    trimmed.startsWith('data:') ||
+    trimmed.startsWith('file://')
   ) {
     return trimmed;
   }

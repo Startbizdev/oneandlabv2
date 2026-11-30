@@ -110,6 +110,11 @@ export type PharmacyCatalogItem = {
   is_favorite?: boolean;
   /** Pharmacie dont ce patient est le patient (créateur ou lien professionnel). */
   is_patient_pharmacy?: boolean;
+  /** Coordonnées de l'officine (tri par proximité), absentes si l'adresse n'en a pas. */
+  latitude?: number | null;
+  longitude?: number | null;
+  /** Dernière commande de l'utilisateur connecté auprès de cette pharmacie. */
+  last_ordered_at?: string | null;
 };
 
 export type PharmacyOrderMessage = {
