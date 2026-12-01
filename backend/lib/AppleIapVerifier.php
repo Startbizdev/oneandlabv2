@@ -33,14 +33,13 @@ class AppleIapVerifier
             return $this->mockVerified($transactionId, $signedTransaction);
         }
 
-        $payload = null;
-        if ($signedTransaction) {
-            $payload = IapJwtHelper::decodeJwsPayload($signedTransaction);
+        // La transaction signée envoyée par l'app n'est pas vérifiée ici : elle ne sert qu'à connaître l'identifiant.
+        // Le statut vient toujours de l'API App Store Server (clé du serveur), jamais du client.
+        if ($transactionId === '' && $signedTransaction) {
+            $claimed = IapJwtHelper::decodeJwsPayload($signedTransaction);
+            $transactionId = (string) ($claimed['transactionId'] ?? ($claimed['originalTransactionId'] ?? ''));
         }
-
-        if (!$payload && $transactionId) {
-            $payload = $this->fetchTransactionFromApple($transactionId);
-        }
+        $payload = $transactionId !== '' ? $this->fetchTransactionFromApple($transactionId) : null;
 
         if (!$payload) {
             throw new RuntimeException('Transaction Apple introuvable ou invalide');
@@ -92,18 +91,7 @@ class AppleIapVerifier
     public function fetchLatestSubscriptionTransaction(string $originalTransactionId): ?array
     {
         if (empty($this->iapConfig['allow_unverified'])) {
-            $token = $this->createAppStoreJwt();
-            $base = ($this->config['environment'] ?? 'production') === 'sandbox'
-                ? 'https://api.storekit-sandbox.itunes.apple.com'
-                : 'https://api.storekit.itunes.apple.com';
-
-            $url = $base . '/inApps/v1/subscriptions/' . rawurlencode($originalTransactionId);
-            $response = $this->httpGet($url, ['Authorization: Bearer ' . $token]);
-            if (!$response) {
-                return null;
-            }
-
-            $json = json_decode($response, true);
+            $json = $this->storeKitGet('/inApps/v1/subscriptions/' . rawurlencode($originalTransactionId));
             $items = $json['data'] ?? [];
             if (!is_array($items) || $items === []) {
                 return null;
@@ -123,7 +111,7 @@ class AppleIapVerifier
 
             $payload = IapJwtHelper::decodeJwsPayload($lastSigned);
 
-            return $payload ? $this->normalizeTransactionPayload($payload) : null;
+            return $payload && $this->isOwnBundle($payload) ? $this->normalizeTransactionPayload($payload) : null;
         }
 
         return null;
@@ -137,25 +125,49 @@ class AppleIapVerifier
 
     private function fetchTransactionFromApple(string $transactionId): ?array
     {
-        $token = $this->createAppStoreJwt();
-        $base = ($this->config['environment'] ?? 'production') === 'sandbox'
-            ? 'https://api.storekit-sandbox.itunes.apple.com'
-            : 'https://api.storekit.itunes.apple.com';
-
-        $url = $base . '/inApps/v1/transactions/' . rawurlencode($transactionId);
-        $response = $this->httpGet($url, ['Authorization: Bearer ' . $token]);
-
-        if (!$response) {
-            return null;
-        }
-
-        $json = json_decode($response, true);
+        $json = $this->storeKitGet('/inApps/v1/transactions/' . rawurlencode($transactionId));
         $signed = $json['signedTransactionInfo'] ?? null;
         if (!$signed) {
             return null;
         }
 
-        return IapJwtHelper::decodeJwsPayload($signed);
+        $payload = IapJwtHelper::decodeJwsPayload($signed);
+
+        return $payload && $this->isOwnBundle($payload) ? $payload : null;
+    }
+
+    /**
+     * Appel à l'API App Store Server (réponse obtenue avec la clé du serveur, donc de confiance).
+     * Production d'abord, puis bac à sable : les achats TestFlight / comptes de test n'existent que là.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function storeKitGet(string $path): ?array
+    {
+        $token = $this->createAppStoreJwt();
+        $bases = ($this->config['environment'] ?? 'production') === 'sandbox'
+            ? ['https://api.storekit-sandbox.itunes.apple.com']
+            : ['https://api.storekit.itunes.apple.com', 'https://api.storekit-sandbox.itunes.apple.com'];
+        foreach ($bases as $base) {
+            $response = $this->httpGet($base . $path, ['Authorization: Bearer ' . $token]);
+            if ($response) {
+                $json = json_decode($response, true);
+                if (is_array($json)) {
+                    return $json;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** Une transaction d'une autre app (autre bundle) n'active jamais un abonnement Cary. */
+    private function isOwnBundle(array $payload): bool
+    {
+        $expected = (string) ($this->config['bundle_id'] ?? '');
+        $actual = (string) ($payload['bundleId'] ?? '');
+
+        return $expected === '' || $actual === '' || $actual === $expected;
     }
 
     private function createAppStoreJwt(): string

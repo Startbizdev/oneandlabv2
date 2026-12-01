@@ -28,21 +28,23 @@ try {
     $originalTx = $parsed['original_transaction_id'] ?? null;
 
     if ($originalTx) {
-        if (($parsed['status'] ?? '') === 'canceled') {
-            $service->updateStoreSubscriptionStatus($originalTx, 'canceled');
-        } elseif (!empty($parsed['transaction'])) {
-            $tx = $parsed['transaction'];
-            $stmt = $ctx['pdo']->prepare(
-                'SELECT user_id FROM subscriptions WHERE store_original_transaction_id = ? LIMIT 1'
-            );
-            $stmt->execute([$originalTx]);
-            $row = $stmt->fetch(PDO::FETCH_ASSOC);
-            if ($row) {
+        $stmt = $ctx['pdo']->prepare(
+            'SELECT user_id, store_product_id FROM subscriptions WHERE store_original_transaction_id = ? LIMIT 1'
+        );
+        $stmt->execute([(string) $originalTx]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row) {
+            // La notification n'est pas vérifiée : elle sert seulement de signal. Le statut appliqué est celui
+            // que renvoie l'API App Store Server (clé du serveur), une notification forgée ne change donc rien.
+            $tx = empty($ctx['iapConfig']['allow_unverified'])
+                ? $verifier->fetchLatestSubscriptionTransaction((string) $originalTx)
+                : ($parsed['transaction'] ?? null);
+            if ($tx) {
                 $service->upsertStoreSubscription(
                     $row['user_id'],
                     'apple',
-                    $tx['product_id'],
-                    $originalTx,
+                    $tx['product_id'] ?: (string) ($row['store_product_id'] ?? ''),
+                    (string) $originalTx,
                     $tx['status'],
                     $tx['trial_ends_at'],
                     $tx['current_period_end']
