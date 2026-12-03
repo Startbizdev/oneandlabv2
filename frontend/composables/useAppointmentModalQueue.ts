@@ -235,11 +235,21 @@ export function useAppointmentModalQueue(options?: {
     processNext()
   }
 
-  /** Ouverture directe (ex: clic "Détails") quand queue vide et modal fermée */
-  function openDirectly(appointment: any) {
+  /**
+   * Ouverture directe (ex: clic "Détails") quand queue vide et modal fermée.
+   * `priority` (lien WhatsApp) : la demande ouverte passe devant la fenêtre automatique affichée,
+   * qui revient en tête de file au lieu que la demande du lien soit écartée.
+   */
+  function openDirectly(appointment: any, opts?: { priority?: boolean }) {
     if (showAppointmentModal.value) {
-      void enqueueOne(appointment)
-      return
+      const current = selectedAppointment.value
+      if (!opts?.priority || !appointment?.id || String(current?.id ?? '') === String(appointment.id)) {
+        if (!opts?.priority) void enqueueOne(appointment)
+        return
+      }
+      if (current?.id && !current.__modalPresetTaken) {
+        queue.value = [current, ...queue.value.filter((item: any) => String(item?.id) !== String(current.id))]
+      }
     }
     const merged = appointment?.id ? absorbOpenedLot(appointment) : appointment
     selectedAppointment.value = merged

@@ -92,3 +92,30 @@ describe('file des offres et sheets ouvertes', () => {
     expect(useOfferQueueStore.getState().visible).toBe(true);
   });
 });
+
+describe('ouverture explicite (carte Demandes, lien WhatsApp)', () => {
+  const snoozed = (id: string) =>
+    ({ ...offer(id), offer_modal_snoozed_until: new Date(Date.now() + 3_600_000).toISOString() }) as Appointment;
+
+  it('ouvre une demande mise « plus tard » quand l’infirmière la choisit', async () => {
+    fetchMock.mockImplementation(async (id: string) => ({ success: true, data: snoozed(id) }) as never);
+    const result = await useOfferQueueStore.getState().openIncomingOffer('s1', 'nurse', NURSE);
+    expect(result).toEqual({ ok: true });
+    expect(useOfferQueueStore.getState().selected?.id).toBe('s1');
+  });
+
+  it('envoie le jeton du lien partagé au serveur', async () => {
+    useOfferQueueStore.getState().setShareToken('tok-123');
+    await useOfferQueueStore.getState().openIncomingOffer('s2', 'nurse', NURSE);
+    expect(fetchMock).toHaveBeenCalledWith('s2', expect.objectContaining({ shareToken: 'tok-123' }));
+  });
+
+  it('remet en file l’offre affichée au lieu de la perdre', async () => {
+    useOfferQueueStore.getState().enqueueMany([offer('o1')]);
+    await useOfferQueueStore.getState().processNext('nurse', NURSE);
+    await useOfferQueueStore.getState().openIncomingOffer('s3', 'nurse', NURSE);
+    const state = useOfferQueueStore.getState();
+    expect(state.selected?.id).toBe('s3');
+    expect(state.queue.map((a) => a.id)).toContain('o1');
+  });
+});

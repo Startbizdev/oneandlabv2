@@ -83,9 +83,13 @@ export async function fetchPendingOffers(role: string) {
   return api.get<Appointment[]>(appointmentsPendingOffersQuery(role));
 }
 
-export async function fetchAppointment(id: string, opts?: { includeBatch?: boolean }) {
-  const q = opts?.includeBatch ? '?include=batch' : '';
-  return api.get<Appointment>(`/appointments/${id}${q}`);
+/** `shareToken` : lien partagé (WhatsApp) — donne l'accès à la demande et l'ajoute aux offres de l'infirmier. */
+export async function fetchAppointment(id: string, opts?: { includeBatch?: boolean; shareToken?: string | null }) {
+  const params = new URLSearchParams();
+  if (opts?.includeBatch) params.set('include', 'batch');
+  if (opts?.shareToken) params.set('share_token', opts.shareToken);
+  const q = params.toString();
+  return api.get<Appointment>(`/appointments/${id}${q ? `?${q}` : ''}`);
 }
 
 export async function updateAppointment(id: string, body: Record<string, unknown>) {

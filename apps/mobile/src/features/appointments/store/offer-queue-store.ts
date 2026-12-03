@@ -49,14 +49,18 @@ function isHandled(apt: { id?: string | null; batch_siblings?: Array<{ id?: stri
   return (apt?.batch_siblings ?? []).some((sibling) => Boolean(sibling?.id) && handledIds.has(String(sibling.id)));
 }
 
-function canOpenOffer(data: Appointment, role: string, userId: string): boolean {
+/**
+ * `explicit` : ouverture demandée par l'infirmier (carte « Demandes », lien WhatsApp, fiche).
+ * « Plus tard » ne coupe que la fenêtre automatique : une demande reportée reste ouvrable à la main.
+ */
+function canOpenOffer(data: Appointment, role: string, userId: string, explicit = false): boolean {
   if (!data?.id) return false;
   if (isHandled(data)) return false;
   if (['canceled', 'cancelled', 'refused', 'expired'].includes(String(data.status ?? ''))) {
     return false;
   }
   if (role === 'nurse' && isBloodTestAppointment(data.type)) return false;
-  if (isOfferModalSnoozed(data)) return false;
+  if (!explicit && isOfferModalSnoozed(data)) return false;
   if (!isPendingIncomingOffer(data, userId)) return false;
   if (role === 'nurse') {
     const assigned = data.assigned_nurse_id;
@@ -269,21 +273,30 @@ export const useOfferQueueStore = create<OfferQueueState>((set, get) => ({
       return { ok: false, reason: 'invalid' };
     }
 
+    // Une autre offre est déjà affichée (fenêtre automatique) : la demande ouverte à la main passe
+    // devant, l'offre affichée revient en tête de file au lieu d'être perdue.
+    const shown = get();
+    if ((shown.visible || shown.awaitingSheet) && shown.selected?.id && shown.selected.id !== appointmentId) {
+      set({ queue: [shown.selected, ...shown.queue.filter((item) => item.id !== shown.selected?.id)] });
+    }
+
     const previewData =
-      preview && preview.id === appointmentId && canOpenOffer(preview, role, userId)
+      preview && preview.id === appointmentId && canOpenOffer(preview, role, userId, true)
         ? preview
         : null;
 
     if (previewData) presentOffer(rememberOpened(get(), previewData));
 
     try {
-      const res = await fetchAppointment(appointmentId, { includeBatch: true });
+      const res = await fetchAppointment(appointmentId, { includeBatch: true, shareToken: get().shareToken });
       if (res.success && (res as { alreadyAccepted?: boolean }).alreadyAccepted) {
         hideOffer();
+        void get().processNext(role, userId);
         return { ok: false, reason: 'already_accepted' };
       }
       if (res.success && (res as { appointmentUnavailable?: boolean }).appointmentUnavailable) {
         hideOffer();
+        void get().processNext(role, userId);
         return { ok: false, reason: 'unavailable' };
       }
       if (!res.success || !res.data) {
@@ -292,8 +305,9 @@ export const useOfferQueueStore = create<OfferQueueState>((set, get) => ({
       }
       const data = res.data;
 
-      if (!canOpenOffer(data, role, userId)) {
+      if (!canOpenOffer(data, role, userId, true)) {
         hideOffer(rememberOpened(get(), data));
+        void get().processNext(role, userId);
         return { ok: false, reason: 'unavailable' };
       }
 
@@ -304,6 +318,7 @@ export const useOfferQueueStore = create<OfferQueueState>((set, get) => ({
       if (previewData && (reason === 'network' || reason === 'error')) return { ok: true };
       if (reason === 'error') console.warn('[offer-queue] ouverture de l’offre impossible', error);
       hideOffer();
+      void get().processNext(role, userId);
       return { ok: false, reason };
     }
   },

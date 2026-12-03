@@ -153,7 +153,7 @@ export function useAppointmentModal(options?: { onDisplayed?: (appointment: any)
       }
       if (parsed.kind === 'data') {
         await nextTick()
-        openDirectly(parsed.data)
+        openDirectly(parsed.data, { priority: true })
         const listRefreshTrigger = useState<number>('appointments.listRefreshTrigger', () => 0)
         listRefreshTrigger.value += 1
       } else {
