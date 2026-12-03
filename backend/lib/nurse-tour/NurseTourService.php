@@ -86,7 +86,7 @@ final class NurseTourService
      */
     public function getSummaryRange(string $nurseId, string $fromDate, string $toDate): array
     {
-        [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $nurseId);
+        [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $nurseId, $this->db);
         $stmt = $this->db->prepare("
             SELECT DATE(a.scheduled_at) AS tour_day,
                    COUNT(*) AS cnt
@@ -95,10 +95,10 @@ final class NurseTourService
               AND {$nurseSql}
               AND a.status IN ('confirmed', 'inProgress', 'planned', 'completed')
               AND a.scheduled_at IS NOT NULL
-              AND DATE(a.scheduled_at) BETWEEN ? AND ?
+              AND a.scheduled_at >= ? AND a.scheduled_at < ?
             GROUP BY tour_day
         ");
-        $stmt->execute([...$nurseParams, $fromDate, $toDate]);
+        $stmt->execute([...$nurseParams, $fromDate . ' 00:00:00', self::nextDay($toDate) . ' 00:00:00']);
         $out = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
             $day = (string) ($row['tour_day'] ?? '');
@@ -199,7 +199,7 @@ final class NurseTourService
      */
     private function loadAppointmentsForDate(string $nurseId, string $tourDate): array
     {
-        [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $nurseId);
+        [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $nurseId, $this->db);
         $stmt = $this->db->prepare("
             SELECT a.*, c.name AS category_name, c.icon AS category_icon, c.image_url AS category_image_url
             FROM appointments a
@@ -208,10 +208,10 @@ final class NurseTourService
               AND {$nurseSql}
               AND a.status IN ('confirmed', 'inProgress', 'planned', 'completed')
               AND a.scheduled_at IS NOT NULL
-              AND DATE(a.scheduled_at) = ?
+              AND a.scheduled_at >= ? AND a.scheduled_at < ?
             ORDER BY a.scheduled_at ASC
         ");
-        $stmt->execute([...$nurseParams, $tourDate]);
+        $stmt->execute([...$nurseParams, $tourDate . ' 00:00:00', self::nextDay($tourDate) . ' 00:00:00']);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         $hasMergedColumn = DbSchemaCache::tableHasColumn($this->db, 'appointments', 'merged_into_appointment_id');
         $decoded = AppointmentListPayload::decryptRowsForList($this->appointments, $rows, $nurseId, 'nurse');
@@ -254,12 +254,13 @@ final class NurseTourService
         }
 
         $insertStop = $this->db->prepare('
-            INSERT INTO nurse_tour_stops (id, tour_plan_id, appointment_id, visit_status)
-            VALUES (?, ?, ?, \'todo\')
+            INSERT INTO nurse_tour_stops (id, tour_plan_id, appointment_id, visit_status, visited_at, skip_reason)
+            VALUES (?, ?, ?, ?, ?, ?)
         ');
         $deleteStop = $this->db->prepare('DELETE FROM nurse_tour_stops WHERE id = ?');
 
         $seen = [];
+        $missing = [];
         foreach ($appointments as $apt) {
             $aptId = (string) ($apt['id'] ?? '');
             if ($aptId === '') {
@@ -267,8 +268,17 @@ final class NurseTourService
             }
             $seen[$aptId] = true;
             if (!isset($byApt[$aptId])) {
-                $insertStop->execute([nurse_tour_uuid(), $planId, $aptId]);
+                $missing[] = $aptId;
             }
+        }
+        // Passage déjà suivi par le titulaire ou un confrère : le nouvel arrêt reprend son état.
+        $shared = $this->sharedVisitStatusByAppointment($missing);
+        foreach ($missing as $aptId) {
+            $visit = $shared[$aptId] ?? null;
+            $insertStop->execute([
+                nurse_tour_uuid(), $planId, $aptId,
+                (string) ($visit['visit_status'] ?? 'todo'), $visit['visited_at'] ?? null, $visit['skip_reason'] ?? null,
+            ]);
         }
 
         foreach ($byApt as $aptId => $stopId) {
@@ -276,6 +286,37 @@ final class NurseTourService
                 $deleteStop->execute([$stopId]);
             }
         }
+    }
+
+    /**
+     * Dernier état connu du passage dans un autre plan (titulaire / confrère).
+     *
+     * @param list<string> $appointmentIds
+     * @return array<string, array{visit_status: string, visited_at: ?string, skip_reason: ?string}>
+     */
+    private function sharedVisitStatusByAppointment(array $appointmentIds): array
+    {
+        if ($appointmentIds === []) {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($appointmentIds), '?'));
+        $stmt = $this->db->prepare("
+            SELECT appointment_id, visit_status, visited_at, skip_reason
+            FROM nurse_tour_stops
+            WHERE appointment_id IN ($placeholders)
+            ORDER BY updated_at ASC
+        ");
+        $stmt->execute($appointmentIds);
+        $out = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $out[(string) $row['appointment_id']] = [
+                'visit_status' => (string) $row['visit_status'],
+                'visited_at' => $row['visited_at'] !== null ? (string) $row['visited_at'] : null,
+                'skip_reason' => $row['skip_reason'] !== null ? (string) $row['skip_reason'] : null,
+            ];
+        }
+
+        return $out;
     }
 
     /**
@@ -466,6 +507,12 @@ final class NurseTourService
         }
 
         return $stops;
+    }
+
+    /** Lendemain d'une date AAAA-MM-JJ (bornes de requête indexables, sans DATE() sur la colonne). */
+    private static function nextDay(string $date): string
+    {
+        return (new DateTimeImmutable($date))->modify('+1 day')->format('Y-m-d');
     }
 
     /**

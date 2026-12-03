@@ -50,11 +50,43 @@ final class NurseCollaboration
      *
      * @return array{0: string, 1: list<string>}
      */
-    public static function assignedOrSharedSql(string $alias, string $nurseId): array
+    public static function assignedOrSharedSql(string $alias, string $nurseId, ?PDO $db = null): array
     {
+        if ($db !== null) {
+            // Avec la base : on cherche d'abord les titulaires qui partagent avec cet infirmier. La requête se limite
+            // alors aux RDV de ces infirmiers (index assigned_nurse_id) au lieu de parcourir tous les RDV soins.
+            self::assertAlias($alias);
+            $owners = self::ownerIdsSharingWith($db, $nurseId);
+            if ($owners === []) {
+                return ["({$alias}.assigned_nurse_id = ?)", [$nurseId]];
+            }
+            [$sharedSql, $sharedParams] = self::sharedWithNurseSql($alias, $nurseId);
+            $in = implode(',', array_fill(0, count($owners) + 1, '?'));
+
+            return [
+                "({$alias}.assigned_nurse_id IN ({$in}) AND ({$alias}.assigned_nurse_id = ? OR {$sharedSql}))",
+                [$nurseId, ...$owners, $nurseId, ...$sharedParams],
+            ];
+        }
         [$sharedSql, $sharedParams] = self::sharedWithNurseSql($alias, $nurseId);
 
         return ["({$alias}.assigned_nurse_id = ? OR {$sharedSql})", [$nurseId, ...$sharedParams]];
+    }
+
+    /**
+     * Titulaires ayant un binôme actif avec cet infirmier (tous périmètres).
+     *
+     * @return list<string>
+     */
+    public static function ownerIdsSharingWith(PDO $db, string $coNurseId): array
+    {
+        $stmt = $db->prepare('
+            SELECT DISTINCT owner_nurse_id FROM nurse_collaborations
+            WHERE co_nurse_id = ? AND revoked_at IS NULL AND owner_nurse_id <> ?
+        ');
+        $stmt->execute([$coNurseId, $coNurseId]);
+
+        return array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
     }
 
     public static function isAppointmentSharedWith(PDO $db, string $appointmentId, string $nurseId): bool

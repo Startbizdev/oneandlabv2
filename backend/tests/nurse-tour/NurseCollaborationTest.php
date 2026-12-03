@@ -121,6 +121,10 @@ final class NurseCollaborationTest extends TestCase
         $tour = $visits->setItemDone($this->coNurse, $guestStop['stop_id'], $guestStop['nursing_items'][1]['id'], true);
         $this->assertSame('done', $tour['stops'][0]['visit_status']);
         $this->assertNotNull($this->onlyStop($this->owner())['nursing_items'][0]['done_at'], 'Le titulaire voit le soin coché par son confrère');
+        $this->assertSame('done', $this->onlyStop($this->owner())['visit_status'], 'Le titulaire voit le passage fait par son confrère');
+
+        $visits->updateStopStatus($this->owner(), $this->onlyStop($this->owner())['stop_id'], 'skipped', 'Patient absent');
+        $this->assertSame('skipped', $this->onlyStop($this->coNurse)['visit_status'], 'Le confrère voit le passage reporté par le titulaire');
 
         $permission = ['id' => $appointmentId, 'assigned_nurse_id' => $this->owner(), 'assigned_lab_id' => null, 'assigned_to' => null, 'created_by' => $this->owner()];
         $this->assertTrue(AppointmentDetailPatchRules::canStaffSetCompletedOrInProgressWithDb($this->db, $this->user($this->coNurse), $permission));

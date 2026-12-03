@@ -342,7 +342,7 @@ final class AppointmentListQueryBuilder
         } elseif ($nurseSegment === 'acceptes') {
             $parisStartStr = AppTimezone::sqlStartOfToday();
             $parisDay = substr($parisStartStr, 0, 10);
-            [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $userId);
+            [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $userId, $this->db);
             $hasVisitDates = DbSchemaCache::tableHasColumn($this->db, 'appointments', 'visit_dates');
             $stillAhead = $hasVisitDates
                 ? '(a.scheduled_at IS NULL OR a.scheduled_at >= ? OR ' . $this->visitDayOnOrAfterSql() . ')'
@@ -364,7 +364,7 @@ final class AppointmentListQueryBuilder
                 $this->params[] = $parisDay;
             }
         } elseif ($nurseSegment === 'historique') {
-            [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $userId);
+            [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $userId, $this->db);
             $today = AppTimezone::sqlStartOfToday();
             $noFutureVisit = DbSchemaCache::tableHasColumn($this->db, 'appointments', 'visit_dates')
                 ? ' AND NOT (' . $this->visitDayOnOrAfterSql() . ')'
@@ -410,7 +410,7 @@ final class AppointmentListQueryBuilder
             $prefsCount = $prefsStmt->fetch(PDO::FETCH_ASSOC)['count'];
 
             if ($prefsCount > 0) {
-                [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $userId);
+                [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $userId, $this->db);
                 $this->appendWhere(' AND (
                         a.type = \'blood_test\' OR
                         a.category_id IS NULL OR

@@ -42,7 +42,7 @@ final class NurseCollaborationService
             ");
             $stmt->execute([$nurseId, $nurseId, AppTimezone::format('Y-m-d')]);
         } else {
-            [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $nurseId);
+            [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $nurseId, $this->db);
             $visible = $this->db->prepare("SELECT 1 FROM appointments a WHERE a.id = ? AND {$nurseSql} LIMIT 1");
             $visible->execute([$appointmentId, ...$nurseParams]);
             if ($visible->fetchColumn() === false) {

@@ -8,6 +8,10 @@ import {
 import { queryKeys } from '@/lib/query-keys';
 import { useNotificationPolling } from '@/features/notifications/hooks/use-notification-polling';
 import { useAuthStore } from '@/store/auth-store';
+import {
+  NURSE_TOUR_QUERY_ROOT,
+  NURSE_TOUR_SUMMARY_QUERY_ROOT,
+} from '@/features/tournee-nurse/hooks/nurse-tour-query';
 
 export type NotificationRefreshTracker = { initialized: boolean; seenIds: Set<string> };
 
@@ -54,6 +58,9 @@ export function useAppointmentsRefreshOnNotifications(enabled = true) {
     const known = trackerRef.current.initialized ? new Set(trackerRef.current.seenIds) : null;
     if (shouldRefreshAppointmentsFromNotifications(trackerRef.current, data)) {
       void qc.invalidateQueries({ queryKey: queryKeys.appointments.all });
+      // La tournée affiche les mêmes RDV : elle suit (RDV accepté, déplacé, binôme ajouté…).
+      void qc.invalidateQueries({ queryKey: NURSE_TOUR_QUERY_ROOT });
+      void qc.invalidateQueries({ queryKey: NURSE_TOUR_SUMMARY_QUERY_ROOT });
     }
     if (!known) return;
     for (const n of data) {

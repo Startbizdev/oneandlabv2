@@ -22,6 +22,10 @@ import { useScreenFabScrollClearance } from '@/components/ui/ScreenFab';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { IconActionButton } from '@/components/ui/IconActionButton';
 import { useManualRefresh } from '@/lib/hooks/use-manual-refresh';
+import { useIsFocused } from '@react-navigation/native';
+import { useAppActive } from '@/lib/hooks/use-app-active';
+import { useRefetchOnScreenRefocus } from '@/lib/hooks/use-refetch-on-screen-refocus';
+import { focusedRefetchInterval } from '@/lib/focused-refetch-interval';
 import { appointmentDetailHref } from '@/navigation/role-hrefs';
 import type { RoleRoutePrefix } from '@/navigation/role-route-prefix';
 import {
@@ -45,6 +49,8 @@ import {
 } from '@/theme';
 
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+/** Mois affiché : relu régulièrement pour voir les RDV ajoutés ou déplacés par d'autres. */
+const CALENDAR_POLL_MS = 30_000;
 const DOT_SIZE = spacing[1];
 
 /** Aligné web `CalendarPage.vue` — inclut les RDV en attente. */
@@ -118,10 +124,15 @@ export function CalendarScreen({
     ...(apiStatus ? { status: apiStatus } : {}),
     ...(typeFilter ? { type: typeFilter as AppointmentType } : {}),
   };
+  const focused = useIsFocused();
+  const appActive = useAppActive();
   const listQ = useQuery({
     queryKey: queryKeys.appointments.calendar(calendarFilters),
     queryFn: () => fetchCalendarAppointments(calendarFilters),
+    refetchInterval: focusedRefetchInterval(CALENDAR_POLL_MS, focused, appActive),
+    refetchIntervalInBackground: false,
   });
+  useRefetchOnScreenRefocus(listQ.refetch);
 
   const { refreshing, onRefresh } = useManualRefresh(listQ.refetch);
 

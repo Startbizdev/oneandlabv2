@@ -1,5 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsFocused } from '@react-navigation/native';
+import { useAppActive } from '@/lib/hooks/use-app-active';
+import { focusedRefetchInterval } from '@/lib/focused-refetch-interval';
 import dayjs from 'dayjs';
 import {
   computeTourSummaryFromStops,
@@ -18,6 +21,8 @@ import {
 import { preleveurTourQueryKey } from './preleveur-tour-query';
 
 const STALE_MS = 60_000;
+/** Tournée affichée : relue régulièrement (RDV ajouté, déplacé ou annulé). */
+const TOUR_POLL_MS = 30_000;
 const FORWARD_SUMMARY_DAYS = 21;
 
 function withDerivedSummary(tour: PreleveurTourPayload): PreleveurTourPayload {
@@ -33,10 +38,15 @@ export function usePreleveurTour(date: string) {
   const qc = useQueryClient();
   const { getOrigin, refreshOrigin } = useTourOrigin();
 
+  const focused = useIsFocused();
+  const appActive = useAppActive();
+
   const tourQuery = useQuery({
     queryKey: preleveurTourQueryKey(date),
     queryFn: () => fetchPreleveurTour(date, getOrigin() ?? undefined),
     staleTime: STALE_MS,
+    refetchInterval: focusedRefetchInterval(TOUR_POLL_MS, focused, appActive),
+    refetchIntervalInBackground: false,
     select: withDerivedSummary,
   });
 

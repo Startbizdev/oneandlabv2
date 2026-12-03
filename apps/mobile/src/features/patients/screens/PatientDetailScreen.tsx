@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { AppRefreshControl } from '@/components/ui/AppRefreshControl';
 import { useManualRefresh } from '@/lib/hooks/use-manual-refresh';
+import { useRefetchOnScreenRefocus } from '@/lib/hooks/use-refetch-on-screen-refocus';
 import { useScrollToTopOnPop } from '@/lib/hooks/use-scroll-to-top-on-pop';
 import { Cluster, Row } from '@/components/layout/primitives';
 import type { LucideIcon } from 'lucide-react-native';
@@ -110,6 +111,7 @@ function PatientDossier({ rolePrefix, patientId }: { rolePrefix: StaffRoutePrefi
     },
     enabled: !!patientId,
   });
+  useRefetchOnScreenRefocus(() => Promise.all([profileQ.refetch(), historyQ.refetch(), docsQ.refetch()]));
 
   const pullRefresh = useManualRefresh(async () => {
     await Promise.all([

@@ -46,6 +46,12 @@ final class TourVisitService
             WHERE id = ?
         ');
         $upd->execute([$status, $visitedAt, $skipReason, $stopId]);
+        // Titulaire et confrère ont chacun leur plan : le passage est le même, son suivi aussi.
+        $this->db->prepare('
+            UPDATE nurse_tour_stops
+            SET visit_status = ?, visited_at = ?, skip_reason = ?, updated_at = NOW()
+            WHERE appointment_id = ? AND id <> ?
+        ')->execute([$status, $visitedAt, $skipReason, (string) ($row['appointment_id'] ?? ''), $stopId]);
 
         $aptId = (string) ($row['appointment_id'] ?? '');
         if ($status === 'en_route') {
@@ -120,7 +126,7 @@ final class TourVisitService
         $row = $this->loadStopForNurse($nurseId, $stopId);
         $aptId = (string) ($row['appointment_id'] ?? '');
 
-        [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $nurseId);
+        [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $nurseId, $this->db);
         $stmt = $this->db->prepare("
             SELECT a.*
             FROM appointments a
@@ -218,7 +224,7 @@ final class TourVisitService
     private function loadStopForNurse(string $nurseId, string $stopId): array
     {
         // L'arrêt reste dans le plan jusqu'à la prochaine synchro : l'accès au RDV est revérifié (binôme retiré, RDV réassigné).
-        [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $nurseId);
+        [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $nurseId, $this->db);
         $stmt = $this->db->prepare("
             SELECT s.*, p.nurse_id, p.tour_date
             FROM nurse_tour_stops s
@@ -242,7 +248,7 @@ final class TourVisitService
             return;
         }
 
-        [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $nurseId);
+        [$nurseSql, $nurseParams] = NurseCollaboration::assignedOrSharedSql('a', $nurseId, $this->db);
         $this->db->prepare("
             UPDATE appointments a
             SET a.status = ?, a.completed_at = NULL, a.updated_at = NOW()

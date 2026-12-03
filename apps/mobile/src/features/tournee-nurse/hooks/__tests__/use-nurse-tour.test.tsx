@@ -23,6 +23,7 @@ jest.mock('../use-tour-origin', () => ({
   useTourOrigin: () => ({ getOrigin: () => null, refreshOrigin: jest.fn() }),
 }));
 jest.mock('@/lib/hooks/use-app-active', () => ({ useAppActive: () => true }));
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 
 const DAY = '2030-01-08';
 const OTHER_DAY = '2030-01-15';

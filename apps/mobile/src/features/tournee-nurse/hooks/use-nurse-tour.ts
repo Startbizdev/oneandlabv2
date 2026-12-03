@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { moveTourStopWithinSlot } from '@oneandlab/shared-utils';
+import { useIsFocused } from '@react-navigation/native';
 import { useAppActive } from '@/lib/hooks/use-app-active';
+import { focusedRefetchInterval } from '@/lib/focused-refetch-interval';
 import {
   fetchNurseTourSummary,
   optimizeNurseTour,
@@ -25,6 +27,8 @@ import {
 import { useTourOrigin } from './use-tour-origin';
 
 const FORWARD_SUMMARY_DAYS = 21;
+/** Tournée affichée : relue régulièrement (passage fait par un confrère, RDV déplacé). */
+const TOUR_POLL_MS = 30_000;
 
 /** Date du jour recalculée au retour au premier plan : l'app peut rester ouverte après minuit. */
 export function useTodayTourDate(): string {
@@ -40,9 +44,14 @@ export function useNurseTour(date: string) {
   const qc = useQueryClient();
   const { getOrigin, refreshOrigin } = useTourOrigin();
 
+  const focused = useIsFocused();
+  const appActive = useAppActive();
+
   const tourQuery = useQuery({
     ...nurseTourQueryOptions(date, getOrigin),
     select: withDerivedSummary,
+    refetchInterval: focusedRefetchInterval(TOUR_POLL_MS, focused, appActive),
+    refetchIntervalInBackground: false,
   });
 
   const summaryFrom = dayjs().subtract(1, 'day').format('YYYY-MM-DD');
