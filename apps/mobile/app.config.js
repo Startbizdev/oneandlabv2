@@ -7,7 +7,7 @@ const DEV_SCHEME = 'com.carybioapp.app.dev';
 
 /** Liens universels cary.bio (QR des professionnels) : servis par le web, ouverts par l'app si installée. */
 const UNIVERSAL_LINK_HOST = 'cary.bio';
-const UNIVERSAL_LINK_PATH_PREFIXES = ['/qr/', '/pharmacie/'];
+const UNIVERSAL_LINK_PATH_PREFIXES = ['/qr/', '/pharmacie/', '/p/fiche/', '/p/avis/'];
 
 const basePlugins = (appJson.expo.plugins ?? []).filter(
   (plugin) =>

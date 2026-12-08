@@ -587,7 +587,7 @@ class Email
     /**
      * Email de confirmation d'acceptation de compte (pro / nurse).
      *
-     * @param array{first_name?: string, role?: string} $p
+     * @param array{first_name?: string, role?: string, shared?: ?array{id: string, kind: string, path: string}} $p
      */
     public function sendRegistrationAccepted(string $to, array $p): bool
     {
@@ -607,14 +607,26 @@ class Email
             $dashboardLabel = 'Accéder à mon espace infirmier';
         } else {
             $roleLabel = 'professionnel de santé';
-            $dashboardUrl = $baseUrl . '/pro/dashboard';
+            $dashboardUrl = $baseUrl . '/pro';
             $dashboardLabel = 'Accéder à mon espace';
+        }
+        // Invité via un partage : l'e-mail mène directement à la fiche ou à la demande, après connexion.
+        $shared = is_array($p['shared'] ?? null) ? $p['shared'] : null;
+        $sharedLine = '';
+        if ($shared !== null && !empty($shared['path'])) {
+            $dashboardUrl = $baseUrl . '/login?returnTo=' . rawurlencode((string) $shared['path']);
+            $isOpinion = ($shared['kind'] ?? '') === 'opinion';
+            $dashboardLabel = $isOpinion ? 'Ouvrir la demande d’avis' : 'Ouvrir la fiche partagée';
+            $sharedLine = '<p style="margin:14px 0 0 0;">' . ($isOpinion
+                ? 'La demande d’avis qui vous a été adressée vous attend : elle s’ouvre directement après connexion.'
+                : 'La fiche patient qui vous a été partagée vous attend : elle s’ouvre directement après connexion.') . '</p>';
         }
 
         $inner = '<div style="font-size:16px;line-height:1.65;color:' . $this->emailMuted() . ';">'
             . '<p style="margin:0 0 14px 0;">' . $greeting . '</p>'
             . '<p style="margin:0 0 14px 0;">Votre demande d\'inscription en tant que <strong style="color:' . $this->emailText() . ';">' . $this->escapeHtml($roleLabel) . '</strong> sur Cary a été <strong style="color:' . $this->emailText() . ';">approuvée</strong>.</p>'
             . '<p style="margin:0;">Vous pouvez dès à présent vous connecter et accéder à votre espace.</p>'
+            . $sharedLine
             . '</div>';
 
         $body = $this->baseLayout($inner, [

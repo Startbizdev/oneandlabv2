@@ -28,7 +28,9 @@ useHead({
 });
 
 import { apiFetch } from '~/utils/api';
+import { shareInvitationFromReturnTo } from '~/utils/share-invitation';
 const route = useRoute();
+const invitation = shareInvitationFromReturnTo(route.query.returnTo);
 const toast = useAppToast();
 const formRef = ref<{ setLoading: (v: boolean) => void } | null>(null);
 
@@ -45,7 +47,7 @@ async function onSubmit(payload: Record<string, string>) {
   try {
     const response = await apiFetch('/registration-requests', {
       method: 'POST',
-      body: payload,
+      body: invitation ? { ...payload, share_token: invitation.token } : payload,
     });
     if (response?.success) {
       await navigateTo(registerSuccessRedirect.value);

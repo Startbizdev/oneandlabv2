@@ -81,7 +81,13 @@
               <UBadge :color="getStatusColor(req.status)" variant="subtle" size="sm">
                 {{ getStatusLabel(req.status) }}
               </UBadge>
+              <UBadge v-if="req.invited_via_share" color="primary" variant="soft" size="sm" icon="i-lucide-share-2">
+                Invité via un partage
+              </UBadge>
             </div>
+            <p v-if="req.invited_via_share" class="-mt-2 text-xs text-muted">
+              {{ req.invited_via_share }}. À la validation, le partage est rattaché au compte et l’e-mail d’accueil y mène directement.
+            </p>
 
             <div>
               <h2 class="text-base font-semibold text-gray-900 dark:text-white">
@@ -237,6 +243,8 @@ type RegistrationRow = {
   address?: unknown;
   created_at?: string;
   user_id?: string | null;
+  /** « Invité via un partage de Shany A., infirmière » */
+  invited_via_share?: string | null;
 };
 
 const toast = useAppToast();

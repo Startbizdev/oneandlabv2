@@ -1,3 +1,5 @@
+import { isPatientShareDestination } from '~/utils/share-invitation';
+
 export default defineNuxtRouteMiddleware((to, from) => {
   const { isAuthenticated, token, user } = useAuth();
   
@@ -13,8 +15,10 @@ export default defineNuxtRouteMiddleware((to, from) => {
       // Nettoyer complètement le state
       token.value = null;
       user.value = null;
-      // Bloquer l'accès immédiatement
-      return navigateTo('/login');
+      // Bloquer l'accès immédiatement (un partage reçu se rouvre après connexion)
+      return navigateTo(
+        isPatientShareDestination(to.path) ? { path: '/login', query: { returnTo: to.path } } : '/login',
+      );
     }
     
     // PRIORITÉ 2: Si localStorage a un token mais que le state est null, recharger depuis localStorage

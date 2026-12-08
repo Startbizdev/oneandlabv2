@@ -1,6 +1,7 @@
 import { isTutorialRole } from '@oneandlab/onboarding'
 import { getOnboardingPath, isOnboardingCompleted } from '~/utils/onboarding-storage'
 import { resolvePostLoginPath, safeInternalReturnPath } from '~/utils/postLoginRedirect'
+import { isPatientShareDestination } from '~/utils/share-invitation'
 import {
   isNurseShareDeepLink,
   isPublicRdvSharePath,
@@ -27,6 +28,11 @@ export function resolvePostLoginPathWithOnboarding(
 
   // Lien partage WhatsApp : atteindre /p/rdv (puis modal acceptation) avant le tutoriel.
   if (role === 'nurse' && pathname && isPublicRdvSharePath(pathname)) {
+    return backFull!
+  }
+
+  // Fiche ou demande d'avis partagée : ouverte directement, le tutoriel attendra l'espace professionnel.
+  if (pathname && isPatientShareDestination(pathname) && ['nurse', 'pro', 'preleveur'].includes(role ?? '')) {
     return backFull!
   }
 

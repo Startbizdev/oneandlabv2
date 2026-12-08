@@ -100,6 +100,7 @@ if ($mode === 'backup') {
     require_once $releaseRoot . '/backend/scripts/migrations/patient-share-migrations.php';
     echo applyMigration139PatientShares($db, $releaseRoot . '/database/migrations') . "\n";
     echo applyMigration140PatientShareEventsAppendOnly($db, $releaseRoot . '/database/migrations') . "\n";
+    echo applyMigration141RegistrationInvitedViaShare($db, $releaseRoot . '/database/migrations') . "\n";
 } elseif ($mode === 'verify') {
     require_once dirname(__DIR__) . '/backend/scripts/migrations/assistant-migrations.php';
     $before=json_decode(file_get_contents($dir.'/counts-before.json'),true,512,JSON_THROW_ON_ERROR);

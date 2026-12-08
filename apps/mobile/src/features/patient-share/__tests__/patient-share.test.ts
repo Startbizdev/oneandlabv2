@@ -3,7 +3,7 @@ import { ApiRequestError } from '@/lib/errors/api-request-error';
 import { shareClosedReason } from '../api/patient-share.service';
 import { shareDateLine, shareRecipientName } from '../utils/share-labels';
 import { shareFormReady, shareFormSubmitLabel } from '../utils/share-form';
-import { patientShareLinkHref } from '@/features/navigation/store/pending-deep-link-store';
+import { patientShareLinkHref, pendingPatientShareToken } from '@/features/navigation/store/pending-deep-link-store';
 
 jest.mock('@/api/client', () => ({ api: {} }));
 
@@ -75,5 +75,16 @@ describe('formulaire de demande d’avis', () => {
     expect(shareFormSubmitLabel('opinion', true)).toBe('Envoyer dans Cary');
     expect(shareFormSubmitLabel('opinion', false)).toBe('Créer la demande');
     expect(shareFormSubmitLabel('record', false)).toBe('Créer le lien de partage');
+  });
+});
+
+describe('inscription lancée depuis un lien de partage', () => {
+  const token = 'R1wHVwDudZMcIdvRihnmD9TSzBhInj39Vyy5Ep-_DFA';
+
+  it('retrouve le jeton du lien mémorisé, et seulement pour une fiche ou une demande d’avis', () => {
+    expect(pendingPatientShareToken(patientShareLinkHref('record', token))).toBe(token);
+    expect(pendingPatientShareToken(patientShareLinkHref('opinion', token))).toBe(token);
+    expect(pendingPatientShareToken(`/p/rdv/${token}`)).toBeNull();
+    expect(pendingPatientShareToken(null)).toBeNull();
   });
 });

@@ -5,7 +5,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/lab-network-migrations.php';
 
 /**
- * Migrations 139 (partages, journal, demandes d'avis) et 140 (journal en ajout seul), idempotentes.
+ * Migrations 139 (partages, journal, demandes d'avis), 140 (journal en ajout seul) et 141 (inscription
+ * arrivée par un partage), idempotentes.
  * Appelées par scripts/deploy-database-safety.php.
  */
 function applyMigration139PatientShares(PDO $pdo, string $migrationsDir): string
@@ -39,4 +40,36 @@ function applyMigration140PatientShareEventsAppendOnly(PDO $pdo, string $migrati
     }
 
     return 'Migration 140 applied: share journal is append-only.';
+}
+
+function applyMigration141RegistrationInvitedViaShare(PDO $pdo, string $migrationsDir): string
+{
+    $column = (int) $pdo->query("
+        SELECT COUNT(*) FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'registration_requests' AND COLUMN_NAME = 'invited_via_share_id'
+    ")->fetchColumn();
+    $enum = (string) $pdo->query("
+        SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'patient_share_events' AND COLUMN_NAME = 'event'
+    ")->fetchColumn();
+    if ($column === 1 && str_contains($enum, 'signup_linked')) {
+        return 'Migration 141 verified: invited_via_share_id and signup_linked present.';
+    }
+    // Le fichier contient deux instructions indépendantes : chacune n'est jouée que si elle manque.
+    $statements = array_values(array_filter(array_map('trim', explode(';', readMigrationSql($migrationsDir, '141_registration_requests_invited_via_share.sql')))));
+    foreach ($statements as $sql) {
+        $sql = trim((string) preg_replace('/^\s*--.*$/m', '', $sql));
+        if ($sql === '') {
+            continue;
+        }
+        if (str_contains($sql, 'registration_requests') && $column === 1) {
+            continue;
+        }
+        if (str_contains($sql, 'patient_share_events') && str_contains($enum, 'signup_linked')) {
+            continue;
+        }
+        $pdo->exec($sql);
+    }
+
+    return 'Migration 141 applied: registration requests remember the share that invited them.';
 }

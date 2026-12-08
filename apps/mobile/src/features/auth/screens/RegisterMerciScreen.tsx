@@ -3,6 +3,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button } from '@/components/ui/Button';
 import { ILLUSTRATIONS } from '@/constants/illustrations';
+import {
+  pendingPatientShareToken,
+  usePendingDeepLinkStore,
+} from '@/features/navigation/store/pending-deep-link-store';
 import { useToast } from '@/providers/ToastProvider';
 import {
   spacing,
@@ -32,6 +36,13 @@ export function RegisterMerciScreen() {
   }
 
   const roleLabel = type === 'nurse' ? 'd’infirmier' : 'professionnel';
+  // Inscription lancée depuis un lien de partage : la fiche ou la demande d'avis l'attend après validation.
+  const pendingHref = usePendingDeepLinkStore((s) => s.href);
+  const sharedItem = pendingPatientShareToken(pendingHref)
+    ? String(pendingHref).startsWith('/p/avis/')
+      ? 'La demande d’avis'
+      : 'La fiche patient'
+    : null;
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
@@ -54,6 +65,12 @@ export function RegisterMerciScreen() {
             Nous vérifions votre dossier {roleLabel} et vous écrivons dès l’ouverture de votre accès,
             sous quelques jours ouvrés.
           </AppText>
+          {sharedItem ? (
+            <AppText variant="secondary" style={styles.centered}>
+              {sharedItem} qui vous a été partagée vous attend : l’e-mail d’ouverture de votre compte vous y mènera
+              directement, après connexion.
+            </AppText>
+          ) : null}
         </View>
 
         <View style={[styles.actions, { maxWidth: layout.contentMaxWidth }]}>

@@ -176,7 +176,7 @@
 
       <p class="mt-6 text-center text-sm text-ink-soft">
         Déjà un compte ?
-        <NuxtLink :to="'/login'" class="font-semibold text-ink underline underline-offset-4">
+        <NuxtLink :to="{ path: '/login', query: shareReturnQuery(route.query.returnTo) }" class="font-semibold text-ink underline underline-offset-4">
           Se connecter
         </NuxtLink>
       </p>
@@ -192,6 +192,8 @@ import {
   validateProfessionalId,
   splitProfessionalId,
 } from '@oneandlab/shared-types';
+import { shareReturnQuery } from '~/utils/share-invitation';
+const route = useRoute();
 const genderOptions = [
   { label: 'Homme', value: 'male' },
   { label: 'Femme', value: 'female' },

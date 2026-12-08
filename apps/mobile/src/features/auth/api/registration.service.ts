@@ -1,4 +1,5 @@
 import { api } from '@/api/client';
+import { pendingPatientShareToken } from '@/features/navigation/store/pending-deep-link-store';
 
 export type RegisterRole = 'patient' | 'nurse' | 'pro';
 
@@ -15,8 +16,10 @@ export interface RegistrationRequestPayload {
   emploi?: string;
 }
 
+/** Inscription lancée depuis un lien de partage : le serveur retient le partage (jamais le jeton). */
 export async function submitRegistrationRequest(body: RegistrationRequestPayload) {
-  return api.post<{ id: string }>('/registration-requests', body);
+  const shareToken = pendingPatientShareToken();
+  return api.post<{ id: string }>('/registration-requests', shareToken ? { ...body, share_token: shareToken } : body);
 }
 
 export interface GuestToUserPayload {

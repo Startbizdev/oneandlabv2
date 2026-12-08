@@ -37,6 +37,8 @@ const PROTECTED_PREFIXES: Rule[] = [
   { test: (p) => p === '/pro' || p.startsWith('/pro/'), roles: ['pro'] },
   { test: (p) => p === '/patient' || p.startsWith('/patient/'), roles: ['patient'] },
   { test: (p) => p.startsWith('/p/rdv/'), roles: ['nurse', 'patient'] },
+  // Lien personnel de partage (fiche, demande d'avis) : réservé aux professionnels de santé.
+  { test: (p) => p.startsWith('/p/fiche/') || p.startsWith('/p/avis/'), roles: ['nurse', 'pro', 'preleveur'] },
   { test: (p) => p.startsWith('/p/') && !p.startsWith('/p/rdv/'), roles: ['patient'] },
 ]
 

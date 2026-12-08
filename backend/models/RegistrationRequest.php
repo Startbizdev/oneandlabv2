@@ -196,6 +196,14 @@ class RegistrationRequest
             $companyEnc, $companyDek, $emploi,
         ]);
 
+        // Arrivée par un lien de partage : on retient le partage (jamais le jeton) pour l'administrateur.
+        $invitedShareId = $this->invitedShareId($data, $role, $cols);
+        if ($invitedShareId !== null) {
+            $fields[] = 'invited_via_share_id';
+            $placeholders[] = '?';
+            $params[] = $invitedShareId;
+        }
+
         $sql = 'INSERT INTO registration_requests (' . implode(', ', $fields) . ') VALUES (' . implode(', ', $placeholders) . ')';
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
@@ -234,6 +242,41 @@ class RegistrationRequest
         return $out;
     }
 
+    /**
+     * Partage d'origine si l'inscription vient d'un lien encore valide (professionnels de santé seulement).
+     * @param list<string> $cols
+     */
+    private function invitedShareId(array $data, string $role, array $cols): ?string
+    {
+        $token = trim((string) ($data['share_token'] ?? ''));
+        if ($token === '' || !in_array($role, ['pro', 'nurse'], true) || !in_array('invited_via_share_id', $cols, true)) {
+            return null;
+        }
+        try {
+            require_once __DIR__ . '/../lib/patient-share/ShareSignupInvitation.php';
+
+            return (new ShareSignupInvitation($this->db))->shareIdForToken($token);
+        } catch (Throwable $e) {
+            error_log('RegistrationRequest invited share: ' . $e->getMessage());
+
+            return null;
+        }
+    }
+
+    private function invitationLabel(?string $shareId): ?string
+    {
+        if ($shareId === null || $shareId === '') {
+            return null;
+        }
+        try {
+            require_once __DIR__ . '/../lib/patient-share/ShareSignupInvitation.php';
+
+            return (new ShareSignupInvitation($this->db))->adminLabel($shareId);
+        } catch (Throwable $e) {
+            return 'Invité via un partage';
+        }
+    }
+
     private function decryptRow(array $r): array
     {
         $crypto = $this->crypto;
@@ -264,6 +307,8 @@ class RegistrationRequest
             'reviewed_at' => $r['reviewed_at'],
             'reviewed_by' => $r['reviewed_by'],
             'user_id' => $this->resolveAcceptedUserId($r),
+            'invited_via_share_id' => $r['invited_via_share_id'] ?? null,
+            'invited_via_share' => $this->invitationLabel($r['invited_via_share_id'] ?? null),
         ];
     }
 
@@ -544,6 +589,17 @@ class RegistrationRequest
             error_log('RegistrationRequest accept welcome notification: ' . $e->getMessage());
         }
 
+        // Invité via un partage : le partage est rattaché au compte et l'e-mail y mène directement.
+        $sharedDestination = null;
+        if (!empty($req['invited_via_share_id'])) {
+            try {
+                require_once __DIR__ . '/../lib/patient-share/ShareSignupInvitation.php';
+                $sharedDestination = (new ShareSignupInvitation($this->db))->linkOnAccept((string) $req['invited_via_share_id'], $userId, (string) $req['role']);
+            } catch (Throwable $e) {
+                error_log('RegistrationRequest accept share link: ' . $e->getMessage());
+            }
+        }
+
         // Email de confirmation à l'utilisateur
         try {
             require_once __DIR__ . '/../lib/Email.php';
@@ -551,6 +607,7 @@ class RegistrationRequest
             $emailLib->sendRegistrationAccepted((string)$req['email'], [
                 'first_name' => (string)($req['first_name'] ?? ''),
                 'role'       => (string)$req['role'],
+                'shared'     => $sharedDestination,
             ]);
         } catch (Throwable $e) {
             error_log('RegistrationRequest accept email: ' . $e->getMessage());
@@ -582,6 +639,7 @@ class RegistrationRequest
         return [
             'user_id' => $userId,
             'linked_existing' => $linkedExisting,
+            'shared_destination' => $sharedDestination['path'] ?? null,
         ];
     }
 

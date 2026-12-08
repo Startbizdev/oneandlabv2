@@ -55,3 +55,10 @@ export function sharedRdvLinkHref(token: string): Href {
 export function patientShareLinkHref(kind: 'record' | 'opinion', token: string): Href {
   return `/p/${kind === 'opinion' ? 'avis' : 'fiche'}/${encodeURIComponent(token)}` as Href;
 }
+
+/** Jeton du lien de partage en attente (fiche ou demande d'avis), pour une inscription lancée depuis ce lien. */
+export function pendingPatientShareToken(href: Href | null = usePendingDeepLinkStore.getState().href): string | null {
+  if (typeof href !== 'string') return null;
+  const match = /^\/p\/(?:fiche|avis)\/([A-Za-z0-9_-]{40,64})$/.exec(decodeURIComponent(href));
+  return match ? match[1] : null;
+}

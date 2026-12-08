@@ -19,7 +19,7 @@
             <span class="flex gap-1.5">
               <NuxtLink
                 v-for="link in receiverLinks"
-                :key="link.to"
+                :key="link.label"
                 :to="link.to"
                 class="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-white px-3 font-semibold text-ink transition-colors hover:bg-mint"
               >
@@ -44,10 +44,13 @@ useHead({
 });
 
 import { apiFetch } from '~/utils/api';
+import { shareInvitationFromReturnTo, shareReturnQuery } from '~/utils/share-invitation';
 const route = useRoute();
+// Arrivée par un lien de partage : la destination suit vers l'inscription infirmier et la confirmation.
+const invitation = shareInvitationFromReturnTo(route.query.returnTo);
 const receiverLinks = [
-  { label: 'Infirmier', to: '/nurse/register', icon: 'i-lucide-syringe' },
-  { label: 'Laboratoire', to: '/lab/register', icon: 'i-lucide-flask-conical' },
+  { label: 'Infirmier', to: { path: '/nurse/register', query: shareReturnQuery(route.query.returnTo) }, icon: 'i-lucide-syringe' },
+  { label: 'Laboratoire', to: { path: '/lab/register' }, icon: 'i-lucide-flask-conical' },
 ];
 const toast = useAppToast();
 const formRef = ref<{ setLoading: (v: boolean) => void } | null>(null);
@@ -57,10 +60,10 @@ async function onSubmit(payload: Record<string, string>) {
   try {
     const response = await apiFetch('/registration-requests', {
       method: 'POST',
-      body: payload,
+      body: invitation ? { ...payload, share_token: invitation.token } : payload,
     });
     if (response?.success) {
-      await navigateTo({ path: '/register/merci', query: { type: payload.role ?? 'pro' } });
+      await navigateTo({ path: '/register/merci', query: { type: payload.role ?? 'pro', ...shareReturnQuery(route.query.returnTo) } });
     } else {
       toast.add({
         title: 'Erreur',

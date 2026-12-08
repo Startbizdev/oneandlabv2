@@ -53,6 +53,7 @@ export const PATIENT_SHARE_EVENT_LABELS: Record<string, string> = {
   refused: 'Accès refusé à un autre compte',
   revoked: 'Partage révoqué',
   opinion_answered: 'Réponse à la demande d’avis',
+  signup_linked: 'Rattaché au compte créé (inscription validée)',
 };
 
 export const OPINION_PHOTO_MAX = 3;

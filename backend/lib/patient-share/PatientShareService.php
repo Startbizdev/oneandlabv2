@@ -432,7 +432,7 @@ final class PatientShareService
     }
 
     /** @return array<string, mixed>|null */
-    private function byToken(string $token): ?array
+    public function byToken(string $token): ?array
     {
         if (!preg_match('/^[A-Za-z0-9_-]{40,64}$/', $token)) {
             return null;

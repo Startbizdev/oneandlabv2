@@ -9,11 +9,15 @@
       <p class="text-[15px] leading-relaxed text-ink">
         Nous vérifions votre dossier, puis nous vous écrivons pour ouvrir votre accès. Comptez quelques jours ouvrés.
       </p>
-      <p class="mt-2 text-sm text-ink-soft">Vous recevrez un email dès que votre compte sera ouvert.</p>
+      <p v-if="invitation" class="mt-2 text-sm text-ink-soft">
+        {{ invitation.kind === 'opinion' ? 'La demande d’avis' : 'La fiche patient' }} qui vous a été partagée vous attend :
+        l’e-mail d’ouverture de votre compte vous y mènera directement, après connexion.
+      </p>
+      <p v-else class="mt-2 text-sm text-ink-soft">Vous recevrez un email dès que votre compte sera ouvert.</p>
     </div>
     <div class="mt-8 flex flex-col gap-3 sm:flex-row">
       <UButton to="/" color="neutral" size="lg" class="justify-center rounded-full font-semibold">Retour à l'accueil</UButton>
-      <UButton to="/login" color="neutral" variant="soft" size="lg" class="justify-center rounded-full font-semibold">Aller à la connexion</UButton>
+      <UButton :to="{ path: '/login', query: shareReturnQuery(route.query.returnTo) }" color="neutral" variant="soft" size="lg" class="justify-center rounded-full font-semibold">Aller à la connexion</UButton>
     </div>
   </div>
 </template>
@@ -28,6 +32,10 @@ useHead({
   meta: [{ name: 'robots', content: 'noindex, nofollow' }],
 });
 
+import { shareInvitationFromReturnTo, shareReturnQuery } from '~/utils/share-invitation';
+
 const route = useRoute();
 const type = computed(() => (route.query.type as string) || '');
+/** Arrivée par un lien de partage : la fiche ou la demande s'ouvrira après validation du compte. */
+const invitation = computed(() => shareInvitationFromReturnTo(route.query.returnTo));
 </script>
