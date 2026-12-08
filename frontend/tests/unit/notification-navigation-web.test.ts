@@ -99,3 +99,14 @@ describe('webNotificationRoute — transmissions', () => {
     expect(webNotificationRoute(notif('patient_transmission', transmission), 'patient')).toBeNull();
   });
 });
+
+describe('webNotificationRoute — partages entre professionnels', () => {
+  it('ouvre le partage reçu ou la réponse à une demande d’avis', () => {
+    for (const type of ['patient_share_received', 'opinion_request_received', 'opinion_request_answered']) {
+      expect(webNotificationRoute(notif(type, { share_id: 's1' }), 'nurse')).toBe('/partages/s1');
+      expect(webNotificationRoute(notif(type, { share_id: 's1' }), 'pro')).toBe('/partages/s1');
+    }
+    expect(webNotificationRoute(notif('opinion_request_received', { share_id: 's1' }), 'patient')).toBeNull();
+    expect(webNotificationRoute(notif('opinion_request_received', {}), 'pro')).toBeNull();
+  });
+});

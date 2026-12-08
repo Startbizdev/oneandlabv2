@@ -28,6 +28,13 @@
         <PatientShareStateBadge :state="content.share.state" />
       </div>
       <PatientShareRecordView v-if="content.record" :record="content.record" :sharer="content.sharer" />
+      <OpinionRequestPanel
+        v-if="content.opinion"
+        :opinion="content.opinion"
+        :share-id="content.share.id"
+        :is-sharer="content.is_sharer"
+        @answered="onAnswered"
+      />
       <PatientShareJournal v-if="content.is_sharer" :share-id="shareId" class="mt-4" />
     </template>
   </div>
@@ -49,6 +56,10 @@ const adminJournal = ref<ShareJournal | null>(null);
 const content = ref<PatientShareContent | null>(null);
 const loading = ref(true);
 const error = ref<string | null>(null);
+
+function onAnswered(updated: PatientShareContent) {
+  content.value = updated;
+}
 
 async function load() {
   if (isAdmin.value) {

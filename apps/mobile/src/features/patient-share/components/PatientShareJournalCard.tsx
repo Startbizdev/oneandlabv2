@@ -9,7 +9,7 @@ import { shareDate } from '../utils/share-labels';
 /** Journal du partage (celui qui a partagé) : création, affichages, consultations, refus, révocation. */
 export function PatientShareJournalCard({ shareId }: { shareId: string }) {
   const styles = useStyles(buildStyles);
-  const query = useQuery({ queryKey: patientShareJournalQueryKey(shareId), queryFn: () => fetchPatientShareJournal(shareId) });
+  const query = useQuery({ queryKey: patientShareJournalQueryKey(shareId), queryFn: () => fetchPatientShareJournal(shareId), staleTime: 0 });
 
   return (
     <Card>

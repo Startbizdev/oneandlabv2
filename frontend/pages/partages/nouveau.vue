@@ -1,0 +1,158 @@
+<template>
+  <div class="mx-auto max-w-2xl px-4 py-6 font-display text-ink">
+    <UButton :to="backTo" variant="link" icon="i-lucide-arrow-left" label="Rendez-vous" class="mb-3 px-0" />
+    <h1 class="text-2xl font-medium tracking-[-0.02em]">{{ isOpinion ? 'Demander un avis' : 'Partager la fiche patient' }}</h1>
+    <p class="mb-5 text-sm text-ink-soft">
+      {{ appointmentLabel }}
+      <template v-if="isOpinion"> · Le destinataire voit le prénom, l’âge, le sexe et le secteur du patient, votre message et vos photos.</template>
+      <template v-else> · Fiche en lecture seule : identité, âge, adresse et soins en cours.</template>
+    </p>
+
+    <template v-if="!result">
+      <form class="space-y-5" @submit.prevent="submit">
+        <section v-if="isOpinion" class="space-y-3 rounded-xl border border-gray-100 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+          <h2 class="font-medium">Votre demande</h2>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <UFormField label="Motif" required>
+              <USelect v-model="opinion.reason" :items="reasonItems" value-key="value" class="w-full" />
+            </UFormField>
+            <UFormField label="Urgence" required>
+              <USelect v-model="opinion.urgency" :items="urgencyItems" value-key="value" class="w-full" />
+            </UFormField>
+          </div>
+          <UFormField v-if="opinion.reason === 'other'" label="Précisez le motif" required>
+            <UInput v-model="opinion.reason_detail" :maxlength="200" class="w-full" />
+          </UFormField>
+          <UFormField label="Message" required hint="10 caractères au moins">
+            <UTextarea v-model="opinion.message" :rows="4" :maxlength="2000" class="w-full" placeholder="Décrivez la situation et votre question." />
+          </UFormField>
+          <UFormField :label="`Photos (${OPINION_PHOTO_MAX} au plus)`">
+            <input type="file" accept="image/*" multiple class="block w-full text-sm" @change="onPhotos" />
+            <p v-if="photos.length" class="mt-1 text-xs text-ink-soft">{{ photos.length }} photo(s) sélectionnée(s)</p>
+          </UFormField>
+          <UCheckbox v-model="opinion.include_full_identity" label="Joindre l’identité complète (nom de famille)" />
+        </section>
+
+        <section class="space-y-3 rounded-xl border border-gray-100 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+          <h2 class="font-medium">Destinataire</h2>
+          <PatientShareRecipientFields v-model="recipient" />
+        </section>
+
+        <UCheckbox v-model="patientInformed" required label="Le patient est informé de ce partage" />
+        <UAlert v-if="error" color="error" variant="subtle" :title="error" />
+        <UButton type="submit" size="lg" block :loading="sending" :disabled="!canSubmit" :label="submitLabel" />
+      </form>
+    </template>
+
+    <PatientShareSent v-else :result="result" :kind="kind" />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { OPINION_PHOTO_MAX, OPINION_REASONS, OPINION_URGENCIES, type PatientShareSummary } from '@oneandlab/shared-constants';
+import { apiFetch } from '~/utils/api';
+import type { ShareRecipientForm } from '~/components/patient-share/PatientShareRecipientFields.vue';
+
+definePageMeta({ layout: 'dashboard', middleware: ['auth', 'role'], role: ['nurse', 'pro', 'preleveur'] });
+
+const route = useRoute();
+const { user } = useAuth();
+const appointmentId = computed(() => String(route.query.appointment ?? ''));
+const kind = computed<'record' | 'opinion'>(() => (route.query.kind === 'record' ? 'record' : 'opinion'));
+const isOpinion = computed(() => kind.value === 'opinion');
+useHead({ title: computed(() => (isOpinion.value ? 'Demander un avis' : 'Partager la fiche') + ' – Cary') });
+
+const backTo = computed(() => `/${user.value?.role ?? 'nurse'}/appointments/${appointmentId.value}`);
+const reasonItems = OPINION_REASONS.map((r) => ({ label: r.label, value: r.value as string }));
+const urgencyItems = OPINION_URGENCIES.map((u) => ({ label: u.label, value: u.value as string }));
+
+const opinion = reactive({ reason: 'wound', urgency: 'none', reason_detail: '', message: '', include_full_identity: false });
+const recipient = ref<ShareRecipientForm>({ first_name: '', last_name: '', profession: '', phone: '', recipient_profile_id: null });
+const photos = ref<File[]>([]);
+const patientInformed = ref(false);
+const sending = ref(false);
+const error = ref<string | null>(null);
+const appointmentLabel = ref('');
+const result = ref<{ share: PatientShareSummary; token: string | null; path: string | null } | null>(null);
+/** Demande déjà créée : un nouvel essai ne la duplique pas et ne renvoie que les photos manquantes. */
+let created: { id: string; uploaded: number } | null = null;
+
+const canSubmit = computed(
+  () =>
+    patientInformed.value &&
+    recipient.value.first_name.trim() !== '' &&
+    recipient.value.last_name.trim() !== '' &&
+    recipient.value.profession !== '' &&
+    recipient.value.phone.replace(/\D/g, '').length >= 10 &&
+    (!isOpinion.value || opinion.message.trim().length >= 10),
+);
+const submitLabel = computed(() => {
+  if (recipient.value.recipient_profile_id) return 'Envoyer dans Cary';
+  return isOpinion.value ? 'Créer la demande' : 'Créer le lien de partage';
+});
+
+function onPhotos(event: Event) {
+  const files = Array.from((event.target as HTMLInputElement).files ?? []);
+  if (files.length > OPINION_PHOTO_MAX) error.value = `${OPINION_PHOTO_MAX} photos au maximum : les premières sont gardées.`;
+  photos.value = files.slice(0, OPINION_PHOTO_MAX);
+}
+
+async function createOpinion(): Promise<string> {
+  if (!created) {
+    const res = await apiFetch('/opinion-requests', {
+      method: 'POST',
+      body: { appointment_id: appointmentId.value, ...opinion },
+    });
+    created = { id: String((res.data as { id: string }).id), uploaded: 0 };
+  }
+  const current = created;
+  for (const file of photos.value.slice(current.uploaded)) {
+    const body = new FormData();
+    body.append('photo', file);
+    await apiFetch(`/opinion-requests/${current.id}/photos`, { method: 'POST', body });
+    current.uploaded += 1;
+  }
+  return current.id;
+}
+
+async function submit() {
+  if (!canSubmit.value) return;
+  sending.value = true;
+  error.value = null;
+  try {
+    const opinionRequestId = isOpinion.value ? await createOpinion() : null;
+    const res = await apiFetch('/shares', {
+      method: 'POST',
+      body: {
+        kind: kind.value,
+        appointment_id: appointmentId.value,
+        opinion_request_id: opinionRequestId,
+        patient_informed: patientInformed.value,
+        recipient_profile_id: recipient.value.recipient_profile_id,
+        recipient: {
+          first_name: recipient.value.first_name,
+          last_name: recipient.value.last_name,
+          profession: recipient.value.profession,
+          phone: recipient.value.phone,
+        },
+      },
+    });
+    result.value = res.data as typeof result.value;
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'Envoi impossible. Réessayez.';
+  } finally {
+    sending.value = false;
+  }
+}
+
+onMounted(async () => {
+  try {
+    const res = await apiFetch(`/appointments/${encodeURIComponent(appointmentId.value)}`, { method: 'GET' });
+    const apt = res.data as { category_name?: string; scheduled_at?: string };
+    const when = apt.scheduled_at ? new Date(apt.scheduled_at.replace(' ', 'T')).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '';
+    appointmentLabel.value = [apt.category_name, when].filter(Boolean).join(' du ');
+  } catch {
+    appointmentLabel.value = '';
+  }
+});
+</script>

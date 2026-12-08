@@ -17,7 +17,13 @@
       <h1 class="mb-1 text-2xl font-medium tracking-[-0.02em]">{{ kindTitle }}</h1>
       <p class="mb-4 text-sm text-ink-soft">Partagé par {{ content.sharer }}</p>
       <PatientShareRecordView v-if="content.record" :record="content.record" :sharer="content.sharer" />
-      <slot name="opinion" :content="content" :reload="openShare" />
+      <OpinionRequestPanel
+        v-if="content.opinion"
+        :opinion="content.opinion"
+        :share-id="content.share.id"
+        :is-sharer="content.is_sharer"
+        @answered="content = $event"
+      />
     </template>
 
     <template v-else-if="publicView">

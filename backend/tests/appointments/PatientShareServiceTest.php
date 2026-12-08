@@ -7,6 +7,7 @@ use PHPUnit\Framework\TestCase;
 require_once __DIR__ . '/../fixtures/SkipsWithoutPdo.php';
 require_once __DIR__ . '/../TestDatabase.php';
 require_once __DIR__ . '/../fixtures/TestFixtures.php';
+require_once __DIR__ . '/../fixtures/RestoresPatientIdentity.php';
 require_once __DIR__ . '/../../lib/patient-share/PatientShareService.php';
 require_once __DIR__ . '/../../lib/patient-share/PatientShareContent.php';
 
@@ -17,6 +18,7 @@ require_once __DIR__ . '/../../lib/patient-share/PatientShareContent.php';
 final class PatientShareServiceTest extends TestCase
 {
     use SkipsWithoutPdo;
+    use RestoresPatientIdentity;
 
     private const NURSE = ['user_id' => TestFixtures::NURSE, 'role' => 'nurse'];
     private const PRO = ['user_id' => TestFixtures::PRO, 'role' => 'pro'];
@@ -27,6 +29,7 @@ final class PatientShareServiceTest extends TestCase
 
     protected function tearDown(): void
     {
+        $this->restorePatientIdentity($this->db);
         if ($this->db !== null && $this->appointmentId !== null) {
             $this->db->prepare('DELETE FROM patient_shares WHERE appointment_id = ?')->execute([$this->appointmentId]);
             $this->db->prepare('DELETE FROM appointments WHERE id = ?')->execute([$this->appointmentId]);
@@ -192,6 +195,7 @@ final class PatientShareServiceTest extends TestCase
         if ($this->appointmentId !== null) {
             return $this->appointmentId;
         }
+        $this->backupPatientIdentity($this->db(), TestFixtures::PATIENT_A);
         $crypto = new Crypto();
         $address = $crypto->encryptField('12 Rue Bouès, 13003 Marseille, France');
         $first = $crypto->encryptField('Robert');

@@ -52,7 +52,9 @@ import { SettingsSection } from '@/components/ui/SettingsSection';
 import type { SettingsRowProps } from '@/components/ui/SettingsRow';
 import { StackChromeScreen } from '@/navigation/StackChromeScreen';
 import { spacing, useStyles } from '@/theme';
-import { FilePenLine, HeartPulse, MessageCircle } from 'lucide-react-native';
+import { FilePenLine, HeartPulse, MessageCircle, MessageCircleQuestion } from 'lucide-react-native';
+
+const PATIENT_SHARE_ROLES = new Set(['nurse', 'pro', 'preleveur']);
 
 interface Props {
   role: string;
@@ -259,6 +261,23 @@ export function AppointmentDetailScreen({ role }: Props) {
     });
   }
 
+  // Avis d'un confrère : patient connu, RDV non annulé (accès vérifié côté serveur).
+  const shareRows: SettingsRowProps[] =
+    PATIENT_SHARE_ROLES.has(role) && primary.patient_id && !canceled
+      ? [
+          {
+            icon: MessageCircleQuestion,
+            label: 'Demander un avis',
+            description: 'À un médecin ou un confrère, par lien personnel',
+            onPress: () =>
+              router.push({
+                pathname: '/profile/partages/nouveau',
+                params: { appointment: String(primary.id), kind: 'opinion' },
+              }),
+          },
+        ]
+      : [];
+
   return (
     <>
       <StackChromeScreen title={s.headerTitleNode}>
@@ -287,6 +306,7 @@ export function AppointmentDetailScreen({ role }: Props) {
             />
           ) : null}
           <SettingsSection title="Suivi" items={followUpRows} />
+          {shareRows.length ? <SettingsSection title="Avis et partage" items={shareRows} /> : null}
           {config.showProReviewBlock && primary.status === 'completed' ? (
             <ProPatientReviewSection apt={primary} />
           ) : null}

@@ -29,4 +29,10 @@ describe('appui sur une notification de message', () => {
     expect(keys).toContain(JSON.stringify(['appointments', 'conversation', 'apt-1']));
     expect(keys).toContain(JSON.stringify(['notifications', 'unread']));
   });
+
+  it('ouvre un partage reçu ou la réponse à une demande d’avis', () => {
+    const notif = { type: 'opinion_request_answered', data: JSON.stringify({ share_id: 's1' }) } as never;
+    expect(resolveNotificationNavigation(notif, 'preleveur')).toEqual({ pathname: '/profile/partages/[id]', params: { id: 's1' } });
+    expect(resolveNotificationNavigation(notif, 'patient')).toBeNull();
+  });
 });

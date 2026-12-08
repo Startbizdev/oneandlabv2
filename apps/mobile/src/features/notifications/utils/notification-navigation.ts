@@ -181,6 +181,8 @@ export function resolveNotificationNavigation(
     case 'nurse_tour':
       if (r !== 'nurse') return null;
       return nurseTourHref(intent.date);
+    case 'patient_share':
+      return { pathname: '/profile/partages/[id]', params: { id: intent.shareId } } as Href;
     case 'none':
       return null;
   }

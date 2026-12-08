@@ -78,36 +78,39 @@
       </UCard>
     </template>
     <template #sidebarActions="{ appointment, loadAppointment }">
-      <AppointmentDetailSidebarTerminalShell :status="appointment?.status">
-        <div class="flex flex-col gap-3">
-          <template v-if="appointment && ['pending', 'confirmed', 'inProgress'].includes(appointment.status)">
-            <UButton
-              type="button"
-              color="neutral"
-              variant="outline"
-              size="md"
-              leading-icon="i-lucide-calendar-plus"
-              block
-              :on-click="() => openRescheduleModal(appointment)"
-            >
-              Reprendre RDV pour ce patient
-            </UButton>
-            <UButton
-              v-if="canCancelAppointment(appointment, { role: user?.role, id: user?.id })"
-              type="button"
-              color="error"
-              variant="outline"
-              size="md"
-              leading-icon="i-lucide-x-circle"
-              :loading="canceling"
-              block
-              :on-click="() => openCancelModal(appointment, loadAppointment)"
-            >
-              Annuler le rendez-vous
-            </UButton>
-          </template>
-        </div>
-      </AppointmentDetailSidebarTerminalShell>
+      <div class="flex flex-col gap-3">
+        <AppointmentDetailSidebarTerminalShell :status="appointment?.status">
+          <div class="flex flex-col gap-3">
+            <template v-if="appointment && ['pending', 'confirmed', 'inProgress'].includes(appointment.status)">
+              <UButton
+                type="button"
+                color="neutral"
+                variant="outline"
+                size="md"
+                leading-icon="i-lucide-calendar-plus"
+                block
+                :on-click="() => openRescheduleModal(appointment)"
+              >
+                Reprendre RDV pour ce patient
+              </UButton>
+              <UButton
+                v-if="canCancelAppointment(appointment, { role: user?.role, id: user?.id })"
+                type="button"
+                color="error"
+                variant="outline"
+                size="md"
+                leading-icon="i-lucide-x-circle"
+                :loading="canceling"
+                block
+                :on-click="() => openCancelModal(appointment, loadAppointment)"
+              >
+                Annuler le rendez-vous
+              </UButton>
+            </template>
+          </div>
+        </AppointmentDetailSidebarTerminalShell>
+        <PatientShareAppointmentActions :appointment="appointment" />
+      </div>
     </template>
   </AppointmentDetailPage>
 

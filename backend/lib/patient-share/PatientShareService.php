@@ -129,9 +129,14 @@ final class PatientShareService
             $pe['encrypted'], $pe['dek'], UserIdentityLookup::patientPhoneDigitsHash($phone), $token !== null ? self::hashToken($token) : null,
         ]);
         $this->audit->record($id, 'created', $sharerId, (string) $user['role']);
+        $row = $this->load($id);
+        if ($channel === 'in_app' && $row !== null) {
+            require_once __DIR__ . '/PatientShareNotifier.php';
+            (new PatientShareNotifier($this->db, $this))->notifyRecipient($row);
+        }
 
         return [
-            'share' => $this->summary($this->load($id)),
+            'share' => $this->summary($row),
             'token' => $token,
             'path' => $token !== null ? self::publicPath($kind, $token) : null,
         ];
@@ -442,6 +447,11 @@ final class PatientShareService
             'first_opened_at' => $row['first_opened_at'],
             'last_opened_at' => $row['last_opened_at'],
         ];
+        if ($row['kind'] === 'opinion' && $row['opinion_request_id'] !== null) {
+            $answered = $this->db->prepare('SELECT answered_at FROM opinion_requests WHERE id = ?');
+            $answered->execute([$row['opinion_request_id']]);
+            $out['answered_at'] = $answered->fetchColumn() ?: null;
+        }
         if ($withPatient) {
             $person = $this->profiles->beneficiary([
                 'patient_id' => $row['patient_id'], 'relative_id' => $row['relative_id'], 'address_encrypted' => null, 'address_dek' => null,

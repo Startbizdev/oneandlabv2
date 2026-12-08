@@ -108,6 +108,8 @@ export function webNotificationRoute(
     }
     case 'patient_transmissions':
       return { path: '/profile', query: { userId: intent.patientId }, hash: '#patient-transmissions' };
+    case 'patient_share':
+      return `/partages/${intent.shareId}`;
     default:
       return null;
   }

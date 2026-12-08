@@ -15,95 +15,98 @@
       />
     </template>
     <template #sidebarActions="{ appointment, loadAppointment }">
-      <AppointmentDetailSidebarTerminalShell :status="appointment.status">
-        <template #after>
-          <UAlert
-            v-if="isAppointmentCanceled(appointment.status) && appointment.type === 'nursing'"
-            color="neutral"
-            variant="subtle"
-            icon="i-lucide-share-2"
-            title="Partage indisponible"
-            description="Le bouton « Partager » (WhatsApp, lien) sert à proposer un soin encore actif à un confrère. Pour un rendez-vous annulé, le partage n’est plus proposé."
-            class="rounded-xl text-left"
-          />
-        </template>
-        <div class="flex flex-col gap-2">
-          <div
-            v-if="nurseCanManageAppointmentActions(appointment)"
-            class="grid grid-cols-2 gap-2 md:grid-cols-1 [&>*:only-child]:col-span-2 md:[&>*:only-child]:col-span-1"
-          >
-            <UButton
-              type="button"
-              color="primary"
-              variant="solid"
-              size="md"
-              leading-icon="i-lucide-calendar-plus"
-              class="flex-1 min-w-0 justify-center"
-              :on-click="() => openRescheduleModal(appointment)"
+      <div class="flex flex-col gap-3">
+        <AppointmentDetailSidebarTerminalShell :status="appointment.status">
+          <template #after>
+            <UAlert
+              v-if="isAppointmentCanceled(appointment.status) && appointment.type === 'nursing'"
+              color="neutral"
+              variant="subtle"
+              icon="i-lucide-share-2"
+              title="Partage indisponible"
+              description="Le bouton « Partager » (WhatsApp, lien) sert à proposer un soin encore actif à un confrère. Pour un rendez-vous annulé, le partage n’est plus proposé."
+              class="rounded-xl text-left"
+            />
+          </template>
+          <div class="flex flex-col gap-2">
+            <div
+              v-if="nurseCanManageAppointmentActions(appointment)"
+              class="grid grid-cols-2 gap-2 md:grid-cols-1 [&>*:only-child]:col-span-2 md:[&>*:only-child]:col-span-1"
             >
-              Reprendre le RDV
-            </UButton>
+              <UButton
+                type="button"
+                color="primary"
+                variant="solid"
+                size="md"
+                leading-icon="i-lucide-calendar-plus"
+                class="flex-1 min-w-0 justify-center"
+                :on-click="() => openRescheduleModal(appointment)"
+              >
+                Reprendre le RDV
+              </UButton>
+              <UButton
+                v-if="nurseOwnerOnlyActionsVisible(appointment) && canCancelAppointment(appointment, { role: user?.role, id: user?.id })"
+                type="button"
+                color="error"
+                variant="outline"
+                size="md"
+                leading-icon="i-lucide-x-circle"
+                :loading="canceling"
+                class="flex-1 min-w-0 justify-center"
+                :on-click="() => openCancelModal(appointment, loadAppointment)"
+              >
+                Annuler le rendez-vous
+              </UButton>
+            </div>
+  
             <UButton
-              v-if="nurseOwnerOnlyActionsVisible(appointment) && canCancelAppointment(appointment, { role: user?.role, id: user?.id })"
-              type="button"
-              color="error"
-              variant="outline"
-              size="md"
-              leading-icon="i-lucide-x-circle"
-              :loading="canceling"
-              class="flex-1 min-w-0 justify-center"
-              :on-click="() => openCancelModal(appointment, loadAppointment)"
-            >
-              Annuler le rendez-vous
-            </UButton>
-          </div>
-
-          <UButton
-            v-if="nurseOwnerOnlyActionsVisible(appointment) && appointment.status === 'confirmed' && appointment.type !== 'nursing' && !isBloodTestAppointment(appointment.type)"
-            color="neutral"
-            variant="outline"
-            size="md"
-            leading-icon="i-lucide-refresh-ccw"
-            :loading="processing"
-            :loading-auto="false"
-            block
-            class="justify-center font-medium"
-            :on-click="() => openRedispatchModal(appointment, loadAppointment)"
-          >
-            Redispatcher
-          </UButton>
-
-          <div
-            v-if="nurseOwnerOnlyActionsVisible(appointment) && appointment.type === 'nursing' && appointment.status !== 'completed' && !isAppointmentCanceled(appointment.status)"
-            class="min-w-0"
-            :class="
-              appointment.status === 'confirmed'
-                ? 'grid grid-cols-2 gap-2 md:grid-cols-1 [&>*:only-child]:col-span-2 md:[&>*:only-child]:col-span-1'
-                : 'w-full'
-            "
-          >
-            <UButton
-              v-if="appointment.status === 'confirmed'"
-              type="button"
+              v-if="nurseOwnerOnlyActionsVisible(appointment) && appointment.status === 'confirmed' && appointment.type !== 'nursing' && !isBloodTestAppointment(appointment.type)"
               color="neutral"
               variant="outline"
               size="md"
               leading-icon="i-lucide-refresh-ccw"
               :loading="processing"
               :loading-auto="false"
-              class="min-w-0 w-full justify-center font-medium [&_span.iconify]:size-4"
+              block
+              class="justify-center font-medium"
               :on-click="() => openRedispatchModal(appointment, loadAppointment)"
             >
               Redispatcher
             </UButton>
-            <NurseRdvSharePanel
-              :appointment-id="String(appointment.id)"
-              :split-row="appointment.status === 'confirmed'"
-              @released="() => loadAppointment()"
-            />
+  
+            <div
+              v-if="nurseOwnerOnlyActionsVisible(appointment) && appointment.type === 'nursing' && appointment.status !== 'completed' && !isAppointmentCanceled(appointment.status)"
+              class="min-w-0"
+              :class="
+                appointment.status === 'confirmed'
+                  ? 'grid grid-cols-2 gap-2 md:grid-cols-1 [&>*:only-child]:col-span-2 md:[&>*:only-child]:col-span-1'
+                  : 'w-full'
+              "
+            >
+              <UButton
+                v-if="appointment.status === 'confirmed'"
+                type="button"
+                color="neutral"
+                variant="outline"
+                size="md"
+                leading-icon="i-lucide-refresh-ccw"
+                :loading="processing"
+                :loading-auto="false"
+                class="min-w-0 w-full justify-center font-medium [&_span.iconify]:size-4"
+                :on-click="() => openRedispatchModal(appointment, loadAppointment)"
+              >
+                Redispatcher
+              </UButton>
+              <NurseRdvSharePanel
+                :appointment-id="String(appointment.id)"
+                :split-row="appointment.status === 'confirmed'"
+                @released="() => loadAppointment()"
+              />
+            </div>
           </div>
-        </div>
-      </AppointmentDetailSidebarTerminalShell>
+        </AppointmentDetailSidebarTerminalShell>
+        <PatientShareAppointmentActions :appointment="appointment" />
+      </div>
     </template>
 
     <template #mainExtra="{ appointment, loadAppointment }">

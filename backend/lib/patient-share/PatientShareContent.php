@@ -26,6 +26,9 @@ final class PatientShareContent
         ];
         if ($share['kind'] === 'record') {
             $out['record'] = $this->service->recordContent($share);
+        } else {
+            require_once __DIR__ . '/OpinionRequestService.php';
+            $out['opinion'] = (new OpinionRequestService($this->db, $this->service))->view($share, $user);
         }
 
         return $out;

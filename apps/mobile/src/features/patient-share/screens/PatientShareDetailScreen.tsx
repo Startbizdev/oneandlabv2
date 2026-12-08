@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
+import { useRefetchOnScreenRefocus } from '@/lib/hooks/use-refetch-on-screen-refocus';
 import { Link2Off } from 'lucide-react-native';
 import { PATIENT_SHARE_STATE_LABELS, type PatientShareContent } from '@oneandlab/shared-constants';
 import { Badge } from '@/components/ui/Badge';
@@ -11,6 +12,7 @@ import { ProfileSubScreenLayout } from '@/features/profile/screens/ProfileSubScr
 import { AppText, spacing, useStyles, type Theme } from '@/theme';
 import { fetchPatientShare, patientShareQueryKey, shareClosedReason } from '../api/patient-share.service';
 import { PatientShareJournalCard } from '../components/PatientShareJournalCard';
+import { OpinionRequestCard } from '../components/OpinionRequestCard';
 import { PatientShareRecordCard } from '../components/PatientShareRecordCard';
 import { SHARE_CLOSED_COPY, SHARE_STATE_BADGE, shareDateLine, shareKindLabel, shareRecipientName } from '../utils/share-labels';
 
@@ -28,7 +30,10 @@ export function PatientShareDetailScreen({ shareId, renderExtra }: Props) {
     queryFn: () => fetchPatientShare(shareId),
     enabled: shareId !== '',
     retry: false,
+    // État du lien, réponse : toujours relus à l'ouverture et au retour sur l'écran.
+    staleTime: 0,
   });
+  useRefetchOnScreenRefocus(query.refetch);
   const closed = query.isError ? shareClosedReason(query.error) : null;
   const content = query.data;
 
@@ -55,6 +60,9 @@ export function PatientShareDetailScreen({ shareId, renderExtra }: Props) {
             <Badge label={PATIENT_SHARE_STATE_LABELS[content.share.state]} variant={SHARE_STATE_BADGE[content.share.state]} />
           </View>
           {content.record ? <PatientShareRecordCard record={content.record} /> : null}
+          {content.opinion ? (
+            <OpinionRequestCard opinion={content.opinion} shareId={content.share.id} isSharer={content.is_sharer} />
+          ) : null}
           {renderExtra?.(content)}
           {content.is_sharer ? <PatientShareJournalCard shareId={content.share.id} /> : null}
           {content.record ? (

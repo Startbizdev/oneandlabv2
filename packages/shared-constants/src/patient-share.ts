@@ -82,6 +82,8 @@ export interface PatientShareSummary {
   revoked_at: string | null;
   first_opened_at: string | null;
   last_opened_at: string | null;
+  /** Demande d'avis : date de la réponse, null tant qu'elle attend. */
+  answered_at?: string | null;
   patient?: { first_name: string; last_name: string };
 }
 
@@ -102,6 +104,8 @@ export interface OpinionRequestView {
   urgency: string;
   urgency_label: string;
   message: string;
+  include_full_identity: boolean;
+  created_at: string;
   patient: { first_name: string; last_name: string | null; age: number | null; gender: string | null; sector: string };
   photos: { id: string; side: 'request' | 'answer' }[];
   answer: { text: string; answered_at: string; answered_by: string } | null;

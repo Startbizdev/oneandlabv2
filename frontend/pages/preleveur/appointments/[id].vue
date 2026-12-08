@@ -17,61 +17,64 @@
       />
     </template>
     <template #sidebarActions="{ appointment, loadAppointment }">
-      <AppointmentDetailSidebarTerminalShell :status="appointment?.status">
-        <div class="flex flex-col gap-3">
-          <template v-if="appointment && ['pending', 'confirmed', 'inProgress'].includes(appointment.status)">
-            <UButton
-              type="button"
-              color="neutral"
-              variant="outline"
-              size="md"
-              leading-icon="i-lucide-calendar-plus"
-              block
-              :on-click="() => openRescheduleModal(appointment)"
-            >
-              Reprendre RDV pour ce patient
-            </UButton>
-            <template v-if="appointment.relative?.phone || appointment.form_data?.phone || appointment.address">
+      <div class="flex flex-col gap-3">
+        <AppointmentDetailSidebarTerminalShell :status="appointment?.status">
+          <div class="flex flex-col gap-3">
+            <template v-if="appointment && ['pending', 'confirmed', 'inProgress'].includes(appointment.status)">
               <UButton
-                v-if="appointment.relative?.phone || appointment.form_data?.phone"
                 type="button"
                 color="neutral"
                 variant="outline"
                 size="md"
-                leading-icon="i-lucide-message-square"
+                leading-icon="i-lucide-calendar-plus"
                 block
-                :on-click="() => openSms(appointment)"
+                :on-click="() => openRescheduleModal(appointment)"
               >
-                Message
+                Reprendre RDV pour ce patient
               </UButton>
+              <template v-if="appointment.relative?.phone || appointment.form_data?.phone || appointment.address">
+                <UButton
+                  v-if="appointment.relative?.phone || appointment.form_data?.phone"
+                  type="button"
+                  color="neutral"
+                  variant="outline"
+                  size="md"
+                  leading-icon="i-lucide-message-square"
+                  block
+                  :on-click="() => openSms(appointment)"
+                >
+                  Message
+                </UButton>
+                <UButton
+                  v-if="appointment?.address"
+                  type="button"
+                  color="warning"
+                  variant="outline"
+                  size="md"
+                  leading-icon="i-lucide-navigation"
+                  block
+                  :on-click="() => openWaze(appointment)"
+                >
+                  Itinéraire Waze
+                </UButton>
+              </template>
               <UButton
-                v-if="appointment?.address"
                 type="button"
-                color="warning"
+                color="error"
                 variant="outline"
                 size="md"
-                leading-icon="i-lucide-navigation"
+                leading-icon="i-lucide-x-circle"
+                :loading="canceling"
                 block
-                :on-click="() => openWaze(appointment)"
+                :on-click="() => openCancelModal(appointment, loadAppointment)"
               >
-                Itinéraire Waze
+                Annuler le rendez-vous
               </UButton>
             </template>
-            <UButton
-              type="button"
-              color="error"
-              variant="outline"
-              size="md"
-              leading-icon="i-lucide-x-circle"
-              :loading="canceling"
-              block
-              :on-click="() => openCancelModal(appointment, loadAppointment)"
-            >
-              Annuler le rendez-vous
-            </UButton>
-          </template>
-        </div>
-      </AppointmentDetailSidebarTerminalShell>
+          </div>
+        </AppointmentDetailSidebarTerminalShell>
+        <PatientShareAppointmentActions :appointment="appointment" />
+      </div>
     </template>
   </AppointmentDetailPage>
 
