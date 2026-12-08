@@ -53,7 +53,7 @@
                 v-for="item in patientNavItems"
                 :key="item.to"
                 :to="item.to"
-                class="rounded-full px-3 py-1.5 font-display text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900"
+                class="rounded-full px-3 py-1.5 font-display text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                 :class="isPatientMobileNavActive(item.to) ? 'bg-mint text-ink' : 'text-ink-soft hover:bg-mist hover:text-ink'"
                 :aria-current="isPatientMobileNavActive(item.to) ? 'page' : undefined"
               >

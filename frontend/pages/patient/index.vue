@@ -45,7 +45,7 @@
         <li v-for="row in displayRows" :key="row.kind === 'batch' ? row.key : row.appointment.id" class="min-w-0">
           <NuxtLink
             :to="rowHref(row)"
-            class="flex h-full min-w-0 flex-col rounded-[18px] bg-white p-4 ring-1 ring-line transition-shadow hover:ring-[#c9d3d0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900 dark:bg-gray-950 dark:ring-gray-800"
+            class="flex h-full min-w-0 flex-col rounded-[18px] bg-white p-4 ring-1 ring-line transition-shadow hover:ring-[#c9d3d0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink dark:bg-gray-950 dark:ring-gray-800"
           >
             <PatientRdvListRow
               v-if="row.kind === 'batch' && isBloodTestOnlyBatchRow(row)"
@@ -177,9 +177,7 @@ const emptyActions = computed(() => {
   if (searchQuery.value.trim()) {
     return [{ label: 'Effacer la recherche', color: 'neutral' as const, variant: 'outline' as const, onClick: () => { searchQuery.value = ''; } }];
   }
-  if (listTab.value === 'upcoming') {
-    return [{ label: 'Nouveau rendez-vous', icon: 'i-lucide-plus', to: '/rendez-vous/nouveau' }];
-  }
+  // « Nouveau rendez-vous » reste dans l'en-tête : pas de second bouton identique dans l'état vide.
   return [];
 });
 

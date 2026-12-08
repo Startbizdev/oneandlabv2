@@ -8,17 +8,15 @@
       />
     </template>
 
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <ListSearchInput v-model="searchQuery" placeholder="Patient, professionnel, commentaire" label="Rechercher un avis" class="w-full sm:max-w-md" />
-      <div class="grid grid-cols-2 gap-2 sm:flex">
-        <USelect v-model="statusFilter" :items="statusOptions" aria-label="Visibilité" class="min-w-0 sm:w-44" />
-        <USelect v-model="ratingFilter" :items="ratingOptions" aria-label="Note" class="min-w-0 sm:w-40" />
-      </div>
-    </div>
+    <ListFilterBar
+      v-model="listFilters"
+      v-model:search="searchQuery"
+      :fields="filterFields"
+      search-label="Rechercher un avis"
+      search-placeholder="Patient, professionnel, commentaire"
+    />
 
-    <UAlert v-if="loadError" title="Impossible de charger les avis" color="error" variant="subtle">
-      <template #actions><UButton color="neutral" variant="outline" @click="fetchReviews">Réessayer</UButton></template>
-    </UAlert>
+    <ListLoadError v-if="loadError" title="Avis indisponibles" description="La liste des avis n’a pas pu être chargée." :loading="loading" @retry="fetchReviews" />
     <ListSkeleton v-else-if="loading" label="Chargement des avis" />
     <UEmpty
       v-else-if="!filteredReviews.length"
@@ -33,7 +31,7 @@
       <li v-for="row in filteredReviews" :key="row.id" class="flex items-center gap-3 px-4 py-3 hover:bg-mist/60 dark:hover:bg-gray-900/40">
         <button
           type="button"
-          class="min-w-0 flex-1 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900"
+          class="min-w-0 flex-1 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
           @click="viewReview(row)"
         >
           <span class="block truncate font-display text-[15px] font-bold" :class="row.is_visible ? 'text-ink dark:text-white' : 'text-ink-soft'">{{ row.reviewee_name || 'Professionnel' }}</span>
@@ -59,7 +57,7 @@
       </li>
     </ul>
 
-    <UModal v-model:open="showDetailsModal" title="Avis" :dismissible="!moderatingId">
+    <UModal v-model:open="showDetailsModal" title="Détails de l’avis" :dismissible="!moderatingId">
       <template #body>
         <dl v-if="selectedReview" class="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-3 gap-y-3 text-[13px]">
           <dt class="text-ink-soft">Professionnel</dt>
@@ -99,6 +97,7 @@
 </template>
 
 <script setup lang="ts">
+import type { ListFilterField } from '~/utils/list-filters'
 definePageMeta({
   layout: 'dashboard',
   middleware: ['auth', 'role'],
@@ -204,4 +203,11 @@ const formatDate = (date: string) => {
   if (!date) return '—';
   return new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 };
+
+/** Barre de filtres commune. */
+const listFilters = reactive({ status: statusFilter, rating: ratingFilter })
+const filterFields: ListFilterField[] = [
+  { key: 'status', label: 'Visibilité', options: statusOptions },
+  { key: 'rating', label: 'Note', options: ratingOptions },
+]
 </script>

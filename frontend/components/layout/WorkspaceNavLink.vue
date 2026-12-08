@@ -3,7 +3,7 @@
     :to="to"
     :class="[
       'group relative flex min-h-10 items-center gap-3 rounded-full px-3 py-2 text-left transition-colors duration-150',
-      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900 focus-visible:ring-offset-1',
+      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-1',
       active ? 'bg-mint' : 'hover:bg-mist',
     ]"
     :aria-current="active ? 'page' : undefined"

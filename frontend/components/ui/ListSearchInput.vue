@@ -1,12 +1,12 @@
 <template>
-  <!-- Recherche de liste commune à tous les espaces : pilule, loupe, bouton d'effacement. -->
+  <!-- Recherche de liste commune à tous les espaces : champ arrondi (comme les listes), loupe, bouton d'effacement. -->
   <UInput
     v-model="model"
     :placeholder="placeholder"
     :aria-label="label"
     icon="i-lucide-search"
     class="min-w-0"
-    :ui="{ base: 'rounded-full' }"
+    :ui="{ base: 'rounded-xl' }"
     clearable
   />
 </template>

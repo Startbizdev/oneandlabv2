@@ -3,9 +3,7 @@
     <template #pageHeader><AppPageHeader title="Pour quel patient ?" description="Choisissez la personne concernée par ce passage." :edge-bleed="false" /></template>
     <UInput v-model="searchQuery" icon="i-lucide-search" placeholder="Rechercher un patient…" aria-label="Rechercher un patient pour ce passage" class="w-full" />
     <div v-if="loading" class="py-10 text-center text-sm text-gray-500" role="status">Chargement des patients…</div>
-    <UAlert v-else-if="error" color="error" variant="soft" :title="error">
-      <template #actions><UButton color="neutral" variant="outline" @click="reload">Réessayer</UButton></template>
-    </UAlert>
+    <ListLoadError v-else-if="error" title="Patients indisponibles" :description="error" @retry="reload" />
     <div v-else-if="patients.length" class="rounded-2xl border border-default bg-white px-4 dark:bg-gray-950">
       <StaffPatientHubList :items="patients" @select="item => goForm(item.patient_id)" />
     </div>

@@ -8,14 +8,13 @@
       </AppPageHeader>
     </template>
 
-    <!-- Filtres : même rangée que les autres listes (recherche, puis menus). -->
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <ListSearchInput v-model="searchQuery" placeholder="Nom, email, société" label="Rechercher un utilisateur" class="w-full sm:max-w-md" />
-      <div class="grid grid-cols-2 gap-2 sm:flex">
-        <USelect v-model="roleFilter" :items="roleOptions" value-key="value" aria-label="Rôle" class="min-w-0 sm:w-44" />
-        <USelect v-model="statusFilter" :items="statusOptions" value-key="value" aria-label="Statut" class="min-w-0 sm:w-44" />
-      </div>
-    </div>
+    <ListFilterBar
+      v-model="listFilters"
+      v-model:search="searchQuery"
+      :fields="filterFields"
+      search-label="Rechercher un utilisateur"
+      search-placeholder="Nom, email, société"
+    />
 
     <ListSkeleton v-if="loading" label="Chargement des utilisateurs" />
 
@@ -64,6 +63,7 @@
 </template>
 
 <script setup lang="ts">
+import type { ListFilterField } from '~/utils/list-filters'
 definePageMeta({
   layout: 'dashboard',
   middleware: ['auth', 'role'],
@@ -420,4 +420,11 @@ const deleteUser = async (id: string) => {
     toast.add({ title: 'Erreur', description: (error as Error)?.message ?? 'Erreur réseau', color: 'error' });
   }
 };
+
+/** Barre de filtres commune. */
+const listFilters = reactive({ role: roleFilter, status: statusFilter })
+const filterFields: ListFilterField[] = [
+  { key: 'role', label: 'Rôle', options: roleOptions },
+  { key: 'status', label: 'Statut du compte', options: statusOptions },
+]
 </script>

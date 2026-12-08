@@ -17,9 +17,7 @@
 
     <ListSkeleton v-if="loading" label="Chargement des catégories" />
 
-    <UAlert v-else-if="loadError" color="error" variant="subtle" title="Impossible de charger les catégories">
-      <template #actions><UButton color="neutral" variant="outline" @click="fetchCategories">Réessayer</UButton></template>
-    </UAlert>
+    <ListLoadError v-else-if="loadError" title="Catégories indisponibles" description="Impossible de charger les catégories de soins." @retry="fetchCategories" />
     <UEmpty
       v-else-if="filteredCategories.length === 0"
       icon="i-lucide-tags"
@@ -28,12 +26,12 @@
       :actions="[{ label: 'Nouvelle catégorie', icon: 'i-lucide-plus', onClick: openCreateModal }]"
     />
 
-    <!-- Liste commune : toute la ligne ouvre la modification ; activation à droite, suppression dans le menu. -->
+    <!-- Liste commune : toute la ligne ouvre la modification ; activation, modifier et supprimer à droite. -->
     <ul v-else class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
       <li v-for="cat in filteredCategories" :key="cat.id" class="flex items-center gap-3 px-4 py-3 hover:bg-mist/60 dark:hover:bg-gray-900/40">
         <button
           type="button"
-          class="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900"
+          class="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
           :disabled="saving"
           @click="editCategory(cat)"
         >
@@ -54,18 +52,13 @@
         <UBadge v-if="!cat.is_active" color="neutral" variant="subtle" label="Désactivée" class="hidden shrink-0 sm:inline-flex" />
         <USwitch
           :model-value="!!cat.is_active"
-          :aria-label="cat.is_active ? `Désactiver ${cat.name}` : `Activer ${cat.name}`"
+          :aria-label="`Activer ${cat.name}`"
           :disabled="togglingId === cat.id"
           @update:model-value="toggleCategory(cat)"
         />
-        <UDropdownMenu
-          :items="[
-            [{ label: 'Modifier', icon: 'i-lucide-pencil', onSelect: () => editCategory(cat) }],
-            [{ label: 'Supprimer', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => confirmDelete(cat) }],
-          ]"
-        >
-          <UButton color="neutral" variant="ghost" icon="i-lucide-ellipsis" :loading="deletingId === cat.id" :aria-label="`Actions sur ${cat.name}`" />
-        </UDropdownMenu>
+        <!-- Mêmes actions visibles que les marques : modifier, puis supprimer en dernier. -->
+        <UButton size="sm" color="neutral" variant="ghost" icon="i-lucide-pencil" :aria-label="`Modifier ${cat.name}`" @click="editCategory(cat)" />
+        <UButton size="sm" color="neutral" variant="ghost" icon="i-lucide-trash-2" :loading="deletingId === cat.id" :aria-label="`Supprimer ${cat.name}`" @click="confirmDelete(cat)" />
       </li>
     </ul>
 

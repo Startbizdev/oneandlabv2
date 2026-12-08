@@ -9,13 +9,13 @@
     </template>
 
     <!-- Filtres : appliqués dès qu'ils changent ; la référence se cherche à la frappe. -->
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <ListSearchInput v-model="filters.search" placeholder="Référence du rendez-vous" label="Rechercher par référence" class="w-full sm:max-w-sm" />
-      <div class="grid grid-cols-2 gap-2 sm:flex">
-        <USelect v-model="filters.type" :items="typeFilterOptions" value-key="value" aria-label="Type de rendez-vous" class="min-w-0 sm:w-44" />
-        <USelect v-model="filters.status" :items="statusFilterOptions" value-key="value" aria-label="Statut" class="min-w-0 sm:w-44" />
-      </div>
-    </div>
+    <ListFilterBar
+      v-model="filters"
+      v-model:search="filters.search"
+      :fields="filterFields"
+      search-label="Rechercher par référence"
+      search-placeholder="Référence du rendez-vous"
+    />
 
     <section class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div class="min-w-0 space-y-3">
@@ -29,9 +29,7 @@
         </div>
 
         <ListSkeleton v-if="listLoading" label="Chargement des rendez-vous" />
-        <UAlert v-else-if="listError" color="error" variant="subtle" title="Impossible de charger les rendez-vous" :description="listError">
-          <template #actions><UButton color="neutral" variant="outline" @click="loadAppointments(requestedPage)">Réessayer</UButton></template>
-        </UAlert>
+        <ListLoadError v-else-if="listError" title="Rendez-vous indisponibles" :description="listError" @retry="loadAppointments(requestedPage)" />
         <UEmpty v-else-if="rows.length === 0" icon="i-lucide-calendar-x" title="Aucun rendez-vous" description="Aucun rendez-vous ne correspond à ces critères." />
         <ul v-else class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
           <li v-for="row in rows" :key="row.id">
@@ -104,6 +102,7 @@
 </template>
 
 <script setup lang="ts">
+import type { ListFilterField } from '~/utils/list-filters'
 import { apiFetch } from '~/utils/api';
 import { formatSlotShortFr } from '~/utils/appointment-datetime-fr';
 import { fetchAllUsers, sortUsersByLabel, userDisplayLabel } from '~/utils/fetch-all-users';
@@ -320,4 +319,10 @@ onMounted(() => {
   void loadAppointments(1);
   void loadRecipients();
 });
+
+/** Barre de filtres commune. */
+const filterFields: ListFilterField[] = [
+  { key: 'type', label: 'Type de rendez-vous', options: typeFilterOptions },
+  { key: 'status', label: 'Statut du rendez-vous', options: statusFilterOptions },
+]
 </script>

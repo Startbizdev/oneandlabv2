@@ -7,38 +7,38 @@
         description="Les formules des infirmiers et des laboratoires : essais, actifs, retards et annulations."
       >
         <template #actions>
-          <UButton color="neutral" variant="outline" icon="i-lucide-refresh-cw" :loading="loading" @click="loadSubscriptions">Actualiser</UButton>
+          <UButton color="neutral" variant="outline" icon="i-lucide-refresh-cw" :loading="loading" label="Actualiser" :ui="{ label: 'max-sm:sr-only' }" @click="loadSubscriptions" />
         </template>
       </AppPageHeader>
     </template>
 
-    <StatTiles :items="kpiCards" :loading="loading" />
+    <!-- Chiffres clés cliquables : « À traiter » filtre directement ce qui demande une action. -->
+    <StatTiles v-model="tileFilter" selectable neutral-key="total" label="Filtrer par statut" :items="kpiCards" :loading="loading || loadError" />
 
     <!-- Répartition : une ligne de texte suffit. -->
-    <p v-if="!loading && !loadError" class="text-[13px] tabular-nums text-ink-soft">
+    <p v-if="!loading && !loadError && stats.total > 0" class="text-[13px] tabular-nums text-ink-soft">
       {{ stats.nurses }} infirmier{{ stats.nurses > 1 ? 's' : '' }} · {{ stats.labs }} laboratoire{{ stats.labs > 1 ? 's' : '' }}<template v-if="planBreakdown.length"> · {{ planBreakdown.map(p => `${p.label} ${p.count}`).join(' · ') }}</template>
     </p>
 
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <ListSearchInput v-model="searchQuery" placeholder="Email ou offre" label="Rechercher un abonnement" class="w-full sm:max-w-md" />
-      <div class="grid grid-cols-2 gap-2 sm:flex">
-        <USelect v-model="roleFilter" :items="roleOptions" value-key="value" aria-label="Profil de l’abonné" class="min-w-0 sm:w-44" />
-        <USelect v-model="statusFilter" :items="statusOptions" value-key="value" aria-label="Statut de l’abonnement" class="min-w-0 sm:w-48" />
-      </div>
-    </div>
+    <ListFilterBar
+      v-model="listFilters"
+      v-model:search="searchQuery"
+      :fields="filterFields"
+      search-label="Rechercher un abonnement"
+      search-placeholder="Email ou offre"
+      :result-count="filteredSubscriptions.length"
+    />
 
     <ListSkeleton v-if="loading" label="Chargement des abonnements" />
 
-    <UAlert v-else-if="loadError" color="error" variant="subtle" title="Impossible de charger les abonnements">
-      <template #actions><UButton color="neutral" variant="outline" @click="loadSubscriptions">Réessayer</UButton></template>
-    </UAlert>
+    <ListLoadError v-else-if="loadError" title="Abonnements indisponibles" description="Impossible de charger les abonnements." @retry="loadSubscriptions" />
 
     <UEmpty
       v-else-if="filteredSubscriptions.length === 0"
       icon="i-lucide-credit-card"
       title="Aucun abonnement"
-      description="Aucun abonnement ne correspond à ces critères."
-      :actions="[{ label: 'Réinitialiser les filtres', color: 'neutral', variant: 'outline', onClick: resetFilters }]"
+      :description="subscriptions.length ? 'Aucun abonnement ne correspond à ces critères.' : 'Aucun infirmier ni laboratoire n’a encore souscrit.'"
+      :actions="subscriptions.length ? [{ label: 'Réinitialiser les filtres', color: 'neutral', variant: 'outline', onClick: resetFilters }] : undefined"
     />
 
     <template v-else>
@@ -46,9 +46,10 @@
         {{ filteredSubscriptions.length }} abonnement{{ filteredSubscriptions.length > 1 ? 's' : '' }}
       </p>
       <ul class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
-        <li v-for="sub in filteredSubscriptions" :key="sub.id" class="flex items-center gap-3 px-4 py-3">
+        <li v-for="sub in filteredSubscriptions" :key="sub.id">
+          <article class="flex items-center gap-3 px-4 py-3">
           <div class="min-w-0 flex-1">
-            <p class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ sub.email || 'Email inconnu' }}</p>
+            <h2 class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ sub.email || 'Email inconnu' }}</h2>
             <p class="truncate text-[13px] text-ink-soft">{{ roleLabel(sub.role) }} · {{ planLabel(sub.plan_slug) }} · {{ billingSourceLabel(sub.billing_source) }}</p>
             <p class="truncate text-[13px] tabular-nums text-ink-faint">{{ periodLine(sub) }}</p>
           </div>
@@ -56,6 +57,7 @@
             <UBadge v-if="statusAttention(sub.effective_status ?? sub.status)" :color="statusAttention(sub.effective_status ?? sub.status)!.color" variant="subtle" :label="statusAttention(sub.effective_status ?? sub.status)!.label" />
             <UBadge v-if="sub.needs_resync" color="warning" variant="subtle" label="À synchroniser" />
           </div>
+          </article>
         </li>
       </ul>
     </template>
@@ -63,6 +65,7 @@
 </template>
 
 <script setup lang="ts">
+import type { ListFilterField } from '~/utils/list-filters'
 definePageMeta({ layout: 'dashboard', middleware: ['auth', 'role'], role: ['super_admin'] })
 
 useHead({ title: 'Abonnements – Cary' })
@@ -209,11 +212,17 @@ const stats = computed(() => {
 })
 
 const kpiCards = computed(() => [
-  { key: 'total', label: 'Abonnements', value: stats.value.total },
+  { key: 'total', label: 'Total', value: stats.value.total },
   { key: 'active', label: 'Actifs', value: stats.value.active },
   { key: 'trialing', label: 'En essai', value: stats.value.trialing },
   { key: 'attention', label: 'À traiter', value: stats.value.attention },
 ])
+
+/** Tuile choisie ↔ filtre de statut (« Total » = tous). */
+const tileFilter = computed({
+  get: () => (statusFilter.value === 'all' ? 'total' : statusFilter.value),
+  set: (key: string | undefined) => { statusFilter.value = !key || key === 'total' ? 'all' : key },
+})
 
 const planBreakdown = computed(() => {
   const counts = new Map<string, number>()
@@ -273,4 +282,11 @@ async function loadSubscriptions() {
 }
 
 onMounted(loadSubscriptions)
+
+/** Barre de filtres commune. */
+const listFilters = reactive({ role: roleFilter, status: statusFilter })
+const filterFields: ListFilterField[] = [
+  { key: 'role', label: 'Profil de l’abonné', options: roleOptions },
+  { key: 'status', label: 'Statut de l’abonnement', options: statusOptions },
+]
 </script>

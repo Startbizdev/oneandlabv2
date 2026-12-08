@@ -21,9 +21,7 @@
     <div>
     <ListSkeleton v-if="loading" label="Chargement de vos proches" />
 
-    <UAlert v-else-if="loadError" title="Impossible de charger vos proches" color="error" variant="subtle">
-      <template #actions><UButton label="Réessayer" color="neutral" variant="outline" @click="fetchRelatives" /></template>
-    </UAlert>
+    <ListLoadError v-else-if="loadError" title="Proches indisponibles" description="La liste de vos proches n’a pas pu être chargée." @retry="fetchRelatives" />
     <UEmpty
       v-else-if="relatives.length === 0"
       icon="i-lucide-users"
@@ -42,26 +40,25 @@
             :last-name="relative.last_name"
           />
           <div class="min-w-0 flex-1">
-            <p class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ relative.first_name }} {{ relative.last_name }}</p>
+            <h2 class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ relative.first_name }} {{ relative.last_name }}</h2>
             <p class="truncate text-[13px] text-ink-soft">{{ relativeMetaLine(relative) }}</p>
           </div>
-          <UDropdownMenu :items="[
-            { label: 'Modifier', icon: 'i-lucide-pencil', onSelect: () => editRelative(relative) },
-            { label: 'Supprimer', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => deleteRelative(relative) },
-          ]">
-            <UButton icon="i-lucide-ellipsis" color="neutral" variant="ghost" :aria-label="`Actions pour ${relative.first_name} ${relative.last_name}`" class="sm:order-last" />
-          </UDropdownMenu>
         </div>
-        <UButton
-          color="neutral"
-          variant="outline"
-          size="sm"
-          icon="i-lucide-calendar-plus"
-          class="self-start sm:self-center"
-          @click="createAppointmentFor(relative)"
-        >
-          Prendre rendez-vous
-        </UButton>
+        <!-- Actions communes des listes : l'action principale, puis modifier, puis supprimer en dernier. -->
+        <div class="flex items-center gap-1 pl-[52px] sm:shrink-0 sm:pl-0">
+          <UButton
+            color="neutral"
+            variant="outline"
+            size="sm"
+            icon="i-lucide-calendar-plus"
+            class="mr-auto sm:mr-1"
+            @click="createAppointmentFor(relative)"
+          >
+            Prendre rendez-vous
+          </UButton>
+          <UButton size="sm" color="neutral" variant="ghost" icon="i-lucide-pencil" :aria-label="`Modifier ${relative.first_name} ${relative.last_name}`" @click="editRelative(relative)" />
+          <UButton size="sm" color="neutral" variant="ghost" icon="i-lucide-trash-2" :aria-label="`Supprimer ${relative.first_name} ${relative.last_name}`" @click="deleteRelative(relative)" />
+        </div>
       </li>
     </ul>
 
@@ -352,13 +349,9 @@ const fetchRelatives = async () => {
     if (response.success && Array.isArray(response.data)) {
       relatives.value = response.data;
     } else throw new Error('Proches indisponibles');
-  } catch (error: any) {
+  } catch {
+    // L'erreur s'affiche dans la page (avec « Réessayer ») : pas de notification en double.
     loadError.value = true;
-    toast.add({
-      title: 'Erreur',
-      description: error.message || 'Impossible de charger les proches',
-      color: 'red',
-    });
   } finally {
     loading.value = false;
   }

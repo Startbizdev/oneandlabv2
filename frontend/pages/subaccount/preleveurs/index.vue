@@ -1,7 +1,7 @@
 <template>
   <AppPageShell class="space-y-6">
     <template #pageHeader><AppPageHeader :edge-bleed="false" title="Préleveurs" description="Votre équipe et les rendez-vous de chacun." /></template>
-    <UAlert v-if="loadError" title="Impossible de charger les préleveurs" color="error" variant="subtle"><template #actions><UButton color="neutral" variant="outline" @click="fetchPreleveurs">Réessayer</UButton></template></UAlert>
+    <ListLoadError v-if="loadError" title="Préleveurs indisponibles" description="La liste des préleveurs n’a pas pu être chargée." :loading="loading" @retry="fetchPreleveurs" />
     <TeamMemberListPage
       v-else
       count-noun="préleveur"
@@ -15,7 +15,7 @@
     >
       <template #cardContent="{ item }">
         <TeamMemberCard
-          :display-name="[item.first_name, item.last_name].filter(Boolean).join(' ') || 'Préleveur'"
+          :display-name="memberName(item)"
           :email="item.email"
           :phone="item.phone"
           :extra-text="`${item.stats?.totalAppointments ?? 0} rendez-vous · ${item.stats?.todayAppointments ?? 0} aujourd’hui`"
@@ -23,8 +23,8 @@
         />
       </template>
       <template #cardActions="{ item }">
-        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-calendar-days" :to="`/subaccount/calendar?assigned_to=${encodeURIComponent(item.id)}`">Calendrier</UButton>
-        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-users" @click="openPatients(item)">Patients</UButton>
+        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-calendar-days" label="Calendrier" :aria-label="`Calendrier de ${memberName(item)}`" :to="`/subaccount/calendar?assigned_to=${encodeURIComponent(item.id)}`" />
+        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-users" label="Patients" :aria-label="`Patients de ${memberName(item)}`" @click="openPatients(item)" />
       </template>
     </TeamMemberListPage>
     <PreleveurAssignedPatientsModal
@@ -61,6 +61,10 @@ function openPatients(member: any) {
 onMounted(async () => {
   await fetchPreleveurs();
 });
+
+function memberName(item: { first_name?: string | null; last_name?: string | null }): string {
+  return [item.first_name, item.last_name].filter(Boolean).join(' ') || 'Préleveur';
+}
 
 const fetchPreleveurs = async () => {
   loading.value = true;

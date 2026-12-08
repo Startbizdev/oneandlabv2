@@ -19,20 +19,22 @@
     <!-- Chiffres clés : seulement quand ils apportent autre chose que les compteurs des onglets (labo reçu, admin). -->
     <StatTiles v-if="statsCards.length" :items="statsCards" :loading="statsLoading" />
 
-    <div class="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-      <SegmentedTabs
-        :model-value="segment"
-        label="Commandes"
-        :options="segmentTabs"
-        @update:model-value="selectSegment"
-      />
-      <ListSearchInput
-        v-model="searchQuery"
-        :placeholder="scope === 'patient' ? 'Pharmacie, proche' : 'Patient, pharmacie'"
-        label="Rechercher une commande"
-        class="w-full lg:max-w-xs"
-      />
-    </div>
+    <!-- Barre de filtres commune : onglets (vue principale) puis recherche. -->
+    <ListFilterBar
+      v-model:search="searchQuery"
+      search-label="Rechercher une commande"
+      :search-placeholder="scope === 'patient' ? 'Pharmacie, proche' : 'Patient, pharmacie'"
+    >
+      <template #leading>
+        <SegmentedTabs
+          :model-value="segment"
+          label="Commandes"
+          fill
+          :options="segmentTabs"
+          @update:model-value="selectSegment"
+        />
+      </template>
+    </ListFilterBar>
 
     <ListSkeleton v-if="loading" label="Chargement des commandes" />
     <UEmpty
@@ -46,7 +48,7 @@
       <li v-for="order in filteredOrders" :key="order.id">
         <NuxtLink
           :to="`${roleBase}/${order.id}`"
-          class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-900"
+          class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink"
         >
           <div class="min-w-0 flex-1">
             <p class="truncate font-display text-[15px] font-bold text-ink dark:text-white">

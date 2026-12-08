@@ -37,13 +37,10 @@
         />
       </template>
       <template #cardActions="{ item }">
-        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-user" :to="`/profile?userId=${item.id}`">
-          Modifier
-        </UButton>
-        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-calendar" :to="`/lab/appointments?assigned_lab_id=${item.id}`">
-          RDV
-        </UButton>
-        <UButton size="xs" variant="ghost" color="error" icon="i-lucide-trash-2" aria-label="Supprimer" title="Supprimer" :on-click="() => confirmDelete(item)" />
+        <!-- Actions communes des équipes : rendez-vous, modifier, puis supprimer en dernier. -->
+        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-calendar-days" label="Rendez-vous" :aria-label="`Rendez-vous de ${subaccountDisplayName(item)}`" :to="`/lab/appointments?assigned_lab_id=${item.id}`" />
+        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-pencil" :aria-label="`Modifier ${subaccountDisplayName(item)}`" :to="`/profile?userId=${item.id}`" />
+        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-trash-2" :aria-label="`Supprimer ${subaccountDisplayName(item)}`" @click="confirmDelete(item)" />
       </template>
     </TeamMemberListPage>
 

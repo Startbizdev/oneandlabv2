@@ -20,7 +20,7 @@
             :key="card.title"
             v-bind="card.to ? { to: card.to } : {}"
             class="group flex min-w-0 flex-col justify-between rounded-[18px] bg-mist p-4 text-left transition-colors dark:bg-gray-900"
-            :class="card.to ? 'hover:bg-[#eaefed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900 dark:hover:bg-gray-800' : ''"
+            :class="card.to ? 'hover:bg-[#eaefed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink dark:hover:bg-gray-800' : ''"
           >
             <span class="flex items-center justify-between gap-2 text-[13px] text-ink-soft dark:text-gray-400">
               {{ card.title }}

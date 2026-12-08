@@ -20,7 +20,7 @@
 
     <ListSkeleton v-if="loading" variant="cards" :count="4" label="Chargement des statistiques" />
 
-    <UAlert v-else-if="loadError" title="Statistiques indisponibles" :description="loadError" color="error" variant="subtle" :actions="[{ label: 'Réessayer', onClick: fetchStats }]" />
+    <ListLoadError v-else-if="loadError" title="Statistiques indisponibles" :description="loadError" @retry="fetchStats" />
     <template v-else>
       <StatTiles :items="kpiItems" />
 
@@ -32,7 +32,7 @@
         </div>
         <ul class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line sm:hidden dark:divide-gray-800 dark:ring-gray-800" role="list">
           <li v-for="row in byAssignedLab" :key="row.id" class="px-4 py-3">
-            <p class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ row.displayName }}</p>
+            <h3 class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ row.displayName }}</h3>
             <p class="text-[13px] tabular-nums text-ink-soft">
               {{ teamRoleLabel(row.role) }} · {{ row.total }} au total · {{ row.month }} ce mois · {{ row.completionRate }} % terminés
             </p>
@@ -90,12 +90,12 @@
             <li v-for="appointment in recentAppointments" :key="appointment.id">
               <NuxtLink
                 :to="`/lab/appointments/${appointment.id}`"
-                class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-900"
+                class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink"
               >
-                <span class="min-w-0 flex-1">
-                  <span class="block truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ recentPatientName(appointment) }}</span>
+                <div class="min-w-0 flex-1">
+                  <h3 class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ recentPatientName(appointment) }}</h3>
                   <span class="block truncate text-[13px] text-ink-soft">{{ formatDateTime(appointment.scheduled_at) }}<template v-if="appointment.assigned_to_display_name"> · {{ appointment.assigned_to_display_name }}</template></span>
-                </span>
+                </div>
                 <UBadge v-if="statusNeedsAttention(appointment.status)" :color="appointment.status === 'pending' ? 'warning' : 'neutral'" variant="subtle" :label="getStatusLabel(appointment.status)" class="shrink-0" />
                 <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
               </NuxtLink>

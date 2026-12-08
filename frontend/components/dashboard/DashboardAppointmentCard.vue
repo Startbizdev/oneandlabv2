@@ -3,7 +3,7 @@
   <component
     :is="onAction ? 'button' : NuxtLinkComp"
     v-bind="onAction ? { type: 'button' } : { to: `${basePath}/appointments/${appointment.id}` }"
-    class="group flex h-full w-full flex-col gap-3 rounded-[18px] bg-white p-4 text-left ring-1 ring-line transition-shadow hover:ring-[#c9d3d0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900 dark:bg-gray-950 dark:ring-gray-800"
+    class="group flex h-full w-full flex-col gap-3 rounded-[18px] bg-white p-4 text-left ring-1 ring-line transition-shadow hover:ring-[#c9d3d0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink dark:bg-gray-950 dark:ring-gray-800"
     @click="onAction ? onAction(appointment) : undefined"
   >
     <div class="flex min-w-0 items-center gap-2">

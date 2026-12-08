@@ -26,7 +26,7 @@
           size="sm"
           leading-icon="i-lucide-arrow-left"
           class="-ml-2 w-fit md:hidden"
-          label="Rendez-vous"
+          label="Retour aux rendez-vous"
         />
         <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
           <h1 class="min-w-0 font-display text-2xl font-bold text-ink md:text-[28px] dark:text-white">

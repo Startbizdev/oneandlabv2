@@ -6,7 +6,7 @@
         <component
           :is="patient.id ? NuxtLinkComp : 'div'"
           v-bind="patient.id ? { to: profileHref(patient) } : {}"
-          class="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-2 text-left transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-900"
+          class="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-2 text-left transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink"
         >
           <span class="grid size-10 shrink-0 place-items-center rounded-full bg-mist font-display text-[13px] font-bold text-ink" aria-hidden="true">
             {{ initials(patient) }}

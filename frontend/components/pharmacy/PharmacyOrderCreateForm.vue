@@ -173,7 +173,9 @@
           Voir les autres pharmacies
         </UButton>
       </UFormField>
-      <p v-else class="mt-3 text-sm text-muted">Cette commande sera préparée par votre pharmacie.</p>
+      <p v-else class="mt-3 text-sm text-ink-soft">
+        Cette commande sera préparée par <span class="font-semibold text-ink dark:text-white">{{ ownPharmacyName || 'votre pharmacie' }}</span>.
+      </p>
       <div class="mt-4 grid gap-4 sm:grid-cols-2">
         <UFormField label="Date souhaitée" name="desired_date" required>
           <UInput v-model="desiredDate" type="date" :min="todayIso" :max="maximumDateIso" />
@@ -539,6 +541,14 @@ function pharmacyMeta(pharmacy: PharmacyCatalogRow): string | null {
   ].filter(Boolean);
   return parts.length ? parts.join(' · ') : null;
 }
+
+/** Nom de l'officine du pharmacien connecté (si elle figure au catalogue). */
+const ownPharmacyName = computed(() => {
+  if (!isOwnPharmacy.value) return '';
+  const ownId = selfUserId();
+  const own = pharmacyCatalogOpen.value.find((pharmacy) => pharmacy.id === ownId);
+  return own?.display_name?.trim() || '';
+});
 
 const pharmacySplit = computed(() => {
   const ownId = isOwnPharmacy.value ? selfUserId() : '';

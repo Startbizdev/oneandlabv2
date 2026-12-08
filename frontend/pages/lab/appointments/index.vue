@@ -16,7 +16,7 @@
     <div v-if="hasFilterByAssignee">
       <button
         type="button"
-        class="inline-flex items-center gap-2 rounded-full bg-mist px-3 py-1.5 text-[13px] text-ink transition-colors hover:bg-[#eaefed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900 dark:bg-gray-800 dark:text-white"
+        class="inline-flex items-center gap-2 rounded-full bg-mist px-3 py-1.5 text-[13px] text-ink transition-colors hover:bg-[#eaefed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink dark:bg-gray-800 dark:text-white"
         :aria-label="`Retirer le filtre ${filterByPreleveur ? 'préleveur' : 'sous-compte'}`"
         @click="clearAssigneeFilter"
       >

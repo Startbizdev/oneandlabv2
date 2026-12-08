@@ -7,7 +7,7 @@
   >
     <button
       type="button"
-      class="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900"
+      class="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
       @click="onView"
     >
       <UAvatar

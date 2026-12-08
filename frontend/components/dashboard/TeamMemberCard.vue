@@ -7,7 +7,7 @@
       <UIcon v-else :name="icon" class="size-5 text-ink-soft" aria-hidden="true" />
     </div>
     <div class="min-w-0">
-      <p class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ displayName }}</p>
+      <h2 class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ displayName }}</h2>
       <p class="truncate text-[13px] text-ink-soft dark:text-gray-400">{{ [email, phone].filter(Boolean).join(' · ') || '—' }}</p>
       <p class="truncate text-[13px] text-ink-faint">
         <slot name="extra">{{ [extraText, dateLabel ? `Depuis le ${dateLabel}` : ''].filter(Boolean).join(' · ') }}</slot>

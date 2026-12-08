@@ -10,7 +10,7 @@
         <li v-for="item in group.items" :key="item.id">
           <button
             type="button"
-            class="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-900"
+            class="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink"
             @click="emit('item-click', item)"
           >
             <span class="min-w-0 flex-1">

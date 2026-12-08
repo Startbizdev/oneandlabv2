@@ -7,46 +7,33 @@
         description="Qui a créé chaque rendez-vous, à qui il a été proposé et qui l’a accepté."
       >
         <template #actions>
-          <UButton color="neutral" variant="outline" icon="i-lucide-refresh-cw" :loading="loading" @click="reload">Actualiser</UButton>
+          <UButton color="neutral" variant="outline" icon="i-lucide-refresh-cw" :loading="loading" label="Actualiser" :ui="{ label: 'max-sm:sr-only' }" @click="reload" />
         </template>
       </AppPageHeader>
     </template>
 
-    <UAlert v-if="error" color="error" variant="subtle" :title="error">
-      <template #actions><UButton color="neutral" variant="outline" @click="reload">Réessayer</UButton></template>
-    </UAlert>
-
     <StatTiles :items="kpiCards" :loading="!dashboardData && loading" />
 
-    <!-- Filtres : recherche et menus, puis la période. -->
-    <div class="space-y-2">
-      <div class="flex flex-col gap-2 lg:flex-row lg:items-center">
-        <ListSearchInput v-model="filters.search" placeholder="Patient, créateur, référence" label="Rechercher une attribution" class="w-full lg:max-w-sm" />
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex">
-          <USelect v-model="filters.type" :items="typeOptions" value-key="value" aria-label="Type de soin" class="min-w-0 lg:w-40" />
-          <USelect v-model="filters.status" :items="statusOptions" value-key="value" aria-label="Statut du rendez-vous" class="min-w-0 lg:w-40" />
-          <USelect v-model="filters.dispatch_mode" :items="dispatchModeOptions" value-key="value" aria-label="Mode d’envoi" class="col-span-2 min-w-0 sm:col-span-1 lg:w-48" />
-        </div>
-      </div>
-      <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div class="flex min-w-0 items-center gap-2">
-          <span class="text-[13px] text-ink-soft">Du</span>
-          <UInput v-model="filters.date_from" type="date" aria-label="Date de début" class="min-w-0 flex-1 sm:w-40 sm:flex-none" />
-          <span class="text-[13px] text-ink-soft">au</span>
-          <UInput v-model="filters.date_to" type="date" aria-label="Date de fin" class="min-w-0 flex-1 sm:w-40 sm:flex-none" />
-        </div>
-        <UButton color="neutral" variant="ghost" size="sm" class="self-start sm:self-auto" @click="clearFilters">Réinitialiser les filtres</UButton>
-      </div>
-    </div>
+    <ListFilterBar
+      v-model="filters"
+      v-model:search="filters.search"
+      :fields="filterFields"
+      search-label="Rechercher une attribution"
+      search-placeholder="Patient, créateur, référence"
+      :result-count="error ? null : pagination.total"
+      :loading="loading"
+    />
 
-    <ListSkeleton v-if="loading && !tableRows.length" variant="cards" label="Chargement des attributions" />
+    <ListLoadError v-if="error" title="Attribution indisponible" :description="error" :loading="loading" @retry="reload" />
+
+    <ListSkeleton v-else-if="(loading || !dashboardData) && !tableRows.length" variant="cards" label="Chargement des attributions" />
 
     <UEmpty
-      v-else-if="!loading && !error && tableRows.length === 0"
+      v-else-if="!loading && tableRows.length === 0"
       icon="i-lucide-radio-tower"
-      title="Aucun rendez-vous"
-      description="Aucun rendez-vous ne correspond à ces filtres. Élargissez la période."
-      :actions="[{ label: 'Réinitialiser les filtres', color: 'neutral', variant: 'outline', onClick: clearFilters }]"
+      title="Aucun rendez-vous trouvé"
+      :description="activeFilterCount || filters.search.trim() ? 'Aucun rendez-vous ne correspond à ces filtres.' : 'Aucun rendez-vous pour le moment.'"
+      :actions="activeFilterCount || filters.search.trim() ? [{ label: 'Effacer les filtres', color: 'neutral', variant: 'outline', onClick: clearFilters }] : undefined"
     />
 
     <template v-else-if="!error">
@@ -59,18 +46,18 @@
           v-for="row in tableRows"
           :key="row.id"
           type="button"
-          class="flex flex-col gap-3 rounded-[18px] bg-white p-4 text-left ring-1 ring-line transition-shadow hover:ring-[#c9d3d0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900 dark:bg-gray-950 dark:ring-gray-800"
+          class="flex flex-col gap-3 rounded-[18px] bg-white p-4 text-left ring-1 ring-line transition-shadow hover:ring-[#c9d3d0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink dark:bg-gray-950 dark:ring-gray-800"
           :aria-label="`Voir l’historique d’attribution de ${row.patient_display_name || 'ce rendez-vous'}`"
           @click="openDetail(row.id)"
         >
           <div class="flex w-full items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="font-display text-[13px] font-bold tabular-nums text-ink dark:text-white">{{ whenLabel(row) }}</p>
-              <p class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ row.patient_display_name || 'Patient inconnu' }}</p>
+              <h2 class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ row.patient_display_name || 'Patient inconnu' }}</h2>
               <p class="text-[13px] text-ink-soft">{{ typeLabel(row.type) }}</p>
             </div>
             <div class="flex shrink-0 flex-col items-end gap-1">
-              <UBadge v-if="statusAttention(row.status)" :color="statusAttention(row.status)!.color" variant="subtle" :label="statusAttention(row.status)!.label" />
+              <UBadge v-if="filters.status !== row.status && statusAttention(row.status)" :color="statusAttention(row.status)!.color" variant="subtle" :label="statusAttention(row.status)!.label" />
               <UBadge v-if="row.has_redispatch" color="info" variant="subtle" label="Relancé" />
             </div>
           </div>
@@ -155,6 +142,7 @@
 import type { AdminDispatchListRow } from '@oneandlab/shared-types'
 import { formatSlotShortFr } from '~/utils/appointment-datetime-fr'
 import type { AdminDispatchFilters } from '~/composables/useAdminDispatch'
+import type { ListFilterField } from '~/utils/list-filters'
 
 definePageMeta({
   layout: 'dashboard',
@@ -264,8 +252,19 @@ function clearFilters() {
   filters.date_to = ''
   filters.search = ''
   currentPage.value = 1
-  reload()
 }
+
+const filterFields = computed<ListFilterField[]>(() => [
+  { key: 'type', label: 'Type de soin', options: typeOptions },
+  { key: 'status', label: 'Statut du rendez-vous', options: statusOptions },
+  { key: 'dispatch_mode', label: 'Mode d’envoi', options: dispatchModeOptions },
+  { type: 'dateRange', key: 'period', label: 'Période du rendez-vous', from: 'date_from', to: 'date_to' },
+])
+
+const activeFilterCount = computed(() =>
+  ['type', 'status', 'dispatch_mode'].filter(k => (filters as Record<string, string>)[k] !== 'all').length
+  + (filters.date_from || filters.date_to ? 1 : 0),
+)
 
 function goPage(p: number) {
   currentPage.value = p
@@ -324,20 +323,6 @@ function dispatchModeLabel(mode: string | null | undefined): string {
     patient_brand_choice: 'Réseau labo choisi',
   }
   return map[mode] ?? mode
-}
-
-function statusLabel(status: string): string {
-  const map: Record<string, string> = {
-    pending: 'En attente',
-    confirmed: 'Confirmé',
-    planned: 'Planifié',
-    inProgress: 'En cours',
-    completed: 'Terminé',
-    canceled: 'Annulé',
-    expired: 'Expiré',
-    refused: 'Refusé',
-  }
-  return map[status] ?? status
 }
 
 /** Pastille seulement pour ce qui demande l'attention (règle commune). */

@@ -1,31 +1,15 @@
 <template>
   <div class="space-y-6">
-    <!-- Filtres : la recherche et le type seulement là où ils servent. -->
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
-        <ListSearchInput
-          v-if="showSearch"
-          v-model="searchQuery"
-          placeholder="Patient, adresse"
-          label="Rechercher dans le calendrier"
-          class="w-full sm:max-w-xs"
-        />
-        <USelect
-          v-model="statusFilter"
-          :items="statusOptions"
-          value-key="value"
-          aria-label="Filtrer par statut"
-          class="w-full sm:w-48"
-        />
-        <USelect
-          v-if="showTypeFilter"
-          v-model="typeFilter"
-          :items="typeOptions"
-          value-key="value"
-          aria-label="Filtrer par type de soin"
-          class="w-full sm:w-48"
-        />
-      </div>
+    <!-- Filtres : barre commune (recherche + « Filtres ») ; le type seulement là où il sert. -->
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <ListFilterBar
+        v-model="listFilters"
+        v-model:search="searchQuery"
+        :fields="filterFields"
+        :search-label="showSearch ? 'Rechercher dans le calendrier' : undefined"
+        search-placeholder="Patient, adresse"
+        class="min-w-0 flex-1"
+      />
       <UButton
         v-if="!hideHeaderActions && showNewAppointmentButton"
         color="primary"
@@ -43,11 +27,15 @@
       <div class="h-[420px] rounded-[18px] bg-mist md:h-[640px] dark:bg-gray-900" />
     </div>
 
-    <UAlert v-else-if="error" color="error" variant="subtle" title="Impossible de charger le calendrier">
-      <template #actions><UButton color="neutral" variant="outline" @click="refresh">Réessayer</UButton></template>
-    </UAlert>
+    <ListLoadError v-else-if="error" title="Calendrier indisponible" description="Les rendez-vous n’ont pas pu être chargés." :loading="loading" @retry="refresh" />
 
-    <div v-else class="flex min-w-0 flex-col gap-6 xl:flex-row" :aria-busy="loading">
+    <!-- Pages suivantes en cours : le calendrier reste utilisable, une ligne discrète le signale. -->
+    <p v-if="calendarReady && loading && !error" role="status" class="flex items-center gap-2 text-[13px] text-ink-soft">
+      <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin" aria-hidden="true" />
+      Chargement du calendrier…
+    </p>
+
+    <div v-if="calendarReady && !error" class="flex min-w-0 flex-col gap-6 xl:flex-row" :aria-busy="loading">
       <div class="w-full min-w-0 flex-1">
         <Calendar
           :items="filteredAppointments"
@@ -94,6 +82,7 @@
 </template>
 
 <script setup lang="ts">
+import type { ListFilterField } from '~/utils/list-filters'
 import {
   appointmentDayFrance,
   appointmentTimeFrance,
@@ -353,4 +342,11 @@ function getPatientLabel(apt: any): string {
 
 
 
+
+/** Barre de filtres commune. */
+const listFilters = reactive({ status: statusFilter, type: typeFilter })
+const filterFields = computed<ListFilterField[]>(() => [
+  { key: 'status', label: 'Statut du rendez-vous', options: statusOptions },
+  { key: 'type', label: 'Type de soin', options: typeOptions, hidden: !props.showTypeFilter },
+])
 </script>

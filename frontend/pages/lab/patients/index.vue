@@ -23,9 +23,7 @@
 
       <ListSkeleton v-if="loading" label="Chargement des patients" />
 
-      <UAlert v-else-if="loadError" color="error" variant="subtle" title="Impossible de charger vos patients">
-        <template #actions><UButton color="neutral" variant="outline" @click="fetchPatients">Réessayer</UButton></template>
-      </UAlert>
+      <ListLoadError v-else-if="loadError" title="Patients indisponibles" description="La liste de vos patients n’a pas pu être chargée." @retry="fetchPatients" />
       <UEmpty
         v-else-if="!loading && patients.length === 0"
         icon="i-lucide-users"

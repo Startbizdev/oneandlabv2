@@ -8,12 +8,10 @@
             variant="outline"
             icon="i-lucide-locate-fixed"
             :loading="locating"
-            aria-label="Partir de ma position"
+            label="Ma position"
             :ui="{ label: 'max-sm:sr-only' }"
             @click="refreshWithLocation"
-          >
-            Ma position
-          </UButton>
+          />
         </template>
       </AppPageHeader>
     </template>
@@ -94,7 +92,7 @@
           </span>
           <NuxtLink
             :to="`/preleveur/appointments/${stop.appointment_id}`"
-            class="min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900"
+            class="min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
           >
             <span class="block truncate font-display text-[15px] font-bold" :class="isDone(stop) ? 'text-ink-soft' : 'text-ink dark:text-white'">{{ stop.patient_name }}</span>
             <span class="block truncate text-[13px] tabular-nums text-ink-soft">{{ stopTime(stop) }}<template v-if="stop.address_line"> · {{ stop.address_line }}</template></span>

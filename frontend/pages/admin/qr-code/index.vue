@@ -8,14 +8,15 @@
       />
     </template>
 
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <ListSearchInput v-model="searchQuery" placeholder="Nom ou code" label="Rechercher un QR code" class="w-full sm:max-w-md" />
-      <USelect v-model="roleFilter" :items="roleOptions" value-key="value" aria-label="Rôle" class="w-full sm:w-44" />
-    </div>
+    <ListFilterBar
+      v-model="listFilters"
+      v-model:search="searchQuery"
+      :fields="filterFields"
+      search-label="Rechercher un QR code"
+      search-placeholder="Nom ou code"
+    />
 
-    <UAlert v-if="loadError" color="error" variant="subtle" title="Impossible de charger les QR codes" :description="loadError">
-      <template #actions><UButton color="neutral" variant="outline" @click="load">Réessayer</UButton></template>
-    </UAlert>
+    <ListLoadError v-if="loadError" title="QR codes indisponibles" :description="loadError" :loading="loading" @retry="load" />
     <ListSkeleton v-else-if="loading" label="Chargement des QR codes" />
     <UEmpty
       v-else-if="!paginatedItems.length"
@@ -88,6 +89,7 @@
 </template>
 
 <script setup lang="ts">
+import type { ListFilterField } from '~/utils/list-filters'
 import { apiFetch, apiFetchBlob } from '~/utils/api';
 
 definePageMeta({
@@ -271,4 +273,8 @@ watch(filteredTotal, (total) => {
 onMounted(() => {
   void load();
 });
+
+/** Barre de filtres commune. */
+const listFilters = reactive({ role: roleFilter })
+const filterFields: ListFilterField[] = [{ key: 'role', label: 'Rôle', options: roleOptions }]
 </script>

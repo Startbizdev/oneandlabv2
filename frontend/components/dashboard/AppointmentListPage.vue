@@ -2,10 +2,10 @@
   <div :class="listPageRootStackClass">
     <div v-if="!hideHeader" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
       <div>
-        <h1 class="text-xl sm:text-2xl lg:text-[28px] font-bold text-gray-900 dark:text-white tracking-tight leading-tight">
+        <h1 class="font-display text-2xl font-bold leading-tight text-ink sm:text-[28px] dark:text-white">
           {{ title }}
         </h1>
-        <p v-if="subtitle" class="text-sm text-gray-500 dark:text-gray-400 mt-1.5 leading-relaxed">
+        <p v-if="subtitle" class="mt-1.5 text-sm leading-relaxed text-ink-soft">
           {{ subtitle }}
         </p>
       </div>
@@ -15,75 +15,20 @@
       </div>
     </div>
 
-    <!-- Barre d'outils commune : onglets (infirmier) à gauche, recherche et filtres à droite ; sans cadre. -->
-    <div class="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center">
-      <SegmentedTabs
-        v-if="basePath === '/nurse' && nurseLockedSegment !== 'en_attente'"
-        v-model="nurseListTab"
-        label="Type de rendez-vous"
-        :options="nurseTabOptions"
-      />
-
-      <div class="flex min-w-0 flex-1 items-center gap-2 lg:justify-end">
-        <UInput
-          v-model="searchQuery"
-          placeholder="Patient, adresse, téléphone"
-          aria-label="Rechercher un rendez-vous"
-          icon="i-lucide-search"
-          class="min-w-0 flex-1 lg:max-w-xs"
-          :ui="{ base: 'rounded-full' }"
-          clearable
-        />
-        <template v-if="basePath === '/nurse' && nurseLockedSegment == null && nurseListTab === 'soins'">
-          <UButton
-            v-if="nurseSegment !== 'en_attente'"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-inbox"
-            class="shrink-0"
-            aria-label="Afficher seulement les soins à accepter"
-            @click="() => { nurseSegment = 'en_attente' }"
-          >
-            <span class="max-sm:sr-only">À accepter</span>
-          </UButton>
-          <UButton
-            v-else
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-layout-list"
-            class="shrink-0"
-            aria-label="Afficher tous vos rendez-vous"
-            @click="() => { nurseSegment = 'tous' }"
-          >
-            <span class="max-sm:sr-only">Tout afficher</span>
-          </UButton>
-        </template>
-        <UButton
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-sliders-horizontal"
-          class="shrink-0"
-          :aria-label="`Filtres${extraFiltersCount ? `, ${extraFiltersCount} actif(s)` : ''}`"
-          @click="() => { filtersSheetOpen = true }"
-        >
-          <span class="max-sm:sr-only">Filtres</span>
-          <span v-if="extraFiltersCount > 0" class="font-display text-xs font-bold tabular-nums" aria-hidden="true">{{ extraFiltersCount }}</span>
-        </UButton>
-      </div>
-    </div>
-
-    <AppointmentListFiltersSheet
-      v-model:open="filtersSheetOpen"
-      v-model:date-filter="dateFilter"
-      v-model:status-filter="statusFilter"
-      v-model:date-range-start="dateRangeStart"
-      v-model:date-range-end="dateRangeEnd"
-      :use-date-filter="useDateFilter"
-      :status-filter-options="statusFilterOptions"
-      :show-nurse-filters="basePath === '/nurse' && nurseLockedSegment == null"
-      v-model:nurse-tab="nurseListTab"
-      v-model:nurse-segment="nurseSegment"
-    />
+    <!-- Barre de filtres commune : onglets infirmier (vue principale), recherche, « Filtres » et filtres actifs. -->
+    <ListFilterBar
+      v-model="listFilters"
+      v-model:search="searchQuery"
+      :fields="filterFields"
+      search-label="Rechercher un rendez-vous"
+      search-placeholder="Patient, adresse, téléphone"
+      :result-count="loading || showPaginationBar ? null : displayRows.length"
+      :loading="loading"
+    >
+      <template v-if="basePath === '/nurse' && nurseLockedSegment !== 'en_attente'" #leading>
+        <SegmentedTabs v-model="nurseListTab" fill label="Type de rendez-vous" :options="nurseTabOptions" />
+      </template>
+    </ListFilterBar>
 
     <!-- Chargement : la forme des cartes à venir, sans saut de mise en page. -->
     <div v-if="loading" class="grid" :class="appointmentGridClass" role="status" aria-label="Chargement des rendez-vous">
@@ -145,12 +90,10 @@
 
       <div
         v-if="showPaginationBar"
-        class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 mt-4 border-t border-gray-100 dark:border-gray-800"
+        class="mt-2 flex flex-col items-center justify-between gap-3 sm:flex-row"
       >
-        <p class="text-[14px] text-gray-500 dark:text-gray-400">
-          Affichage de <span class="font-semibold text-gray-900 dark:text-white">{{ startIndex }}-{{ endIndex }}</span>
-          sur <span class="font-semibold text-gray-900 dark:text-white">{{ totalItems }}</span>
-          <span v-if="isAdminCardPagination"> cartes</span>
+        <p class="text-[13px] tabular-nums text-ink-soft">
+          {{ startIndex }}–{{ endIndex }} sur {{ totalItems }}<span v-if="isAdminCardPagination"> cartes</span>
         </p>
         <UPagination
           v-model:page="currentPage"
@@ -167,20 +110,20 @@
       <Teleport to="body">
         <UModal
           v-model:open="acceptConfirmOpen"
-          :ui="{ content: 'max-w-sm w-[calc(100vw-1.5rem)] rounded-xl shadow-lg border border-gray-200/80 dark:border-gray-800' }"
+          :ui="{ content: 'max-w-sm w-[calc(100vw-1.5rem)]' }"
         >
           <template #content>
             <div class="p-4 sm:p-5">
               <div class="flex items-start gap-3">
                 <div
-                  class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-950/50 dark:text-primary-400"
+                  class="flex size-9 shrink-0 items-center justify-center rounded-full bg-mist text-ink-soft dark:bg-gray-800"
                   aria-hidden="true"
                 >
                   <UIcon name="i-lucide-handshake" class="h-4 w-4" />
                 </div>
                 <div class="min-w-0 flex-1">
-                  <p class="text-[14px] leading-relaxed text-gray-600 dark:text-gray-400">
-                    <span class="font-semibold text-gray-900 dark:text-white">{{ acceptConfirmCopy.lead }}</span>{{ acceptConfirmCopy.tail }}
+                  <p class="text-[14px] leading-relaxed text-ink-soft">
+                    <span class="font-semibold text-ink dark:text-white">{{ acceptConfirmCopy.lead }}</span>{{ acceptConfirmCopy.tail }}
                   </p>
                 </div>
               </div>
@@ -214,6 +157,7 @@
 </template>
 
 <script setup lang="ts">
+import type { ListFilterField } from '~/utils/list-filters';
 import { computed, onBeforeUnmount, reactive, useSlots, watch } from 'vue';
 import { apiFetch } from '~/utils/api';
 import { appointmentListAddressLine } from '~/utils/address-display';
@@ -430,7 +374,7 @@ const showPaginationBar = computed(() => {
   return totalPages.value > 1 || serverHasMore.value || currentPage.value > 1;
 });
 
-const loading = ref(false);
+const loading = ref(true); // vrai dès le départ : pas de faux « Aucun rendez-vous » avant le premier chargement
 
 type AcceptOfferConfirmPending =
   | { mode: 'single'; apt: any }
@@ -543,7 +487,6 @@ const displayRows = computed((): AppointmentListRow[] => {
 });
 const dateFilter = ref<'upcoming' | 'past'>('upcoming');
 const searchQuery = ref(props.basePath === '/admin' ? String(route.query.q ?? '') : '');
-const filtersSheetOpen = ref(false);
 const statusFilter = ref(
   props.basePath === '/admin' && typeof route.query.status === 'string' && route.query.status ? route.query.status : 'all',
 );
@@ -564,18 +507,6 @@ function syncAdminListQueryToUrl() {
 const dateRangeStart = ref<string | null>(null);
 const dateRangeEnd = ref<string | null>(null);
 
-/** Badge sur « Filtres » : statut ≠ tous, plage dates, période ≠ à venir (drawer), vue infirmier. */
-const extraFiltersCount = computed(() => {
-  let n = 0;
-  if (statusFilter.value && statusFilter.value !== 'all') n += 1;
-  if (dateRangeStart.value || dateRangeEnd.value) n += 1;
-  if (props.useDateFilter && dateFilter.value !== 'upcoming') n += 1;
-  if (props.basePath === '/nurse' && !props.nurseLockedSegment) {
-    if (nurseListTab.value === 'demandes') n += 1;
-    else if (nurseSegment.value !== 'tous') n += 1;
-  }
-  return n;
-});
 /** Accepter/refuser depuis la carte : spinner uniquement sur le bouton cliqué (pas les deux). */
 const processingOfferAction = reactive<Record<string, 'accept' | 'refuse'>>({});
 const processingAppointments = computed(() => new Set(Object.keys(processingOfferAction)));
@@ -595,6 +526,31 @@ const statusFilterOptions = [
   { label: 'Refusé', value: 'refused' },
   { label: 'Expiré', value: 'expired' },
 ];
+
+/**
+ * Barre de filtres commune : période (à venir / passés), statut, vue des soins (infirmier) et dates « Du / Au ».
+ * Tout se règle dans le même panneau, avec les mêmes listes déroulantes que les autres listes de Cary.
+ */
+const listFilters = reactive({
+  period: dateFilter,
+  status: statusFilter,
+  segment: nurseSegment,
+  date_from: dateRangeStart,
+  date_to: dateRangeEnd,
+});
+const filterFields = computed<ListFilterField[]>(() => [
+  { key: 'period', label: 'Période', options: dateTabs, default: 'upcoming', hidden: !props.useDateFilter },
+  { key: 'status', label: 'Statut', options: statusFilterOptions },
+  {
+    key: 'segment',
+    label: 'Affichage des soins',
+    options: nurseSegmentOptions.filter((o) => !['offres', 'tour'].includes(o.value)).map((o) => ({ label: o.label, value: o.value })),
+    default: 'tous',
+    description: nurseSegmentOptions.find((o) => o.value === nurseSegment.value)?.hint,
+    hidden: !(props.basePath === '/nurse' && props.nurseLockedSegment == null && nurseListTab.value === 'soins'),
+  },
+  { type: 'dateRange', key: 'dates', label: 'Dates', from: 'date_from', to: 'date_to' },
+]);
 
 /** Liste brute après fetch + filtre date uniquement (sans tri ni filtre statut/recherche). */
 const baseAppointments = ref<any[]>([]);

@@ -78,9 +78,7 @@
 
     <ListSkeleton v-if="loading" label="Organisation de votre tournée" />
 
-    <UAlert v-else-if="error" color="error" variant="subtle" :title="error">
-      <template #actions><UButton color="neutral" variant="outline" @click="refresh">Réessayer</UButton></template>
-    </UAlert>
+    <ListLoadError v-else-if="error" title="Tournée indisponible" :description="error" @retry="refresh" />
 
     <div v-else-if="tour && tour.stops.length" class="space-y-8 pb-20">
       <section v-for="(group, gIdx) in tourStopGroups" :key="group.slot" :aria-labelledby="`tour-slot-${group.slot}`" class="space-y-3">

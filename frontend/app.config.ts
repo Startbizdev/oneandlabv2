@@ -1,3 +1,10 @@
+/* Focus des champs : anneau encre fin (remplace l'anneau turquoise 2 px de Nuxt UI). */
+const FIELD_FOCUS = {
+  color: 'primary' as const,
+  variant: ['outline' as const, 'subtle' as const],
+  class: 'focus:ring-[1.5px] focus:ring-ink focus-visible:ring-[1.5px] focus-visible:ring-ink dark:focus:ring-white dark:focus-visible:ring-white',
+};
+
 export default defineAppConfig({
   toaster: {
     position: 'top-right' as const,
@@ -59,29 +66,70 @@ export default defineAppConfig({
      * du texte, ex. « Commentaire » étroit). Une classe de largeur passée au composant (w-40, sm:w-64…)
      * reste prioritaire : tailwind-merge garde la classe du composant.
      */
+    /*
+     * Règle des formes : ce qu'on remplit (champ, liste, date) a des coins arrondis (rounded-xl),
+     * ce sur quoi on clique (bouton, onglet) est une pilule. Contour gris « line », focus encre :
+     * le turquoise ne sert jamais aux champs.
+     */
     input: {
       slots: { root: 'w-full', base: 'rounded-xl' },
-      variants: { size: { md: { base: 'min-h-11 px-3 py-2.5 text-sm' } } },
+      variants: {
+        size: { md: { base: 'min-h-11 px-3 py-2.5 text-sm' } },
+        variant: { outline: 'ring-[#d6dedb] hover:ring-[#c4cfcc]' },
+      },
+      compoundVariants: [FIELD_FOCUS],
       defaultVariants: {
         size: 'md',
       },
     },
-    inputMenu: { slots: { root: 'w-full' } },
-    inputNumber: { slots: { root: 'w-full' } },
-    inputTags: { slots: { root: 'w-full' } },
-    selectMenu: { slots: { base: 'w-full' } },
+    inputMenu: {
+      slots: { root: 'w-full', base: 'rounded-xl' },
+      variants: { variant: { outline: 'ring-[#d6dedb] hover:ring-[#c4cfcc]' } },
+      compoundVariants: [FIELD_FOCUS],
+    },
+    inputNumber: {
+      slots: { root: 'w-full', base: 'rounded-xl' },
+      variants: { variant: { outline: 'ring-[#d6dedb] hover:ring-[#c4cfcc]' } },
+      compoundVariants: [FIELD_FOCUS],
+    },
+    inputTags: {
+      slots: { root: 'w-full rounded-xl' },
+      variants: { variant: { outline: 'ring-[#d6dedb] hover:ring-[#c4cfcc]' } },
+      compoundVariants: [{ color: 'primary' as const, variant: ['outline' as const, 'subtle' as const], class: { root: 'has-focus-visible:ring-[1.5px] has-focus-visible:ring-ink' } }],
+    },
+    selectMenu: {
+      slots: { base: 'w-full rounded-xl' },
+      variants: { variant: { outline: 'ring-[#d6dedb] hover:ring-[#c4cfcc]' } },
+      compoundVariants: [FIELD_FOCUS, { color: 'primary' as const, highlight: true, class: 'ring-ink' }],
+    },
     select: {
       slots: { base: 'w-full rounded-xl' },
-      variants: { size: { md: { base: 'min-h-11 px-3 py-2.5 text-sm' } } },
+      variants: {
+        size: { md: { base: 'min-h-11 px-3 py-2.5 text-sm' } },
+        variant: { outline: 'ring-[#d6dedb] hover:ring-[#c4cfcc]' },
+      },
+      compoundVariants: [FIELD_FOCUS, { color: 'primary' as const, highlight: true, class: 'ring-ink' }],
       defaultVariants: {
         size: 'md',
       },
     },
     textarea: {
       slots: { root: 'w-full', base: 'rounded-xl leading-relaxed' },
+      variants: { variant: { outline: 'ring-[#d6dedb] hover:ring-[#c4cfcc]' } },
+      compoundVariants: [FIELD_FOCUS],
       defaultVariants: {
         size: 'md',
       },
+    },
+    /* Interrupteurs, cases et boutons radio cochés : encre, pas turquoise. */
+    switch: {
+      variants: { color: { primary: { base: 'data-[state=checked]:bg-ink focus-visible:outline-ink dark:data-[state=checked]:bg-white', icon: 'group-data-[state=checked]:text-ink' } } },
+    },
+    checkbox: {
+      variants: { color: { primary: { base: 'focus-visible:outline-ink', indicator: 'bg-ink dark:bg-white' } } },
+    },
+    radioGroup: {
+      variants: { color: { primary: { base: 'focus-visible:outline-ink', indicator: 'bg-ink dark:bg-white' } } },
     },
     /* Carte : un seul style Cary (contour fin neutre, arrondi 2xl, pas d'ombre). Ne pas le redéfinir par écran. */
     card: {

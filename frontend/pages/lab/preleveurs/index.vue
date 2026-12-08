@@ -38,16 +38,11 @@
         />
       </template>
       <template #cardActions="{ item }">
-        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-user" :to="`/profile?userId=${item.id}`">
-          Modifier
-        </UButton>
-        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-calendar" :to="`/lab/appointments?assigned_to=${item.id}`">
-          RDV
-        </UButton>
-        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-users" :data-testid="`preleveur-patients-${item.id}`" @click="openPatients(item)">
-          Patients
-        </UButton>
-        <UButton size="xs" variant="ghost" color="error" icon="i-lucide-trash-2" aria-label="Supprimer" title="Supprimer" :on-click="() => confirmDelete(item)" />
+        <!-- Actions communes des équipes : rendez-vous, patients, modifier, puis supprimer en dernier. -->
+        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-calendar-days" label="Rendez-vous" :aria-label="`Rendez-vous de ${preleveurDisplayName(item)}`" :to="`/lab/appointments?assigned_to=${item.id}`" />
+        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-users" label="Patients" :aria-label="`Patients de ${preleveurDisplayName(item)}`" :data-testid="`preleveur-patients-${item.id}`" @click="openPatients(item)" />
+        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-pencil" :aria-label="`Modifier ${preleveurDisplayName(item)}`" :to="`/profile?userId=${item.id}`" />
+        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-trash-2" :aria-label="`Supprimer ${preleveurDisplayName(item)}`" @click="confirmDelete(item)" />
       </template>
     </TeamMemberListPage>
 

@@ -17,9 +17,7 @@
     <div class="min-w-0">
       <ListSkeleton v-if="loading" label="Chargement des documents" />
 
-      <UAlert v-else-if="loadError" color="error" variant="subtle" :title="loadError">
-        <template #actions><UButton color="neutral" variant="outline" @click="fetchDocuments">Réessayer</UButton></template>
-      </UAlert>
+      <ListLoadError v-else-if="loadError" title="Documents indisponibles" :description="loadError ?? undefined" @retry="fetchDocuments" />
 
       <UEmpty
         v-else-if="documents.length === 0"
@@ -39,14 +37,14 @@
             <UIcon name="i-lucide-file-text" class="size-4 text-ink-soft" />
           </span>
           <div class="min-w-0 flex-1">
-            <p class="truncate text-[15px] font-semibold text-ink dark:text-white">{{ documentTypeLabel(doc.document_type) }}</p>
-            <p class="truncate text-[13px] text-ink-soft">{{ formatDate(doc.created_at) }} · {{ doc.file_name }}</p>
+            <h2 class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ documentTypeLabel(doc.document_type) }}</h2>
+            <p class="truncate text-[13px] text-ink-soft">{{ formatDate(doc.created_at) }} · <span>{{ doc.file_name }}</span></p>
           </div>
           <UButton
             color="neutral"
             variant="ghost"
             icon="i-lucide-download"
-            aria-label="Télécharger"
+            :aria-label="`Télécharger ${doc.file_name}`"
             @click="() => downloadDocument(doc)"
           />
           <UButton
@@ -54,7 +52,7 @@
             color="neutral"
             variant="ghost"
             icon="i-lucide-trash-2"
-            aria-label="Supprimer"
+            :aria-label="`Supprimer ${doc.file_name}`"
             :loading="deletingId === doc.id"
             @click="() => { documentToDelete = doc }"
           />

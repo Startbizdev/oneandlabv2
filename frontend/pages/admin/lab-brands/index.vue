@@ -14,9 +14,7 @@
 
     <ListSkeleton v-if="loading" label="Chargement des marques" />
 
-    <UAlert v-else-if="loadError" color="error" variant="subtle" title="Impossible de charger les marques">
-      <template #actions><UButton color="neutral" variant="outline" @click="loadBrands">Réessayer</UButton></template>
-    </UAlert>
+    <ListLoadError v-else-if="loadError" title="Marques indisponibles" description="Impossible de charger les marques de laboratoire." @retry="loadBrands" />
 
     <UEmpty
       v-else-if="brands.length === 0"
@@ -46,48 +44,37 @@
 
       <UEmpty v-if="filteredBrands.length === 0" icon="i-lucide-search" title="Aucune marque trouvée" description="Modifiez la recherche." />
 
-      <!-- Liste commune : ordre à gauche, visibilité et menu à droite. -->
+      <!--
+        Liste commune : logo, nom, état des labos ; actions à droite (ordre, visibilité, modifier, supprimer).
+        Sur téléphone, les actions passent sur une seconde ligne au lieu d'être cachées dans un menu.
+      -->
       <ul v-else class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
-        <li v-for="brand in filteredBrands" :key="brand.id" class="flex items-center gap-3 px-4 py-3 hover:bg-mist/60 dark:hover:bg-gray-900/40">
-          <div class="-ml-2 hidden shrink-0 flex-col sm:flex">
-            <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-chevron-up" :aria-label="`Monter ${brand.name}`" :disabled="!canMove(brand, -1)" @click="move(brand, -1)" />
-            <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-chevron-down" :aria-label="`Descendre ${brand.name}`" :disabled="!canMove(brand, 1)" @click="move(brand, 1)" />
-          </div>
+        <li v-for="brand in filteredBrands" :key="brand.id" class="flex flex-col gap-2 px-4 py-3 hover:bg-mist/60 sm:flex-row sm:items-center sm:gap-3 dark:hover:bg-gray-900/40">
           <div class="flex min-w-0 flex-1 items-center gap-3">
             <AdminLabBrandLogo :brand="brand" />
             <span class="min-w-0 flex-1">
               <span class="block truncate font-display text-[15px] font-bold" :class="brand.is_active ? 'text-ink dark:text-white' : 'text-ink-soft'">{{ brand.name }}</span>
               <span class="block truncate text-[13px] tabular-nums text-ink-soft">{{ appointmentLabel(brand) }}</span>
-              <span :data-testid="`brand-labs-${brand.slug}`" class="block">
+              <span :data-testid="`brand-labs-${brand.slug}`" class="mt-0.5 block">
                 <span v-if="labsLoading" class="text-[13px] text-ink-faint">Vérification des comptes labo…</span>
                 <AdminLabBrandLabStatus v-else :lab-ids="brand.lab_ids ?? []" :labs-by-id="labsById" />
               </span>
             </span>
           </div>
-          <USwitch
-            :model-value="!!brand.is_active"
-            :aria-label="`${brand.name} visible pour les patients`"
-            :disabled="togglingId === brand.id"
-            @update:model-value="toggleActive(brand)"
-          />
-          <div class="hidden shrink-0 items-center sm:flex">
-            <UButton color="neutral" variant="ghost" icon="i-lucide-pencil" :aria-label="`Modifier ${brand.name}`" @click="openEdit(brand)" />
-            <UButton color="neutral" variant="ghost" icon="i-lucide-trash-2" :aria-label="`Supprimer ${brand.name}`" @click="openDelete(brand)" />
+          <div class="-mr-2 flex shrink-0 items-center gap-1 pl-[38px] sm:mr-0 sm:pl-0">
+            <UButton size="sm" variant="ghost" color="neutral" icon="i-lucide-arrow-up" :aria-label="`Monter ${brand.name}`" :disabled="!canMove(brand, -1)" @click="move(brand, -1)" />
+            <UButton size="sm" variant="ghost" color="neutral" icon="i-lucide-arrow-down" :aria-label="`Descendre ${brand.name}`" :disabled="!canMove(brand, 1)" @click="move(brand, 1)" />
+            <span class="mx-1 h-5 w-px bg-line dark:bg-gray-800" aria-hidden="true" />
+            <USwitch
+              :model-value="!!brand.is_active"
+              :aria-label="`${brand.name} visible pour les patients`"
+              :disabled="togglingId === brand.id"
+              class="ml-auto px-1 sm:ml-0"
+              @update:model-value="toggleActive(brand)"
+            />
+            <UButton size="sm" color="neutral" variant="ghost" icon="i-lucide-pencil" :aria-label="`Modifier ${brand.name}`" @click="openEdit(brand)" />
+            <UButton size="sm" color="neutral" variant="ghost" icon="i-lucide-trash-2" :aria-label="`Supprimer ${brand.name}`" @click="openDelete(brand)" />
           </div>
-          <!-- Mobile : mêmes actions regroupées pour laisser la place au nom. -->
-          <UDropdownMenu
-            class="sm:hidden"
-            :items="[
-              [{ label: 'Modifier', icon: 'i-lucide-pencil', onSelect: () => openEdit(brand) }],
-              [
-                { label: 'Monter', icon: 'i-lucide-arrow-up', disabled: !canMove(brand, -1), onSelect: () => move(brand, -1) },
-                { label: 'Descendre', icon: 'i-lucide-arrow-down', disabled: !canMove(brand, 1), onSelect: () => move(brand, 1) },
-              ],
-              [{ label: 'Supprimer', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => openDelete(brand) }],
-            ]"
-          >
-            <UButton class="sm:hidden" color="neutral" variant="ghost" icon="i-lucide-ellipsis" :aria-label="`Actions sur ${brand.name}`" />
-          </UDropdownMenu>
         </li>
       </ul>
     </template>

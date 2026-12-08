@@ -12,9 +12,7 @@
 
     <ListSkeleton v-if="loading" label="Chargement des plans de soins" />
 
-    <UAlert v-else-if="error" title="Impossible de charger les plans de soins" color="error" variant="subtle">
-      <template #actions><UButton color="neutral" variant="outline" @click="loadCarePlans">Réessayer</UButton></template>
-    </UAlert>
+    <ListLoadError v-else-if="error" title="Plans de soins indisponibles" description="La liste des plans de soins n’a pas pu être chargée." :loading="loading" @retry="loadCarePlans" />
     <UEmpty
       v-else-if="recurringCaresByPatient.length === 0"
       icon="i-lucide-calendar-check"
@@ -31,7 +29,7 @@
         <li v-for="care in recurringCaresByPatient" :key="care.id" class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 sm:pr-4">
           <NuxtLink
             :to="`/nurse/appointments/${care.id}`"
-            class="flex min-w-0 flex-1 flex-col gap-0.5 px-4 py-3 transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-900 sm:pr-0"
+            class="flex min-w-0 flex-1 flex-col gap-0.5 px-4 py-3 transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink sm:pr-0"
           >
             <span class="flex min-w-0 items-center gap-2">
               <span class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ care.patient_name }}</span>

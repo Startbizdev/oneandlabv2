@@ -242,7 +242,7 @@ const { user: viewer } = useAuth();
 const displayStatus = (apt: Parameters<typeof appointmentDisplayStatus>[0]) => appointmentDisplayStatus(apt, viewer.value);
 
 const bodyClass =
-  'relative z-0 flex flex-1 flex-col gap-3 rounded-[18px] p-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-900';
+  'relative z-0 flex flex-1 flex-col gap-3 rounded-[18px] p-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink';
 /** Pied d'offre : actions à droite, séparées du contenu par un trait fin. */
 const footerClass = 'flex shrink-0 items-center justify-end gap-1 border-t border-line px-4 py-3';
 

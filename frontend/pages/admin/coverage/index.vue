@@ -12,10 +12,7 @@
       </AppPageHeader>
     </template>
 
-    <div class="grid grid-cols-2 gap-2 sm:flex">
-      <USelect v-model="roleFilter" :items="roleOptions" aria-label="Filtrer par rôle" class="min-w-0 sm:w-48" />
-      <USelect v-model="statusFilter" :items="statusOptions" aria-label="Filtrer par statut" class="min-w-0 sm:w-48" />
-    </div>
+    <ListFilterBar v-model="listFilters" :fields="filterFields" />
 
     <UAlert v-if="zonesError" color="error" variant="subtle" title="Secteurs indisponibles" :description="zonesError">
       <template #actions><UButton color="neutral" variant="outline" @click="fetchZones">Réessayer</UButton></template>
@@ -220,6 +217,7 @@
 </template>
 
 <script setup lang="ts">
+import type { ListFilterField } from '~/utils/list-filters'
 definePageMeta({
   layout: 'dashboard',
   middleware: ['auth', 'role'],
@@ -585,4 +583,11 @@ const getRoleLabel = (role: string) => {
   };
   return labels[role] || role;
 };
+
+/** Barre de filtres commune. */
+const listFilters = reactive({ role: roleFilter, status: statusFilter })
+const filterFields: ListFilterField[] = [
+  { key: 'role', label: 'Rôle', options: roleOptions },
+  { key: 'status', label: 'Statut de la zone', options: statusOptions },
+]
 </script>

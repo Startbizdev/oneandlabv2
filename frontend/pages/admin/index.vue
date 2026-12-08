@@ -39,7 +39,7 @@
             <li v-for="rdv in data.lastAppointments.slice(0, 6)" :key="rdv.id">
               <NuxtLink
                 :to="`/admin/appointments/${rdv.id}`"
-                class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-900"
+                class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink"
               >
                 <span class="min-w-0 flex-1">
                   <span class="block truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ getPatientName(rdv) }}</span>
@@ -65,7 +65,7 @@
             <li v-for="u in data.lastUsers.slice(0, 6)" :key="u.id">
               <NuxtLink
                 to="/admin/users"
-                class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-900"
+                class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink"
               >
                 <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-mist font-display text-[13px] font-bold text-ink dark:bg-gray-800 dark:text-white" aria-hidden="true">
                   {{ getUserInitials(u) }}

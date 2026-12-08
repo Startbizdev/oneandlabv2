@@ -24,7 +24,7 @@
               v-for="day in calendarDays"
               :key="day.dateStr"
               type="button"
-              class="flex min-h-11 touch-manipulation flex-col items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900"
+              class="flex min-h-11 touch-manipulation flex-col items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
               :class="[
                 !day.isCurrentMonth && 'text-ink-faint',
                 selectedDayId === day.dateStr ? 'bg-ink text-white' : 'hover:bg-mist',
@@ -93,7 +93,7 @@
                   v-for="item in day.items.slice(0, 3)"
                   :key="item[itemIdKey]"
                   type="button"
-                  class="flex w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-[12px] leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900"
+                  class="flex w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-[12px] leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                   :class="eventChipClass(item[itemStatusKey])"
                   :title="`${getCreneauLabel(item)} · ${getPatientLabel(item)}${attentionLabel(item[itemStatusKey]) ? ' · ' + attentionLabel(item[itemStatusKey]) : ''}`"
                   :draggable="canMoveItem(item)"
