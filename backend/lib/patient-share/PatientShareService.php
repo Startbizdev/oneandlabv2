@@ -186,6 +186,41 @@ final class PatientShareService
     }
 
     /**
+     * Journal de traçabilité d'un partage : qui a partagé, à qui, quand, qui a consulté, révocations.
+     * Réservé à celui qui a partagé et à l'administration.
+     * @param array<string, mixed> $user
+     * @return array{share: array<string, mixed>, sharer: string, events: list<array<string, mixed>>}
+     */
+    public function journal(array $user, string $shareId): array
+    {
+        $row = $this->load($shareId);
+        $isAdmin = ($user['role'] ?? '') === 'super_admin';
+        if ($row === null || (!$isAdmin && $row['sharer_id'] !== ($user['user_id'] ?? ''))) {
+            throw HttpStatusException::notFound('Partage introuvable');
+        }
+        $labels = [];
+        $events = [];
+        foreach ($this->audit->forShare($shareId) as $event) {
+            $actorId = $event['actor_profile_id'];
+            if ($actorId !== null && !isset($labels[$actorId])) {
+                $labels[$actorId] = $this->profiles->sharerLabel($actorId);
+            }
+            $events[] = [
+                'event' => (string) $event['event'],
+                'actor' => $actorId !== null ? $labels[$actorId] : null,
+                'is_sharer' => $actorId !== null && $actorId === $row['sharer_id'],
+                'created_at' => (string) $event['created_at'],
+            ];
+        }
+
+        return [
+            'share' => $this->summary($row),
+            'sharer' => $this->profiles->sharerLabel((string) $row['sharer_id']),
+            'events' => $events,
+        ];
+    }
+
+    /**
      * Page publique du lien, sans connexion : aucune donnée patient, seulement l'état et qui partage.
      * @return array{state: string, kind?: string, sharer?: string, salutation?: string}
      */
@@ -196,7 +231,7 @@ final class PatientShareService
             return ['state' => 'invalid'];
         }
         $state = self::state($row);
-        $this->audit->record((string) $row['id'], 'link_viewed');
+        $this->audit->recordLinkViewed((string) $row['id']);
         if ($state === 'revoked' || $state === 'expired') {
             return ['state' => $state];
         }

@@ -1,4 +1,4 @@
-import type { PatientShareContent, PatientShareSummary } from '@oneandlab/shared-constants';
+import type { PatientShareContent, PatientShareJournal, PatientShareSummary } from '@oneandlab/shared-constants';
 import { api } from '@/api/client';
 import { ApiRequestError } from '@/lib/errors/api-request-error';
 
@@ -41,4 +41,10 @@ const CODE_TO_REASON: Record<string, ShareClosedReason> = {
 export function shareClosedReason(error: unknown): ShareClosedReason | null {
   if (error instanceof ApiRequestError && error.code) return CODE_TO_REASON[error.code] ?? 'invalid';
   return null;
+}
+
+export const patientShareJournalQueryKey = (id: string) => ['patient-shares', id, 'journal'] as const;
+
+export async function fetchPatientShareJournal(id: string): Promise<PatientShareJournal> {
+  return unwrap(await api.get<PatientShareJournal>(`/shares/${encodeURIComponent(id)}/events`), 'Journal indisponible');
 }

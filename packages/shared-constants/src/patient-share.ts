@@ -117,6 +117,20 @@ export interface PatientShareContent {
   opinion?: OpinionRequestView;
 }
 
+export interface PatientShareJournalEvent {
+  event: string;
+  /** « Prénom N., profession » ; null quand le lien a été affiché sans connexion. */
+  actor: string | null;
+  is_sharer: boolean;
+  created_at: string;
+}
+
+export interface PatientShareJournal {
+  share: PatientShareSummary;
+  sharer: string;
+  events: PatientShareJournalEvent[];
+}
+
 export interface PatientSharePublicView {
   state: 'valid' | 'expired' | 'revoked' | 'invalid';
   kind?: 'record' | 'opinion';

@@ -10,6 +10,7 @@ import { SkeletonList } from '@/components/ui/skeletons';
 import { ProfileSubScreenLayout } from '@/features/profile/screens/ProfileSubScreenLayout';
 import { AppText, spacing, useStyles, type Theme } from '@/theme';
 import { fetchPatientShare, patientShareQueryKey, shareClosedReason } from '../api/patient-share.service';
+import { PatientShareJournalCard } from '../components/PatientShareJournalCard';
 import { PatientShareRecordCard } from '../components/PatientShareRecordCard';
 import { SHARE_CLOSED_COPY, SHARE_STATE_BADGE, shareDateLine, shareKindLabel, shareRecipientName } from '../utils/share-labels';
 
@@ -55,6 +56,7 @@ export function PatientShareDetailScreen({ shareId, renderExtra }: Props) {
           </View>
           {content.record ? <PatientShareRecordCard record={content.record} /> : null}
           {renderExtra?.(content)}
+          {content.is_sharer ? <PatientShareJournalCard shareId={content.share.id} /> : null}
           {content.record ? (
             <AppText variant="caption" style={styles.footer}>
               Fiche en lecture seule, partagée par {content.sharer}.

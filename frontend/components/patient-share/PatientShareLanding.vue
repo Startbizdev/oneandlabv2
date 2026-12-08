@@ -85,7 +85,13 @@ async function openShare() {
   content.value = res.data as PatientShareContent;
 }
 
+// Une seule ouverture par état (connexion, jeton) : chaque ouverture est tracée dans le journal.
+let loadedKey = '';
+
 async function load() {
+  const key = `${isAuthenticated.value ? user.value?.id ?? 'auth' : 'anon'}|${token.value}`;
+  if (key === loadedKey) return;
+  loadedKey = key;
   loading.value = true;
   closedMessage.value = null;
   content.value = null;

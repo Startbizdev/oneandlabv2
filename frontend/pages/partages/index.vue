@@ -35,7 +35,7 @@
               variant="ghost"
               label="Révoquer"
               :loading="revoking === share.id"
-              @click="toRevoke = share"
+              @click="askRevoke(share)"
             />
           </div>
         </div>
@@ -45,8 +45,8 @@
     <UModal v-model:open="revokeOpen" title="Révoquer ce partage ?" :description="toRevoke ? `${recipientName(toRevoke)} ne pourra plus ouvrir le lien.` : ''">
       <template #footer>
         <div class="flex w-full justify-end gap-2">
-          <UButton variant="ghost" color="neutral" label="Annuler" @click="toRevoke = null" />
-          <UButton color="error" label="Révoquer" :loading="revoking !== null" @click="toRevoke && revoke(toRevoke)" />
+          <UButton variant="ghost" color="neutral" label="Annuler" @click="cancelRevoke" />
+          <UButton color="error" label="Révoquer" :loading="revoking !== null" @click="confirmRevoke" />
         </div>
       </template>
     </UModal>
@@ -85,6 +85,18 @@ async function load() {
   } finally {
     loading.value = false;
   }
+}
+
+function askRevoke(share: PatientShareSummary): void {
+  toRevoke.value = share;
+}
+
+function cancelRevoke(): void {
+  toRevoke.value = null;
+}
+
+async function confirmRevoke(): Promise<void> {
+  if (toRevoke.value) await revoke(toRevoke.value);
 }
 
 async function revoke(share: PatientShareSummary) {

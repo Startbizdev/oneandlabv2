@@ -107,6 +107,60 @@ final class PatientShareServiceTest extends TestCase
         $this->assertSame('Robert', $list[0]['patient']['first_name']);
     }
 
+    public function testJournalTracesEveryStepForSharerAndAdminOnly(): void
+    {
+        $service = $this->service();
+        $created = $service->create(self::NURSE, $this->input());
+        $shareId = (string) $created['share']['id'];
+        $service->publicView((string) $created['token']);
+        $service->publicView((string) $created['token']); // rechargement : une seule trace
+        $service->openByToken(self::PRO, (string) $created['token']);
+        try {
+            $service->openByToken(self::OTHER, (string) $created['token']);
+        } catch (HttpStatusException) {
+        }
+        $service->revoke(self::NURSE, $shareId);
+
+        $journal = $service->journal(self::NURSE, $shareId);
+        $this->assertSame(['created', 'link_viewed', 'opened', 'refused', 'revoked'], array_column($journal['events'], 'event'));
+        $this->assertNull($journal['events'][1]['actor'], 'lien affiché sans connexion : aucun acteur');
+        $this->assertStringStartsWith('Pierre M.', (string) $journal['events'][2]['actor']);
+        $this->assertTrue($journal['events'][0]['is_sharer']);
+        $this->assertArrayNotHasKey('patient', $journal['share'], 'le journal ne porte pas l\'identité du patient');
+
+        $admin = $service->journal(['user_id' => TestFixtures::ADMIN, 'role' => 'super_admin'], $shareId);
+        $this->assertCount(5, $admin['events']);
+        $this->assertRefused('NOT_FOUND', fn () => $service->journal(self::PRO, $shareId), 'le destinataire ne voit pas le journal');
+
+        $mirrored = $this->db()->prepare("SELECT action FROM access_logs WHERE resource_type = 'patient_share' AND resource_id = ? ORDER BY id");
+        $mirrored->execute([$shareId]);
+        $this->assertSame(
+            ['patient_share_created', 'patient_share_link_viewed', 'patient_share_opened', 'patient_share_refused', 'patient_share_revoked'],
+            $mirrored->fetchAll(PDO::FETCH_COLUMN),
+            'chaque événement est recopié dans le journal d\'accès HDS'
+        );
+    }
+
+    public function testJournalCannotBeModifiedOrDeleted(): void
+    {
+        $created = $this->service()->create(self::NURSE, $this->input());
+        $shareId = (string) $created['share']['id'];
+        foreach ([
+            'UPDATE patient_share_events SET event = \'revoked\' WHERE share_id = ?',
+            'DELETE FROM patient_share_events WHERE share_id = ?',
+        ] as $sql) {
+            try {
+                $this->db()->prepare($sql)->execute([$shareId]);
+                $this->fail('Le journal doit refuser : ' . $sql);
+            } catch (PDOException $e) {
+                $this->assertStringContainsString('ajout seul', $e->getMessage());
+            }
+        }
+        $count = $this->db()->prepare('SELECT COUNT(*) FROM patient_share_events WHERE share_id = ?');
+        $count->execute([$shareId]);
+        $this->assertSame(1, (int) $count->fetchColumn());
+    }
+
     public function testSharerSignatureUsesGenderOrNeutralForm(): void
     {
         $profiles = $this->service()->profiles();
