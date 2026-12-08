@@ -33,6 +33,7 @@ class ExpoPushService
         }
 
         $payloadData = $this->normalizePushData($data, $type);
+        $body = self::pushBody($type, $body);
         $messages = [];
         foreach ($pushTokens as $token) {
             $messages[] = [
@@ -135,8 +136,44 @@ class ExpoPushService
      * @param array<string, mixed>|null $data
      * @return array<string, string>
      */
+    /** Types dont le texte in-app contient un extrait de message : jamais repris dans le push (HDS). */
+    private const MESSAGE_EXCERPT_TYPES = ['conversation_message', 'pharmacy_order_message'];
+
+    /** Clés non identifiantes utiles à la navigation de l'appli ; tout le reste (adresse, nom, formulaire…) reste sur le serveur. */
+    private const PUSH_DATA_KEYS = ['type', 'scope', 'pharmacy_order_side', 'no_navigate', 'start_date', 'occurred_on', 'filter', 'is_welcome', 'nudge_key'];
+
+    public static function pushBody(?string $type, string $body): string
+    {
+        return in_array((string) $type, self::MESSAGE_EXCERPT_TYPES, true)
+            ? 'Ouvrez Cary pour lire le message.'
+            : $body;
+    }
+
+    /**
+     * Données du push réduites aux identifiants (…_id, …_ids) et à quelques clés de navigation.
+     * @param array<string, mixed>|null $data
+     * @return array<string, string>
+     */
+    public static function pushData(?array $data): array
+    {
+        $out = [];
+        foreach ($data ?? [] as $key => $value) {
+            if (!is_string($key) || $key === '') {
+                continue;
+            }
+            $isId = preg_match('/(^id|_id|_ids)$/', $key) === 1;
+            if (!$isId && !in_array($key, self::PUSH_DATA_KEYS, true)) {
+                continue;
+            }
+            $out[$key] = $value;
+        }
+
+        return $out;
+    }
+
     private function normalizePushData(?array $data, ?string $type): array
     {
+        $data = self::pushData($data);
         $out = [];
         if ($type !== null && $type !== '') {
             $out['type'] = $type;

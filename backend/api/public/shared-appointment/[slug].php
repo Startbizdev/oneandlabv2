@@ -212,6 +212,8 @@ if (!empty($appointment['form_data_encrypted']) && !empty($appointment['form_dat
 }
 require_once __DIR__ . '/../../../lib/AddressDisplayFr.php';
 $addressFull = AddressDisplayFr::enrichLabelWithFormData($addressFull, $shareFormData);
+// Page publique (sans connexion) : voie sans numéro + arrondissement, jamais l'adresse exacte (HDS).
+$addressFull = AddressDisplayFr::shareWhatsAppAddressLine($addressFull);
 
 // Âge de la personne soignée : le proche pour un RDV de proche, jamais le titulaire du compte.
 $patientAge = null;

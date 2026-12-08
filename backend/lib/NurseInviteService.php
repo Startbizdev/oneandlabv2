@@ -179,11 +179,11 @@ final class NurseInviteService
 
         $proLabel = $proName !== '' ? $proName : 'Un professionnel de santé Cary';
 
-        $patientLabel = $patientName !== '' ? $patientName : 'un patient';
 
 
 
-        return "Bonjour, {$proLabel} vous a confié un soin à domicile pour le patient {$patientLabel} sur Cary, "
+
+        return "Bonjour, {$proLabel} vous a confié un soin à domicile pour un patient sur Cary, "
 
             . 'la plateforme sécurisée de coordination infirmière. '
 
