@@ -3,14 +3,56 @@
 declare(strict_types=1);
 
 /**
- * Quand proposer un avis au patient sur un RDV terminé :
+ * Quand demander un avis au patient sur un RDV terminé :
+ * - seulement pour une demande de prise en charge ponctuelle, jamais pour un passage de tournée
+ *   (série créée par l'infirmier : passage_series_id ou passage_source = nurse_passage) ;
  * - un seul avis par soignant : déjà noté (sur n'importe quel RDV) → on ne redemande plus ;
- * - passages en série (tournée) : seulement à partir du 3e passage terminé avec ce soignant.
+ * - lot de soins créé en une fois (creation_batch_id) : une seule invitation, au premier soin terminé.
  * Le RDV qui porte déjà l'avis du patient garde « reviewed_here » pour l'afficher.
  */
 final class AppointmentReviewPrompt
 {
-    public const SERIES_MIN_COMPLETED = 3;
+    /** Passage de tournée récurrente (série de l'infirmier) : aucune demande d'avis ni notification de fin. */
+    public static function isTourPassage(array $appointment): bool
+    {
+        return trim((string) ($appointment['passage_series_id'] ?? '')) !== ''
+            || (string) ($appointment['passage_source'] ?? '') === 'nurse_passage';
+    }
+
+    /**
+     * Invitation à noter (cloche, push, e-mail) au moment où le RDV passe à « terminé ».
+     * @param array<string, mixed> $appointment ligne appointments (id, patient_id, type, assigned_*, passage_*, creation_batch_id)
+     */
+    public static function invitationAllowed(PDO $db, array $appointment): bool
+    {
+        $patientId = trim((string) ($appointment['patient_id'] ?? ''));
+        if ($patientId === '' || self::isTourPassage($appointment)) {
+            return false;
+        }
+        $revieweeId = self::revieweeId($appointment);
+        if ($revieweeId === null) {
+            return false;
+        }
+        $already = $db->prepare('SELECT 1 FROM reviews WHERE patient_id = ? AND reviewee_id = ? LIMIT 1');
+        $already->execute([$patientId, $revieweeId]);
+        if ($already->fetchColumn()) {
+            return false;
+        }
+        $batchId = trim((string) ($appointment['creation_batch_id'] ?? ''));
+        if ($batchId !== '') {
+            $other = $db->prepare("
+                SELECT 1 FROM appointments
+                WHERE creation_batch_id = ? AND id <> ? AND status = 'completed'
+                LIMIT 1
+            ");
+            $other->execute([$batchId, (string) ($appointment['id'] ?? '')]);
+            if ($other->fetchColumn()) {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /**
      * @param array<string, mixed> $appointment
@@ -33,23 +75,14 @@ final class AppointmentReviewPrompt
             return ['eligible' => false, 'reviewed_here' => true];
         }
 
+        if (self::isTourPassage($appointment)) {
+            return $none;
+        }
+
         $already = $db->prepare('SELECT 1 FROM reviews WHERE patient_id = ? AND reviewee_id = ? LIMIT 1');
         $already->execute([$patientId, $revieweeId]);
         if ($already->fetchColumn()) {
             return $none;
-        }
-
-        $seriesId = trim((string) ($appointment['passage_series_id'] ?? ''));
-        if ($seriesId !== '') {
-            $count = $db->prepare("
-                SELECT COUNT(*) FROM appointments
-                WHERE passage_series_id = ? AND status = 'completed'
-                  AND (assigned_nurse_id = ? OR assigned_lab_id = ? OR assigned_to = ?)
-            ");
-            $count->execute([$seriesId, $revieweeId, $revieweeId, $revieweeId]);
-            if ((int) $count->fetchColumn() < self::SERIES_MIN_COMPLETED) {
-                return $none;
-            }
         }
 
         return ['eligible' => true, 'reviewed_here' => false];

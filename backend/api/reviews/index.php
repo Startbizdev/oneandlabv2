@@ -229,7 +229,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         // Vérifier que le rendez-vous existe, appartient au patient, est terminé, et que le reviewee correspond
         $stmtApt = $db->prepare('
             SELECT id, patient_id, status, type, assigned_nurse_id, assigned_lab_id, assigned_to,
-                   created_by, created_by_role, category_id
+                   created_by, created_by_role, category_id, passage_series_id, passage_source
             FROM appointments WHERE id = ?
         ');
         $stmtApt->execute([$input['appointment_id']]);
@@ -242,6 +242,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         }
         if ($apt['status'] !== 'completed') {
             throw new DomainException('Vous ne pouvez noter qu\'un rendez-vous terminé');
+        }
+        require_once __DIR__ . '/../../lib/appointments/AppointmentReviewPrompt.php';
+        if (AppointmentReviewPrompt::isTourPassage($apt)) {
+            throw new DomainException('Les passages de tournée ne se notent pas.');
         }
         $revieweeId = $input['reviewee_id'];
         $revieweeType = $revieweeType;

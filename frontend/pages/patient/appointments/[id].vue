@@ -732,7 +732,7 @@ const activePreleveurAlerts = computed(() => {
 
 const completedAppointmentsForAvis = computed(() =>
   batchAppointmentsSorted.value.filter(
-    // Soignant déjà noté ailleurs ou série avant le 3e passage : pas de section avis du tout.
+    // Soignant déjà noté ailleurs ou passage de tournée : pas de section avis du tout.
     (a: any) => a.status === 'completed' && !(a.review_prompt && !a.review_prompt.eligible && !a.review_prompt.reviewed_here),
   ),
 );
@@ -760,8 +760,9 @@ function reviewTargetRoleLabelFor(a: any): string {
 
 function canLeaveReviewFor(a: any): boolean {
   if (!a || a.status !== 'completed') return false;
-  // Règle serveur (AppointmentReviewPrompt) : un avis par soignant, 3e passage pour une série.
+  // Règle serveur (AppointmentReviewPrompt) : demandes ponctuelles seulement, un avis par soignant.
   if (a.review_prompt) return Boolean(a.review_prompt.eligible || a.review_prompt.reviewed_here);
+  if (a.passage_series_id || a.passage_source === 'nurse_passage') return false;
   if (a.type === 'nursing') return !!a.assigned_nurse_id;
   if (a.type === 'blood_test') return !!a.assigned_lab_id || !!a.assigned_to;
   return false;

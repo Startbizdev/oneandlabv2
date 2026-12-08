@@ -6,6 +6,7 @@ require_once __DIR__ . '/../EmailQueue.php';
 require_once __DIR__ . '/../Logger.php';
 require_once __DIR__ . '/../../models/Appointment.php';
 require_once __DIR__ . '/../../models/User.php';
+require_once __DIR__ . '/../appointments/AppointmentReviewPrompt.php';
 
 /**
  * Renvoi bulk d'emails RDV (admin) — réutilise les templates EmailQueue existants.
@@ -64,6 +65,11 @@ final class AppointmentNotificationResendService
             $apt = $this->appointments->getById($appointmentId, $adminId, 'super_admin');
             if (!$apt) {
                 $skipped[] = ['appointment_id' => $appointmentId, 'reason' => 'not_found'];
+                continue;
+            }
+
+            if ($type === 'review_invitation' && $this->isTourPassage($appointmentId)) {
+                $skipped[] = ['appointment_id' => $appointmentId, 'reason' => 'tour_passage'];
                 continue;
             }
 
@@ -235,6 +241,16 @@ final class AppointmentNotificationResendService
         }
 
         return $base;
+    }
+
+    /** Passage de tournée récurrente : jamais d'invitation à noter. */
+    private function isTourPassage(string $appointmentId): bool
+    {
+        $stmt = $this->db->prepare('SELECT passage_series_id, passage_source FROM appointments WHERE id = ?');
+        $stmt->execute([$appointmentId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return is_array($row) && AppointmentReviewPrompt::isTourPassage($row);
     }
 
     private function wasRecentlySent(

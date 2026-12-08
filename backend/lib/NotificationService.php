@@ -1120,19 +1120,20 @@ class NotificationService
         ?string $patientLastName = null,
         ?string $assignedLabId = null,
         ?string $assignedTo = null,
-        ?string $assignedNurseId = null
+        ?string $assignedNurseId = null,
+        bool $inviteReview = true
     ): void {
         $patientName = trim(($patientFirstName ?? '') . ' ' . ($patientLastName ?? ''));
-        $patientTitle = NotificationMessageFormatter::completedAppointmentReviewTitle();
-        $messageToPatient = NotificationMessageFormatter::completedAppointmentReviewMessage($actorDisplayLabel);
-        // Notification web au patient
-        $this->createNotification(
-            $patientId,
-            'appointment_completed',
-            $patientTitle,
-            $messageToPatient,
-            ['appointment_id' => $appointmentId]
-        );
+        // Invitation à noter (cloche + push + e-mail) : une seule fois par soignant et par lot (AppointmentReviewPrompt).
+        if ($inviteReview) {
+            $this->createNotification(
+                $patientId,
+                'appointment_completed',
+                NotificationMessageFormatter::completedAppointmentReviewTitle(),
+                NotificationMessageFormatter::completedAppointmentReviewMessage($actorDisplayLabel),
+                ['appointment_id' => $appointmentId]
+            );
+        }
         // Notification aux admins + préleveur / lab / infirmier : "Le laboratoire NOM a terminé le RDV de PRÉNOM NOM"
         if ($actorDisplayLabel !== null && $actorDisplayLabel !== '' && $patientName !== '') {
             $messageToPros = $actorDisplayLabel . ' a terminé le RDV de ' . $patientName . '.';
@@ -1140,6 +1141,9 @@ class NotificationService
             $this->notifyAssignees($assignedLabId, $assignedTo, $assignedNurseId, 'appointment_completed_by_pro', 'RDV terminé', $messageToPros, ['appointment_id' => $appointmentId]);
         }
         
+        if (!$inviteReview) {
+            return;
+        }
         // Email invitation à la review (async pour ne pas bloquer le bouton)
         try {
             require_once __DIR__ . '/../models/User.php';

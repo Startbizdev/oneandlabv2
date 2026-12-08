@@ -7,6 +7,7 @@ require_once __DIR__ . '/../DbSchemaCache.php';
 require_once __DIR__ . '/../NotificationMessageFormatter.php';
 require_once __DIR__ . '/../AdminEmailNotifier.php';
 require_once __DIR__ . '/AppointmentItemsResolver.php';
+require_once __DIR__ . '/AppointmentReviewPrompt.php';
 require_once __DIR__ . '/AppointmentDispatchService.php';
 
 /**
@@ -444,6 +445,7 @@ final class AppointmentNotificationService
             SELECT a.patient_id, a.type, a.assigned_to, a.assigned_nurse_id, a.assigned_lab_id,
                    a.scheduled_at, a.address_encrypted, a.address_dek, a.category_id,
                    a.created_by, a.created_by_role, a.creation_batch_id,
+                   a.passage_series_id, a.passage_source,
                    a.form_data_encrypted, a.form_data_dek,
                    a.cancellation_reason, a.cancellation_comment, a.cancellation_photo_document_id,
                    c.name as category_name
@@ -660,7 +662,9 @@ final class AppointmentNotificationService
                 break;
                 
             case 'completed':
-                if ($patientId) {
+                // Passage de tournée récurrente : aucune notification de fin ni demande d'avis.
+                if ($patientId && !AppointmentReviewPrompt::isTourPassage($appointment)) {
+                    $appointment['id'] = $appointmentId;
                     $this->notificationService->notifyAppointmentCompleted(
                         $appointmentId,
                         $patientId,
@@ -669,7 +673,8 @@ final class AppointmentNotificationService
                         $patientLastName,
                         $appointment['assigned_lab_id'] ?? null,
                         $appointment['assigned_to'] ?? null,
-                        $appointment['assigned_nurse_id'] ?? null
+                        $appointment['assigned_nurse_id'] ?? null,
+                        AppointmentReviewPrompt::invitationAllowed($this->db, $appointment)
                     );
                 }
                 break;
