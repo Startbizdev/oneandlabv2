@@ -10,7 +10,7 @@
                 Renseignez la raison et le commentaire obligatoires (min. 10 caractères).
               </DialogDescription>
               <div class="flex items-start justify-between gap-4">
-                <h2 class="text-lg font-normal text-foreground">Annuler le rendez-vous</h2>
+                <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">Annuler le rendez-vous</h2>
                 <UButton type="button" variant="ghost" color="neutral" icon="i-lucide-x" size="sm" aria-label="Fermer" :on-click="() => closeSlot()" />
               </div>
             </template>

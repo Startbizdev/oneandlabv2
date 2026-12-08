@@ -2,7 +2,7 @@
   <form class="space-y-6" @submit.prevent="submit">
     <UCard v-if="!forSelf">
       <template #header>
-        <h2 class="text-base font-medium">1. Patient</h2>
+        <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">1. Patient</h2>
       </template>
       <UFormField v-if="!props.initialPatientId" label="Rechercher un patient" name="patient">
         <UInput
@@ -35,7 +35,7 @@
 
     <UCard v-else>
       <template #header>
-        <h2 class="text-base font-medium">1. Pour qui</h2>
+        <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">1. Pour qui</h2>
       </template>
       <UFormField label="Bénéficiaire" name="beneficiary">
         <USelect
@@ -49,7 +49,7 @@
 
     <UCard>
       <template #header>
-        <h2 class="text-base font-medium">2. Pharmacie et mode</h2>
+        <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">2. Pharmacie et mode</h2>
       </template>
       <div class="grid gap-4 sm:grid-cols-2">
         <UFormField label="Code postal (filtre)" name="postal">
@@ -191,7 +191,7 @@
 
     <UCard>
       <template #header>
-        <h2 class="text-base font-medium">3. Ordonnances (optionnel)</h2>
+        <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">3. Ordonnances (optionnel)</h2>
       </template>
       <div class="space-y-4">
         <p class="text-sm text-muted">

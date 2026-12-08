@@ -18,244 +18,90 @@
     </AppPageHeader>
   </template>
 
-    <!-- Loading -->
-    <div v-if="loading" class="grid grid-cols-2 lg:grid-cols-4 gap-4 animate-pulse">
-      <div v-for="i in 4" :key="i" class="rounded-xl border border-default/50 p-5 h-28 bg-muted/20" />
-    </div>
+    <ListSkeleton v-if="loading" variant="cards" :count="4" label="Chargement des statistiques" />
 
-    <UAlert v-else-if="loadError" title="Statistiques indisponibles" :description="loadError" color="error" :actions="[{ label: 'Réessayer', onClick: fetchStats }]" />
+    <UAlert v-else-if="loadError" title="Statistiques indisponibles" :description="loadError" color="error" variant="subtle" :actions="[{ label: 'Réessayer', onClick: fetchStats }]" />
     <template v-else>
-      <!-- Cartes KPIs -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div
-          class="rounded-xl border border-default bg-default p-4 sm:p-5"
-        >
-          <div class="flex items-start justify-between">
-            <div>
-              <p class="text-sm font-medium text-muted">Rendez-vous au total</p>
-              <p class="text-2xl sm:text-3xl font-normal text-default tabular-nums mt-1">
-                {{ stats.totalAppointments }}
-              </p>
-            </div>
-            <div class="hidden rounded-lg bg-primary/10 p-2 sm:block">
-              <UIcon name="i-lucide-calendar" class="w-6 h-6 text-primary" />
-            </div>
-          </div>
-        </div>
-        <div
-          class="rounded-xl border border-default bg-default p-4 sm:p-5"
-        >
-          <div class="flex items-start justify-between">
-            <div>
-              <p class="text-sm font-medium text-muted">Ce mois</p>
-              <p class="text-2xl sm:text-3xl font-normal text-default tabular-nums mt-1">
-                {{ stats.monthAppointments }}
-              </p>
-            </div>
-            <div class="hidden rounded-lg bg-primary/10 p-2 sm:block">
-              <UIcon name="i-lucide-calendar-days" class="w-6 h-6 text-primary" />
-            </div>
-          </div>
-        </div>
-        <div
-          class="rounded-xl border border-default bg-default p-4 sm:p-5"
-        >
-          <div class="flex items-start justify-between">
-            <div>
-              <p class="text-sm font-medium text-muted">Rendez-vous terminés</p>
-              <p class="text-2xl sm:text-3xl font-normal text-default tabular-nums mt-1">
-                {{ stats.completionRate }}%
-              </p>
-            </div>
-            <div class="hidden rounded-lg bg-primary/10 p-2 sm:block">
-              <UIcon name="i-lucide-check-circle" class="w-6 h-6 text-primary" />
-            </div>
-          </div>
-        </div>
-        <div
-          class="rounded-xl border border-default bg-default p-4 sm:p-5"
-        >
-          <div class="flex items-start justify-between">
-            <div>
-              <p class="text-sm font-medium text-muted">Durée moyenne</p>
-              <p class="text-2xl sm:text-3xl font-normal text-default tabular-nums mt-1">
-                {{ stats.averageDuration > 0 ? `${stats.averageDuration} min` : '—' }}
-              </p>
-            </div>
-            <div class="hidden rounded-lg bg-primary/10 p-2 sm:block">
-              <UIcon name="i-lucide-clock" class="w-6 h-6 text-primary" />
-            </div>
-          </div>
-        </div>
-      </div>
+      <StatTiles :items="kpiItems" />
 
-      <!-- Répartition par sous-compte / préleveur (vue lab uniquement) -->
-      <div v-if="isLabView && byAssignedLab?.length" class="rounded-xl border border-default bg-default p-6">
-        <h2 class="text-lg font-normal text-default mb-1">Activité par équipe</h2>
-        <p class="text-sm text-muted mb-4">Rendez-vous attribués au laboratoire et à ses équipes.</p>
-        <div class="space-y-3 sm:hidden">
-          <article v-for="row in byAssignedLab" :key="row.id" class="rounded-lg border border-default/50 p-3">
-            <h3 class="break-words font-medium">{{ row.displayName }}</h3>
-            <p class="mt-1 text-xs text-muted">{{ row.role === 'subaccount' ? 'Sous-compte' : row.role === 'preleveur' ? 'Préleveur' : 'Laboratoire' }}</p>
-            <dl class="mt-3 grid grid-cols-2 gap-3 text-sm">
-              <div><dt class="text-xs text-muted">Total</dt><dd class="tabular-nums">{{ row.total }}</dd></div>
-              <div><dt class="text-xs text-muted">Ce mois</dt><dd class="tabular-nums">{{ row.month }}</dd></div>
-              <div><dt class="text-xs text-muted">Aujourd’hui</dt><dd class="tabular-nums">{{ row.today }}</dd></div>
-              <div><dt class="text-xs text-muted">Terminés</dt><dd class="tabular-nums">{{ row.completed }}</dd></div>
-              <div><dt class="text-xs text-muted">Taux de réalisation</dt><dd class="tabular-nums">{{ row.completionRate }} %</dd></div>
-            </dl>
-          </article>
+      <!-- Répartition par équipe (vue laboratoire) : un tableau sobre, une ligne par équipe. -->
+      <section v-if="isLabView && byAssignedLab?.length" aria-labelledby="stats-team-title" class="space-y-3">
+        <div>
+          <h2 id="stats-team-title" class="font-display text-[17px] font-bold text-ink dark:text-white">Activité par équipe</h2>
+          <p class="mt-0.5 text-[13px] text-ink-soft">Rendez-vous attribués au laboratoire et à ses équipes.</p>
         </div>
-        <div class="hidden overflow-x-auto sm:block">
+        <ul class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line sm:hidden dark:divide-gray-800 dark:ring-gray-800" role="list">
+          <li v-for="row in byAssignedLab" :key="row.id" class="px-4 py-3">
+            <p class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ row.displayName }}</p>
+            <p class="text-[13px] tabular-nums text-ink-soft">
+              {{ teamRoleLabel(row.role) }} · {{ row.total }} au total · {{ row.month }} ce mois · {{ row.completionRate }} % terminés
+            </p>
+          </li>
+        </ul>
+        <div class="hidden overflow-x-auto rounded-[18px] ring-1 ring-line sm:block dark:ring-gray-800">
           <table class="w-full text-sm">
             <thead>
-              <tr class="border-b border-default/50">
-                <th class="text-left py-3 px-2 font-medium text-muted">Assigné</th>
-                <th class="text-right py-3 px-2 font-medium text-muted">Type</th>
-                <th class="text-right py-3 px-2 font-medium text-muted">Total</th>
-                <th class="text-right py-3 px-2 font-medium text-muted">Ce mois</th>
-                <th class="text-right py-3 px-2 font-medium text-muted">Aujourd'hui</th>
-                <th class="text-right py-3 px-2 font-medium text-muted">Terminés</th>
-                <th class="text-right py-3 px-2 font-medium text-muted">Taux</th>
+              <tr class="border-b border-line text-[13px] text-ink-soft dark:border-gray-800">
+                <th scope="col" class="px-4 py-3 text-left font-normal">Équipe</th>
+                <th scope="col" class="px-4 py-3 text-left font-normal">Type</th>
+                <th scope="col" class="px-4 py-3 text-right font-normal">Total</th>
+                <th scope="col" class="px-4 py-3 text-right font-normal">Ce mois</th>
+                <th scope="col" class="px-4 py-3 text-right font-normal">Aujourd’hui</th>
+                <th scope="col" class="px-4 py-3 text-right font-normal">Terminés</th>
+                <th scope="col" class="px-4 py-3 text-right font-normal">Taux</th>
               </tr>
             </thead>
-            <tbody>
-              <tr
-                v-for="row in byAssignedLab"
-                :key="row.id"
-                class="border-b border-default/30 hover:bg-muted/20"
-              >
-                <td class="py-3 px-2 font-medium text-default">{{ row.displayName }}</td>
-                <td class="text-right py-3 px-2">
-                  <UBadge
-                    :label="row.role === 'subaccount' ? 'Sous-compte' : row.role === 'preleveur' ? 'Préleveur' : 'Labo'"
-                    size="xs"
-                    variant="subtle"
-                    :color="row.role === 'subaccount' ? 'primary' : row.role === 'preleveur' ? 'info' : 'neutral'"
-                  />
-                </td>
-                <td class="text-right py-3 px-2 tabular-nums">{{ row.total }}</td>
-                <td class="text-right py-3 px-2 tabular-nums">{{ row.month }}</td>
-                <td class="text-right py-3 px-2 tabular-nums">{{ row.today }}</td>
-                <td class="text-right py-3 px-2 tabular-nums">{{ row.completed }}</td>
-                <td class="text-right py-3 px-2 tabular-nums">{{ row.completionRate }}%</td>
+            <tbody class="divide-y divide-line dark:divide-gray-800">
+              <tr v-for="row in byAssignedLab" :key="row.id">
+                <th scope="row" class="px-4 py-3 text-left font-display font-bold text-ink dark:text-white">{{ row.displayName }}</th>
+                <td class="px-4 py-3 text-ink-soft">{{ teamRoleLabel(row.role) }}</td>
+                <td class="px-4 py-3 text-right tabular-nums text-ink dark:text-white">{{ row.total }}</td>
+                <td class="px-4 py-3 text-right tabular-nums text-ink dark:text-white">{{ row.month }}</td>
+                <td class="px-4 py-3 text-right tabular-nums text-ink dark:text-white">{{ row.today }}</td>
+                <td class="px-4 py-3 text-right tabular-nums text-ink dark:text-white">{{ row.completed }}</td>
+                <td class="px-4 py-3 text-right tabular-nums text-ink dark:text-white">{{ row.completionRate }} %</td>
               </tr>
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
-      <!-- Graphiques -->
-      <div class="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-6">
-        <!-- RDV par statut -->
-        <div class="rounded-xl border border-default bg-default p-6">
-          <h2 class="text-lg font-normal text-default mb-4">Répartition par statut</h2>
-          <UEmpty
-            v-if="stats.totalAppointments === 0"
-            icon="i-lucide-droplet"
-            title="Aucune donnée"
-            description="Aucun rendez-vous enregistré."
-            variant="naked"
-          />
-          <div v-else class="space-y-4">
-            <div
-              v-for="(count, status) in stats.byStatus"
-              :key="status"
-              class="flex items-center gap-4"
-            >
-              <span class="w-28 text-sm text-default shrink-0">{{ getStatusLabel(status) }}</span>
-              <div class="flex-1 min-w-0">
-                <div class="h-2.5 rounded-full bg-muted overflow-hidden">
-                  <div
-                    class="h-full rounded-full transition-all duration-500"
-                    :class="getStatusBarColor(status)"
-                    :style="{ width: `${barWidth(count)}%` }"
-                  />
-                </div>
+      <div class="grid grid-cols-1 gap-10 lg:grid-cols-2">
+        <!-- Répartition par statut : une seule couleur, la longueur porte l'information. -->
+        <section aria-labelledby="stats-status-title" class="space-y-3">
+          <h2 id="stats-status-title" class="font-display text-[17px] font-bold text-ink dark:text-white">Répartition par statut</h2>
+          <p v-if="stats.totalAppointments === 0" class="text-[13px] text-ink-soft">Aucun rendez-vous enregistré.</p>
+          <ul v-else class="space-y-3" role="list">
+            <li v-for="(count, status) in stats.byStatus" :key="status" class="grid grid-cols-[7rem_minmax(0,1fr)_2.5rem] items-center gap-3">
+              <span class="truncate text-[13px] text-ink dark:text-gray-200">{{ getStatusLabel(status) }}</span>
+              <div class="h-2 overflow-hidden rounded-full bg-mist dark:bg-gray-800" aria-hidden="true">
+                <div class="h-full rounded-full bg-ink transition-[width] duration-500 dark:bg-white" :style="{ width: `${barWidth(count)}%` }" />
               </div>
-              <span class="text-sm font-normal tabular-nums shrink-0 w-8 text-right">{{ count }}</span>
-            </div>
-          </div>
-        </div>
+              <span class="text-right text-[13px] tabular-nums text-ink dark:text-white">{{ count }}</span>
+            </li>
+          </ul>
+        </section>
 
-        <!-- Prises de sang uniquement -->
-        <div class="rounded-xl border border-default bg-default p-6">
-          <h2 class="text-lg font-normal text-default mb-4">Prises de sang</h2>
-          <UEmpty
-            v-if="stats.totalAppointments === 0"
-            icon="i-lucide-droplet"
-            title="Aucune donnée"
-            description="Aucun rendez-vous enregistré."
-            variant="naked"
-          />
-          <div v-else class="flex items-center gap-4">
-            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-              <UIcon name="i-lucide-droplet" class="h-6 w-6 text-primary" />
-            </div>
-            <div class="min-w-0">
-              <p class="text-3xl font-medium tabular-nums">{{ stats.byType?.blood_test ?? 0 }}</p>
-              <p class="mt-1 text-sm text-muted">sur {{ stats.totalAppointments }} rendez-vous</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- RDV récents (même design que la liste pro) -->
-      <div class="space-y-6">
-        <div class="flex flex-wrap items-center gap-2">
-          <h2 class="text-lg font-normal text-default">Rendez-vous récents</h2>
-          <span v-if="isLabView" class="text-sm text-muted">
-            Laboratoire et équipes
-          </span>
-        </div>
-        <UEmpty
-          v-if="recentAppointments.length === 0"
-          icon="i-lucide-calendar-x"
-          title="Aucun rendez-vous"
-          description="Les rendez-vous récents apparaîtront ici."
-          variant="naked"
-        />
-        <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6 items-stretch">
-          <DashboardAppointmentCard
-            v-for="appointment in recentAppointments"
-            :key="appointment.id"
-            :appointment="appointment"
-            base-path="/lab"
-            :format-date-label="apt => formatDateTime(apt.scheduled_at)"
-          >
-            <template #details>
-              <dl class="space-y-2 border-t border-default/50 py-3 text-xs">
-                <div v-if="appointment.form_data?.duration_days || appointment.form_data?.frequency">
-                  <dt class="text-muted">Récurrence</dt>
-                  <dd class="mt-0.5">
-                    <span v-if="appointment.form_data?.duration_days">{{ appointment.type === 'nursing' ? getNursingDurationLabel(appointment.form_data.duration_days, appointment.form_data.custom_days) : formatBloodTestSeriesDurationDays(appointment.form_data.duration_days, appointment.form_data.custom_days) }}</span>
-                    <span v-if="appointment.form_data?.frequency"> · {{ getFrequencyLabel(appointment.form_data.frequency) }}</span>
-                  </dd>
-                </div>
-                <div v-if="appointment.assigned_lab_display_name || appointment.assigned_to_display_name">
-                  <dt class="text-muted">Équipe</dt>
-                  <dd class="mt-0.5 break-words">
-                    <span v-if="appointment.assigned_lab_display_name">{{ appointment.assigned_lab_role === 'subaccount' ? 'Sous-compte' : 'Laboratoire' }} {{ appointment.assigned_lab_display_name }}</span>
-                    <span v-if="appointment.assigned_lab_display_name && appointment.assigned_to_display_name"> · </span>
-                    <span v-if="appointment.assigned_to_display_name">Préleveur {{ appointment.assigned_to_display_name }}</span>
-                  </dd>
-                </div>
-                <div v-if="appointment.address">
-                  <dt class="text-muted">Adresse</dt>
-                  <dd class="mt-0.5 break-words">{{ typeof appointment.address === 'object' ? appointment.address.label : appointment.address }}</dd>
-                </div>
-                <div v-if="appointment.status === 'inProgress' && appointment.started_at">
-                  <dt class="text-muted">Début du prélèvement</dt>
-                  <dd class="mt-0.5">{{ formatTimeOnly(appointment.started_at) }}</dd>
-                </div>
-                <div v-if="getAppointmentNotes(appointment)">
-                  <dt class="text-muted">Message</dt>
-                  <dd class="mt-0.5 whitespace-pre-line break-words">{{ getAppointmentNotes(appointment) }}</dd>
-                </div>
-              </dl>
-            </template>
-          </DashboardAppointmentCard>
-        </div>
+        <!-- Derniers rendez-vous créés : une ligne chacun, le détail est sur la fiche. -->
+        <section aria-labelledby="stats-recent-title" class="space-y-3">
+          <h2 id="stats-recent-title" class="font-display text-[17px] font-bold text-ink dark:text-white">Derniers rendez-vous</h2>
+          <p v-if="recentAppointments.length === 0" class="text-[13px] text-ink-soft">Les rendez-vous récents apparaîtront ici.</p>
+          <ul v-else class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+            <li v-for="appointment in recentAppointments" :key="appointment.id">
+              <NuxtLink
+                :to="`/lab/appointments/${appointment.id}`"
+                class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-900"
+              >
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ recentPatientName(appointment) }}</span>
+                  <span class="block truncate text-[13px] text-ink-soft">{{ formatDateTime(appointment.scheduled_at) }}<template v-if="appointment.assigned_to_display_name"> · {{ appointment.assigned_to_display_name }}</template></span>
+                </span>
+                <UBadge v-if="statusNeedsAttention(appointment.status)" :color="appointment.status === 'pending' ? 'warning' : 'neutral'" variant="subtle" :label="getStatusLabel(appointment.status)" class="shrink-0" />
+                <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
+              </NuxtLink>
+            </li>
+          </ul>
+        </section>
       </div>
     </template>
   </AppPageShell>
@@ -269,14 +115,11 @@ definePageMeta({
 });
 
 useHead({
-  title: 'Statistiques – Laboratoire',
+  title: 'Statistiques – Cary',
 });
 
 import { apiFetch } from '~/utils/api';
 import { parseAppointmentDateFrance } from '@oneandlab/shared-utils';
-import { getAppointmentNotes } from '~/utils/appointment-notes';
-import { getNursingDurationLabel } from '~/constants/nursing-duration';
-import { formatBloodTestSeriesDurationDays } from '~/utils/duration-display';
 
 const loading = ref(true);
 const loadError = ref('');
@@ -325,8 +168,28 @@ const fetchStats = async () => {
 const recentAppointments = computed(() =>
   [...appointments.value]
     .sort((a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime())
-    .slice(0, 10),
+    .slice(0, 6),
 );
+
+/** Chiffres clés : total, mois, réalisation, durée et part des prises de sang. */
+const kpiItems = computed(() => [
+  { key: 'total', label: 'Rendez-vous au total', value: stats.value.totalAppointments },
+  { key: 'month', label: 'Ce mois', value: stats.value.monthAppointments },
+  { key: 'done', label: 'Terminés', value: `${stats.value.completionRate} %` },
+  { key: 'duration', label: 'Durée moyenne', value: stats.value.averageDuration > 0 ? `${stats.value.averageDuration} min` : '—' },
+  { key: 'blood', label: 'Prises de sang', value: stats.value.byType?.blood_test ?? 0 },
+]);
+
+const teamRoleLabel = (role: string) => (role === 'subaccount' ? 'Sous-compte' : role === 'preleveur' ? 'Préleveur' : 'Laboratoire');
+
+/** Pastille seulement pour ce qui demande l'attention (en attente, annulé, refusé, expiré). */
+const statusNeedsAttention = (status: string) => ['pending', 'canceled', 'cancelled', 'refused', 'expired'].includes(status);
+
+function recentPatientName(apt: any): string {
+  const first = apt.relative?.first_name ?? apt.form_data?.first_name ?? '';
+  const last = apt.relative?.last_name ?? apt.form_data?.last_name ?? '';
+  return [first, last].filter(Boolean).join(' ') || 'Patient';
+}
 
 const barWidth = (count: number) =>
   stats.value.totalAppointments > 0
@@ -347,19 +210,6 @@ const getStatusLabel = (status: string) => {
   return labels[status] ?? status;
 };
 
-const getStatusBarColor = (status: string) => {
-  const colors: Record<string, string> = {
-    pending: 'bg-amber-500',
-    confirmed: 'bg-blue-500',
-    planned: 'bg-sky-500',
-    inProgress: 'bg-violet-500',
-    completed: 'bg-emerald-500',
-    canceled: 'bg-red-500',
-    expired: 'bg-slate-400',
-    refused: 'bg-red-600',
-  };
-  return colors[status] ?? 'bg-muted';
-};
 
 function formatDateTime(date: string) {
   if (!date) return '-';
@@ -378,24 +228,7 @@ function formatDateTime(date: string) {
   }
 }
 
-function formatTimeOnly(date: string) {
-  const value = parseAppointmentDateFrance(date);
-  return Number.isNaN(value.getTime()) ? '—' : value.toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
-}
 
-function getFrequencyLabel(v: string) {
-  const labels: Record<string, string> = {
-    once_daily: '1 fois par jour',
-    twice_daily: '2 fois par jour',
-    thrice_daily: '3 fois par jour',
-    twice_weekly: '2 fois par semaine',
-    thrice_weekly: '3 fois par semaine',
-    to_define: 'A voir avec le professionnel',
-    daily: '1 fois par jour',
-    every_other_day: '1 jour sur 2',
-  };
-  return labels[v] || v;
-}
 
 onMounted(() => {
   fetchStats();

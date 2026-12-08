@@ -52,7 +52,7 @@ definePageMeta({
   role: 'nurse',
 });
 
-useHead({ title: 'Documents – Passage' });
+useHead({ title: 'Documents – Cary' });
 
 const route = useRoute();
 const toast = useAppToast();

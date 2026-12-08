@@ -17,5 +17,5 @@ definePageMeta({
 const route = useRoute();
 const orderId = computed(() => String(route.params.id ?? ''));
 
-useHead({ title: 'Détail commande reçue – Pharmacie' });
+useHead({ title: 'Commande reçue – Cary' });
 </script>

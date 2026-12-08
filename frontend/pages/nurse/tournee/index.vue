@@ -22,138 +22,86 @@
             size="sm"
             icon="i-lucide-calendar-arrow-down"
             :disabled="loading || saving"
+            label="Export ICS"
+            aria-label="Exporter la tournée (ICS)"
+            :ui="{ label: 'max-sm:sr-only' }"
             @click="downloadIcs"
-          >
-            Export ICS
-          </UButton>
+          />
           <UButton
             color="neutral"
             variant="ghost"
             size="sm"
             icon="i-lucide-calendar-days"
             to="/nurse/calendar"
-          >
-            Calendrier complet
-          </UButton>
+            label="Calendrier complet"
+            aria-label="Calendrier complet"
+            :ui="{ label: 'max-sm:sr-only' }"
+          />
         </template>
       </AppPageHeader>
     </template>
 
-    <div class="flex gap-2 overflow-x-auto pb-1">
-      <button
-        v-for="day in dayStrip"
-        :key="day.date"
-        :disabled="saving"
-        :aria-pressed="day.date === selectedDate"
-        type="button"
-        class="relative shrink-0 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors"
-        :class="
-          day.date === selectedDate
-            ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-950/40 dark:text-primary-300'
-            : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300'
-        "
-        @click="selectedDate = day.date"
-      >
-        <span class="capitalize">{{ day.label }}</span>
-        <span
-          v-if="day.count > 0"
-          class="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-500 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white dark:ring-gray-900"
-        >
-          {{ day.count > 99 ? '99+' : day.count }}
-        </span>
-      </button>
-    </div>
+    <SegmentedTabs v-model="selectedDate" label="Jour de la tournée" :options="dayTabOptions" />
 
-    <div
+    <!-- Avancement du jour : chiffres sobres et barre encre (le turquoise reste réservé à la navigation). -->
+    <section
       v-if="showTourSummary"
-      class="overflow-hidden rounded-2xl bg-gradient-to-br from-teal-400 to-cyan-600 p-3 text-white shadow-md"
+      aria-label="Avancement de la tournée"
+      class="flex flex-col gap-3 rounded-[18px] bg-mist p-4 sm:flex-row sm:items-center sm:gap-6 dark:bg-gray-900"
     >
-      <div class="flex items-center gap-3">
-        <div
-          class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-4 border-white/30 text-base font-bold"
-        >
-          {{ progressPct }}%
-        </div>
-        <div class="min-w-0">
-          <p class="text-[10px] font-bold uppercase tracking-wide text-white/80">Ma tournée du jour</p>
-          <template v-if="allAbsentOnly">
-            <p class="text-lg font-bold tracking-tight">Pas de tournée du jour</p>
-            <p class="text-xs text-white/90">
-              Vous avez {{ tour!.summary.absent_stops }} patient{{ (tour!.summary.absent_stops ?? 0) > 1 ? 's' : '' }}
-              absent{{ (tour!.summary.absent_stops ?? 0) > 1 ? 's' : '' }}
-            </p>
-          </template>
-          <template v-else>
-            <p class="text-lg font-bold tracking-tight">
-              {{ tour!.summary.done_stops }} sur {{ tour!.summary.total_stops }} passage{{ tour!.summary.total_stops > 1 ? 's' : '' }}
-            </p>
-            <p class="text-xs text-white/90">
-              {{ remainingLabel === 'Tournée terminée' ? 'Bravo, tournée terminée !' : remainingLabel }}
-            </p>
-          </template>
-        </div>
+      <div class="min-w-0 flex-1">
+        <template v-if="allAbsentOnly">
+          <p class="font-display text-[17px] font-bold text-ink dark:text-white">Pas de tournée ce jour</p>
+          <p class="text-[13px] text-ink-soft dark:text-gray-400">
+            {{ tour!.summary.absent_stops }} patient{{ (tour!.summary.absent_stops ?? 0) > 1 ? 's' : '' }} absent{{ (tour!.summary.absent_stops ?? 0) > 1 ? 's' : '' }}
+          </p>
+        </template>
+        <template v-else>
+          <p class="font-display text-[17px] font-bold tabular-nums text-ink dark:text-white">
+            {{ tour!.summary.done_stops }} sur {{ tour!.summary.total_stops }} passage{{ tour!.summary.total_stops > 1 ? 's' : '' }}
+          </p>
+          <p class="text-[13px] tabular-nums text-ink-soft dark:text-gray-400">{{ summaryLine }}</p>
+        </template>
       </div>
       <div
         v-if="!allAbsentOnly"
-        class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/20 pt-2 text-xs font-semibold text-white/90"
+        class="h-2 w-full overflow-hidden rounded-full bg-white sm:w-56 dark:bg-gray-800"
+        role="progressbar"
+        :aria-valuenow="progressPct"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        :aria-label="`${progressPct} % des passages effectués`"
       >
-        <span class="inline-flex items-center gap-1">
-          <UIcon name="i-lucide-route" class="h-3 w-3" />
-          {{ tour!.summary.total_stops }} étape{{ tour!.summary.total_stops > 1 ? 's' : '' }}
-        </span>
-        <span class="h-1 w-1 rounded-full bg-white/50" />
-        <span class="inline-flex items-center gap-1">
-          <UIcon name="i-lucide-map-pin" class="h-3 w-3" />
-          {{ tour!.summary.estimated_km }} km estimés
-        </span>
-        <template v-if="(tour!.summary.absent_stops ?? 0) > 0">
-          <span class="h-1 w-1 rounded-full bg-white/50" />
-          <span>{{ tour!.summary.absent_stops }} absent{{ (tour!.summary.absent_stops ?? 0) > 1 ? 's' : '' }}</span>
-        </template>
+        <div class="h-full rounded-full bg-ink transition-[width] duration-300 dark:bg-white" :style="{ width: `${progressPct}%` }" />
       </div>
-    </div>
+    </section>
 
-    <div v-if="tour && tour.stops.length" class="flex w-full items-center gap-1.5">
-      <span class="text-xs font-semibold uppercase tracking-wide text-gray-400">Passage</span>
-      <span
-        v-if="(tour.summary.absent_stops ?? 0) > 0 && (tour.summary.total_stops ?? 0) > 0"
-        class="text-xs font-medium text-gray-500 dark:text-gray-400"
-      >
-        {{ tour.summary.absent_stops }} absent{{ (tour.summary.absent_stops ?? 0) > 1 ? 's' : '' }}
-      </span>
-      <button
-        type="button"
-        class="relative flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 bg-gray-50 text-gray-600 transition-colors hover:border-gray-300 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
-        aria-label="Filtrer l'ordre des passages"
-        @click="sortModalOpen = true"
-      >
-        <UIcon name="i-lucide-sliders-horizontal" class="h-4 w-4" />
-        <span
-          v-if="sortFilterActive"
-          class="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-primary-500 ring-2 ring-white dark:ring-gray-900"
-        />
-      </button>
-    </div>
+    <ListSkeleton v-if="loading" label="Organisation de votre tournée" />
 
-    <div v-if="loading" class="flex flex-col items-center justify-center py-16">
-      <UIcon name="i-lucide-loader-2" class="mb-3 h-8 w-8 animate-spin text-primary-500" />
-      <p class="text-sm text-gray-500">Organisation de votre tournée…</p>
-    </div>
-
-    <UAlert v-else-if="error" color="error" variant="soft" :title="error">
+    <UAlert v-else-if="error" color="error" variant="subtle" :title="error">
       <template #actions><UButton color="neutral" variant="outline" @click="refresh">Réessayer</UButton></template>
     </UAlert>
 
-    <template v-else-if="tour && tour.stops.length">
-      <ul class="space-y-2">
-        <template v-for="group in tourStopGroups" :key="group.slot">
-          <li>
-            <p
-              class="mb-2 mt-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
-            >
-              {{ group.label }}
-            </p>
-          </li>
+    <div v-else-if="tour && tour.stops.length" class="space-y-8 pb-20">
+      <section v-for="(group, gIdx) in tourStopGroups" :key="group.slot" :aria-labelledby="`tour-slot-${group.slot}`" class="space-y-3">
+        <div class="flex items-center gap-2">
+          <h2 :id="`tour-slot-${group.slot}`" class="flex items-baseline gap-2 font-display text-[15px] font-bold text-ink dark:text-white">
+            {{ tourStopGroups.length === 1 ? 'Passages' : group.label }}
+            <span class="text-[13px] font-normal tabular-nums text-ink-soft">{{ group.stops.length }} passage{{ group.stops.length > 1 ? 's' : '' }}</span>
+          </h2>
+          <!-- Ordre des passages : réglage placé une seule fois, sur le premier créneau. -->
+          <UChip v-if="gIdx === 0" :show="sortFilterActive" color="neutral" size="sm" inset class="ml-auto">
+            <UButton
+              color="neutral"
+              variant="ghost"
+              size="xs"
+              icon="i-lucide-sliders-horizontal"
+              label="Ordre"
+              @click="() => { sortModalOpen = true }"
+            />
+          </UChip>
+        </div>
+        <ul class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
           <li v-for="(stop, index) in group.stops" :key="stop.stop_id">
             <PassageSimpleListRow
               :stop="stop"
@@ -170,9 +118,9 @@
               @move-down="moveStop(stopIndexById[stop.stop_id] ?? index, 1)"
             />
           </li>
-        </template>
-      </ul>
-    </template>
+        </ul>
+      </section>
+    </div>
 
     <UEmpty
       v-else
@@ -252,7 +200,7 @@ definePageMeta({
   role: 'nurse',
 });
 
-useHead({ title: 'Ma tournée – Infirmier' });
+useHead({ title: 'Ma tournée – Cary' });
 
 const {
   selectedDate,
@@ -349,6 +297,23 @@ const showTourSummary = computed(() => {
   const total = tour.value.summary.total_stops ?? 0;
   const absent = tour.value.summary.absent_stops ?? 0;
   return total > 0 || absent > 0;
+});
+
+/** Jours du bandeau, au format des onglets partagés (le nombre de passages suit le libellé). */
+const dayTabOptions = computed(() =>
+  dayStrip.value.map((day) => ({ value: day.date, label: day.label.charAt(0).toUpperCase() + day.label.slice(1), count: day.count })),
+);
+
+/** Restant, étapes, kilomètres et absents sur une ligne. */
+const summaryLine = computed(() => {
+  const sum = tour.value?.summary;
+  if (!sum) return '';
+  const absent = sum.absent_stops ?? 0;
+  return [
+    remainingLabel.value,
+    `${sum.estimated_km} km estimés`,
+    absent > 0 ? `${absent} absent${absent > 1 ? 's' : ''}` : '',
+  ].filter(Boolean).join(' · ');
 });
 
 const remainingLabel = computed(() => {

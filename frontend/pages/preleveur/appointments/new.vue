@@ -25,5 +25,5 @@ definePageMeta({
   role: 'preleveur',
 });
 
-useHead({ title: 'Nouveau rendez-vous – Préleveur' });
+useHead({ title: 'Nouveau rendez-vous – Cary' });
 </script>

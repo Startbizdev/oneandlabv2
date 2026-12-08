@@ -1,6 +1,6 @@
 <template>
   <div
-    class="rounded-xl bg-primary-50 flex items-center justify-center overflow-hidden text-primary-900 font-semibold shrink-0"
+    class="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-mist font-display font-bold text-ink dark:bg-gray-800 dark:text-white"
     :class="sizeClass"
   >
     <img
@@ -31,7 +31,7 @@ const emit = defineEmits<{ loaded: [hasPhoto: boolean] }>();
 const objectUrl = ref<string | null>(null);
 let loadVersion = 0;
 
-const sizeClass = computed(() => (props.size === 'lg' ? 'w-20 h-20 text-2xl' : 'w-12 h-12 text-lg'));
+const sizeClass = computed(() => (props.size === 'lg' ? 'size-20 text-2xl' : 'size-10 text-[13px]'));
 const initials = computed(() => {
   const value = `${props.firstName?.charAt(0) ?? ''}${props.lastName?.charAt(0) ?? ''}`.toUpperCase();
   return value || '?';

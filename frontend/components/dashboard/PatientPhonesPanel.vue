@@ -6,8 +6,7 @@
   >
     <template #header>
       <div class="flex items-center justify-between gap-2">
-        <h2 class="flex items-center gap-2 text-lg font-normal">
-          <UIcon name="i-lucide-phone" class="size-5 shrink-0 text-primary" />
+        <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">
           Autres numéros
         </h2>
         <UButton

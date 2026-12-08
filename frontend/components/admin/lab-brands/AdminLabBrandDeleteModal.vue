@@ -3,7 +3,7 @@
     <template #content>
       <UCard v-if="brand">
         <template #header>
-          <h3 class="text-lg font-medium">Supprimer « {{ brand.name }} » ?</h3>
+          <h3 class="font-display text-[17px] font-bold text-ink dark:text-white">Supprimer « {{ brand.name }} » ?</h3>
         </template>
         <div class="space-y-3 text-sm">
           <p v-if="appointmentCount > 0">

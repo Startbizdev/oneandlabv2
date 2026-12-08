@@ -3,120 +3,77 @@
     <template #pageHeader>
       <AppPageHeader
         :edge-bleed="false"
-        title="QR code"
-        description="Tous les QR codes professionnels — statistiques, consultation et téléchargement."
+        title="QR codes"
+        description="Les QR codes des professionnels : scans, rendez-vous obtenus et téléchargement."
       />
     </template>
 
-    <div
-      class="flex flex-col gap-2.5 rounded-xl border border-default bg-white p-3 dark:bg-gray-950 sm:flex-row sm:flex-wrap sm:items-center"
-    >
-      <UInput
-        v-model="searchQuery"
-        placeholder="Rechercher par nom ou token…"
-        icon="i-lucide-search"
-        size="sm"
-        clearable
-        class="min-w-0 flex-1"
-        :ui="{ base: 'rounded-lg' }"
-      />
-      <USelect
-        v-model="roleFilter"
-        :items="roleOptions"
-        value-key="value"
-        placeholder="Filtrer par rôle"
-        size="sm"
-        class="w-full sm:min-w-[11rem] sm:w-auto"
-      />
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <ListSearchInput v-model="searchQuery" placeholder="Nom ou code" label="Rechercher un QR code" class="w-full sm:max-w-md" />
+      <USelect v-model="roleFilter" :items="roleOptions" value-key="value" aria-label="Rôle" class="w-full sm:w-44" />
     </div>
 
-    <div
-      v-if="loadError"
-      role="alert"
-      class="rounded-xl border border-red-200 bg-white p-4 text-sm text-red-700 dark:bg-gray-950 dark:text-red-300"
-    >
-      <p>{{ loadError }}</p>
-      <UButton class="mt-3" color="neutral" variant="outline" :on-click="load">Réessayer</UButton>
-    </div>
-    <div
-      v-else
-      class="overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-950"
-    >
-      <div v-if="!loading && !paginatedItems.length" class="py-12">
-            <UEmpty
-              icon="i-lucide-qr-code"
-              title="Aucun QR code"
-              description="Aucun professionnel ne correspond à vos critères."
-              variant="naked"
-              :actions="[{ label: 'Réinitialiser les filtres', variant: 'outline', onClick: resetFilters }]"
-            />
-      </div>
-      <UTable v-else :data="paginatedItems" :columns="columns" :loading="loading">
-        <template #display_name-cell="{ row }">
-          <span class="text-sm font-medium text-gray-900 dark:text-white">
-            {{ rowLabel(row, 'display_name') || '—' }}
-          </span>
-        </template>
-        <template #user_role-cell="{ row }">
-          <UBadge variant="subtle" size="sm">{{ roleLabel(rowLabel(row, 'user_role')) }}</UBadge>
-        </template>
-        <template #token-cell="{ row }">
-          <span class="font-mono text-xs text-gray-500 dark:text-gray-400" :title="rowLabel(row, 'token')">
-            {{ truncateToken(rowLabel(row, 'token')) }}
-          </span>
-        </template>
-        <template #scans-cell="{ row }">
-          <span class="text-sm tabular-nums font-medium">{{ qrStats(row).scans }}</span>
-        </template>
-        <template #conversions-cell="{ row }">
-          <span class="text-sm tabular-nums font-medium">{{ qrStats(row).conversions }}</span>
-        </template>
-        <template #visits-cell="{ row }">
-          <span class="text-sm tabular-nums text-muted">{{ qrStats(row).visits }}</span>
-        </template>
-        <template #actions-cell="{ row }">
-          <div class="flex flex-wrap items-center justify-end gap-1.5">
+    <UAlert v-if="loadError" color="error" variant="subtle" title="Impossible de charger les QR codes" :description="loadError">
+      <template #actions><UButton color="neutral" variant="outline" @click="load">Réessayer</UButton></template>
+    </UAlert>
+    <ListSkeleton v-else-if="loading" label="Chargement des QR codes" />
+    <UEmpty
+      v-else-if="!paginatedItems.length"
+      icon="i-lucide-qr-code"
+      title="Aucun QR code"
+      description="Aucun professionnel ne correspond à ces critères."
+      :actions="[{ label: 'Réinitialiser les filtres', color: 'neutral', variant: 'outline', onClick: resetFilters }]"
+    />
+
+    <div v-else class="space-y-3">
+      <!-- Liste commune : qui, chiffres du QR code ; téléchargements à droite (sous la ligne sur mobile). -->
+      <ul class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+        <li v-for="item in paginatedItems" :key="rowData(item).profile_id" class="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ rowLabel(item, 'display_name') || '—' }}</p>
+            <p class="truncate text-[13px] tabular-nums text-ink-soft">
+              {{ roleLabel(rowLabel(item, 'user_role')) }} · {{ qrStats(item).scans }} scan{{ qrStats(item).scans > 1 ? 's' : '' }} · {{ qrStats(item).visits }} visite{{ qrStats(item).visits > 1 ? 's' : '' }} · {{ qrStats(item).conversions }} rendez-vous
+            </p>
+            <p class="truncate text-[12px] tabular-nums text-ink-faint" :title="rowLabel(item, 'token')">Code {{ truncateToken(rowLabel(item, 'token')) }}</p>
+          </div>
+          <div class="flex shrink-0 items-center gap-1">
             <UButton
-              v-if="rowLabel(row, 'scan_url')"
-              size="xs"
-              variant="outline"
+              v-if="rowLabel(item, 'scan_url')"
+              color="neutral"
+              variant="ghost"
+              size="sm"
               icon="i-lucide-external-link"
-              :to="rowLabel(row, 'scan_url')"
+              :to="rowLabel(item, 'scan_url')"
               target="_blank"
             >
               Voir
             </UButton>
             <UButton
-              size="xs"
-              variant="soft"
+              color="neutral"
+              variant="ghost"
+              size="sm"
               icon="i-lucide-download"
-              :loading="downloadingKey === `${rowData(row).profile_id}-poster`"
-              @click="downloadPng(rowData(row).profile_id, false)"
+              :loading="downloadingKey === `${rowData(item).profile_id}-poster`"
+              @click="downloadPng(rowData(item).profile_id, false)"
             >
               Affiche
             </UButton>
             <UButton
-              size="xs"
+              color="neutral"
               variant="ghost"
+              size="sm"
               icon="i-lucide-qr-code"
-              :loading="downloadingKey === `${rowData(row).profile_id}-raw`"
-              @click="downloadPng(rowData(row).profile_id, true)"
+              :loading="downloadingKey === `${rowData(item).profile_id}-raw`"
+              @click="downloadPng(rowData(item).profile_id, true)"
             >
-              QR brut
+              QR seul
             </UButton>
           </div>
-        </template>
-      </UTable>
+        </li>
+      </ul>
 
-      <div
-        v-if="filteredTotal > 0"
-        class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-3 py-3 dark:border-gray-800 sm:flex-row sm:px-4"
-      >
-        <p class="text-center text-xs text-gray-500 dark:text-gray-400 sm:text-left sm:text-sm">
-          <span class="font-medium text-gray-700 dark:text-gray-300">{{ rangeStart }}-{{ rangeEnd }}</span>
-          sur
-          <span class="font-medium text-gray-700 dark:text-gray-300">{{ filteredTotal }}</span>
-        </p>
+      <div v-if="filteredTotal > 0" class="flex flex-col items-center justify-between gap-3 sm:flex-row">
+        <p class="text-[13px] tabular-nums text-ink-soft">{{ rangeStart }}–{{ rangeEnd }} sur {{ filteredTotal }}</p>
         <UPagination
           v-if="totalPages > 1"
           v-model:page="currentPage"
@@ -124,7 +81,6 @@
           :items-per-page="pageSize"
           :sibling-count="1"
           show-edges
-          :ui="{ list: 'gap-1', item: 'rounded-lg' }"
         />
       </div>
     </div>
@@ -139,6 +95,8 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: ['super_admin'],
 });
+
+useHead({ title: 'QR codes – Cary' });
 
 type AdminQrRow = {
   profile_id: string;
@@ -174,16 +132,6 @@ const roleOptions = [
   { label: 'Laboratoire', value: 'lab' },
   { label: 'Sous-compte', value: 'subaccount' },
   { label: 'Professionnel', value: 'pro' },
-];
-
-const columns = [
-  { id: 'display_name', accessorKey: 'display_name', header: 'Nom' },
-  { id: 'user_role', accessorKey: 'user_role', header: 'Rôle' },
-  { id: 'token', accessorKey: 'token', header: 'Token' },
-  { id: 'scans', accessorKey: 'scans', header: 'Flashes' },
-  { id: 'visits', accessorKey: 'visits', header: 'Visites' },
-  { id: 'conversions', accessorKey: 'conversions', header: 'RDV' },
-  { id: 'actions', accessorKey: 'actions', header: 'Téléchargement' },
 ];
 
 const filteredItems = computed(() => {

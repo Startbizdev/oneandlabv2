@@ -1,8 +1,8 @@
 <template>
-  <div class="patient-layout-root flex min-h-screen w-full min-w-0 flex-col overflow-x-hidden bg-app-canvas dark:bg-gray-950">
+  <div class="patient-layout-root flex min-h-screen w-full min-w-0 flex-col overflow-x-hidden bg-white dark:bg-gray-950">
     <!-- Bandeau site unique (layout patient) ; repère : classe patient-layout-site-header -->
     <header
-      class="patient-layout-site-header relative z-50 overflow-visible border-b border-gray-200 bg-white pt-[env(safe-area-inset-top)] dark:border-gray-800 dark:bg-gray-900"
+      class="patient-layout-site-header relative z-50 overflow-visible border-b border-line bg-white pt-[env(safe-area-inset-top)] dark:border-gray-800 dark:bg-gray-900"
       :class="isRendezVousFlow ? '[&_button]:min-h-11 [&_button]:min-w-11' : 'sticky top-0'"
     >
       <div class="container mx-auto px-4">
@@ -46,49 +46,18 @@
           <ClientOnly>
             <nav
               v-if="isAuthenticated && (!user || user.role === 'patient')"
-              class="hidden md:flex flex-1 items-center justify-center gap-0.5 min-w-0"
+              class="hidden md:flex flex-1 items-center justify-center gap-1 min-w-0"
               aria-label="Navigation patient"
             >
               <NuxtLink
-                to="/patient"
-                class="rounded-lg px-2 py-1 text-[13px] font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
-                :class="{ 'bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-white': route.path === '/patient' }"
+                v-for="item in patientNavItems"
+                :key="item.to"
+                :to="item.to"
+                class="rounded-full px-3 py-1.5 font-display text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900"
+                :class="isPatientMobileNavActive(item.to) ? 'bg-mint text-ink' : 'text-ink-soft hover:bg-mist hover:text-ink'"
+                :aria-current="isPatientMobileNavActive(item.to) ? 'page' : undefined"
               >
-                Mes rendez-vous
-              </NuxtLink>
-              <NuxtLink
-                to="/rendez-vous/nouveau"
-                class="rounded-lg px-2 py-1 text-[13px] font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
-              >
-                Nouveau RDV
-              </NuxtLink>
-              <NuxtLink
-                to="/patient/relatives"
-                class="rounded-lg px-2 py-1 text-[13px] font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
-                :class="{ 'bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-white': route.path.startsWith('/patient/relatives') }"
-              >
-                Mes proches
-              </NuxtLink>
-              <NuxtLink
-                to="/patient/reviews"
-                class="rounded-lg px-2 py-1 text-[13px] font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
-                :class="{ 'bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-white': route.path.startsWith('/patient/reviews') }"
-              >
-                Mes avis
-              </NuxtLink>
-              <NuxtLink
-                to="/patient/traitements"
-                class="rounded-lg px-2 py-1 text-[13px] font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
-                :class="{ 'bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-white': route.path.startsWith('/patient/traitements') }"
-              >
-                Mes commandes pharmacie
-              </NuxtLink>
-              <NuxtLink
-                to="/profile"
-                class="rounded-lg px-2 py-1 text-[13px] font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
-                :class="{ 'bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-white': route.path.startsWith('/profile') }"
-              >
-                Mon profil
+                {{ item.label }}
               </NuxtLink>
             </nav>
             <template #fallback>
@@ -100,6 +69,19 @@
           <div class="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <!-- Si connecté : Notifications + Avatar -->
             <template v-if="isAuthenticated">
+              <!-- Réserver : toujours à portée sur grand écran (sur mobile, en tête du menu). -->
+              <ClientOnly>
+                <UButton
+                  v-if="user?.role === 'patient' && !isRendezVousFlow && route.path !== '/patient'"
+                  to="/rendez-vous/nouveau"
+                  color="primary"
+                  size="sm"
+                  icon="i-lucide-plus"
+                  class="mr-1 hidden md:inline-flex"
+                >
+                  Nouveau rendez-vous
+                </UButton>
+              </ClientOnly>
               <!-- Notifications -->
               <div class="relative z-10 shrink-0" ref="notificationsMenuRef">
                 <button
@@ -315,7 +297,7 @@
     <!-- Liste RDV patient (mobile) : recherche collée sous le bandeau, pleine largeur -->
     <div
       v-if="showPatientHomeMobileSearch"
-      class="md:hidden sticky top-[calc(env(safe-area-inset-top)+3rem+2px)] z-40 w-full border-b border-gray-200 bg-white py-2.5 shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:border-gray-800 dark:bg-gray-900"
+      class="md:hidden sticky top-[calc(env(safe-area-inset-top)+3rem+2px)] z-40 w-full border-b border-line bg-white py-2.5 dark:border-gray-800 dark:bg-gray-900"
     >
       <div class="px-4">
         <PatientRdvListSearchField />
@@ -373,40 +355,8 @@
           <ClientOnly>
             <nav class="px-2 py-3" aria-label="Navigation patient">
               <ul class="flex flex-col gap-0.5">
-                <li v-for="item in patientMobileNavItems" :key="item.to">
-                  <NuxtLink
-                    :to="item.to"
-                    class="group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors duration-200 ease-in-out focus-visible:ring-2 focus-visible:ring-primary-800 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-950"
-                    :class="
-                      isPatientMobileNavActive(item.to)
-                        ? 'bg-primary-50 dark:bg-primary-950/40'
-                        : 'hover:bg-gray-50 dark:hover:bg-gray-900/60'
-                    "
-                    :aria-current="isPatientMobileNavActive(item.to) ? 'page' : undefined"
-                    @click="mobileMenuOpen = false"
-                  >
-                    <span class="relative inline-flex shrink-0" aria-hidden="true">
-                      <UIcon
-                        :name="item.icon"
-                        class="h-5 w-5 transition-colors duration-200"
-                        :class="
-                          isPatientMobileNavActive(item.to)
-                            ? 'text-primary-600 dark:text-primary-400'
-                            : 'text-gray-500 group-hover:text-primary-600 dark:text-gray-400 dark:group-hover:text-primary-400'
-                        "
-                      />
-                    </span>
-                    <span
-                      class="min-w-0 break-words text-sm font-medium leading-snug transition-colors duration-200"
-                      :class="
-                        isPatientMobileNavActive(item.to)
-                          ? 'border-primary-600 text-gray-900 dark:border-primary-400 dark:text-white'
-                          : 'border-transparent text-gray-600 group-hover:border-primary-600/35 group-hover:text-primary-700 dark:text-gray-400 dark:group-hover:border-primary-400/40 dark:group-hover:text-primary-300'
-                      "
-                    >
-                      {{ item.label }}
-                    </span>
-                  </NuxtLink>
+                <li v-for="item in patientMobileNavItems" :key="item.to" @click="mobileMenuOpen = false">
+                  <WorkspaceNavLink :to="item.to" :label="item.label" :icon="item.icon" :active="isPatientMobileNavActive(item.to)" />
                 </li>
               </ul>
             </nav>
@@ -427,8 +377,7 @@
 
     <!-- Contenu : une zone scroll principale (évite double bandeau + scroll fragmenté sur mobile) -->
     <main
-      :class="route.path.startsWith('/rendez-vous') ? 'bg-white' : 'bg-app-canvas'"
-      class="relative z-0 flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 py-4 md:px-6 md:py-6"
+      class="relative z-0 bg-white dark:bg-gray-950 flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 py-4 md:px-6 md:py-6"
     >
       <slot />
     </main>
@@ -512,25 +461,25 @@ const guestMenuOpen = ref(false)
 const guestMenuRef = ref<HTMLElement | null>(null)
 const mobileMenuOpen = ref(false)
 
-const patientMobileNavItems = [
-  { to: '/patient', label: 'Mes rendez-vous', icon: 'i-lucide-calendar' },
-  { to: '/rendez-vous/nouveau', label: 'Nouveau RDV', icon: 'i-lucide-calendar-plus' },
+/** Une seule liste pour l'en-tête (grand écran) et le menu mobile ; la réservation est un bouton, pas une rubrique. */
+const patientNavItems = [
+  { to: '/patient', label: 'Rendez-vous', icon: 'i-lucide-calendar' },
   { to: '/patient/relatives', label: 'Mes proches', icon: 'i-lucide-users' },
-  { to: '/patient/traitements', label: 'Mes commandes pharmacie', icon: 'i-lucide-pill' },
   { to: '/patient/resultats', label: 'Résultats', icon: 'i-lucide-flask-conical' },
+  { to: '/patient/traitements', label: 'Pharmacie', icon: 'i-lucide-pill' },
   { to: '/patient/reviews', label: 'Mes avis', icon: 'i-lucide-star' },
   { to: '/profile', label: 'Mon profil', icon: 'i-lucide-user' },
+] as const
+const patientMobileNavItems = [
+  { to: '/rendez-vous/nouveau', label: 'Nouveau rendez-vous', icon: 'i-lucide-plus' },
+  ...patientNavItems,
 ] as const
 
 function isPatientMobileNavActive(to: string): boolean {
   const p = route.path
-  if (to === '/patient') return p === '/patient'
+  if (to === '/patient') return p === '/patient' || p.startsWith('/patient/appointments')
   if (to === '/rendez-vous/nouveau') return p.startsWith('/rendez-vous')
-  if (to === '/patient/relatives') return p.startsWith('/patient/relatives')
-  if (to === '/patient/resultats') return p.startsWith('/patient/resultats')
-  if (to === '/patient/reviews') return p.startsWith('/patient/reviews')
-  if (to === '/profile') return p.startsWith('/profile')
-  return false
+  return p === to || p.startsWith(`${to}/`)
 }
 
 // État du menu notifications

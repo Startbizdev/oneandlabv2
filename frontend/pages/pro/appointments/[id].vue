@@ -57,8 +57,7 @@
         class="scroll-mt-24"
       >
         <template #header>
-          <h2 class="text-lg font-normal flex items-center gap-2">
-            <UIcon name="i-lucide-star" class="w-5 h-5 text-amber-500" />
+          <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">
             Avis patient
           </h2>
         </template>
@@ -93,23 +92,24 @@
               >
                 Reprendre RDV pour ce patient
               </UButton>
-              <UButton
-                v-if="canCancelAppointment(appointment, { role: user?.role, id: user?.id })"
-                type="button"
-                color="error"
-                variant="outline"
-                size="md"
-                leading-icon="i-lucide-x-circle"
-                :loading="canceling"
-                block
-                :on-click="() => openCancelModal(appointment, loadAppointment)"
-              >
-                Annuler le rendez-vous
-              </UButton>
             </template>
           </div>
         </AppointmentDetailSidebarTerminalShell>
         <PatientShareAppointmentActions :appointment="appointment" />
+        <div v-if="appointment && ['pending', 'confirmed', 'inProgress'].includes(appointment.status) && canCancelAppointment(appointment, { role: user?.role, id: user?.id })" class="border-t border-line pt-3 dark:border-gray-800">
+          <UButton
+            type="button"
+            color="error"
+            variant="ghost"
+            size="md"
+            leading-icon="i-lucide-x-circle"
+            :loading="canceling"
+            block
+            :on-click="() => openCancelModal(appointment, loadAppointment)"
+          >
+            Annuler le rendez-vous
+          </UButton>
+        </div>
       </div>
     </template>
   </AppointmentDetailPage>

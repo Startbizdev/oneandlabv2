@@ -13,124 +13,61 @@
     </AppPageHeader>
   </template>
 
-    <!-- Filtre par type -->
-    <div class="flex flex-wrap items-center gap-3">
-      <span class="text-sm font-medium text-muted">Filtrer :</span>
-      <div class="inline-flex rounded-xl border border-default bg-default/50 p-1">
-        <UButton
-          v-for="opt in typeOptionsFilter"
-          :key="opt.value"
-          :variant="typeFilter === opt.value ? 'solid' : 'ghost'"
-          :color="typeFilter === opt.value ? 'primary' : 'neutral'"
-          size="sm"
-          class="rounded-lg"
-          :on-click="() => { typeFilter = opt.value }"
-        >
-          {{ opt.label }}
-        </UButton>
-      </div>
-    </div>
+    <SegmentedTabs v-model="typeFilter" label="Type de soin" :options="typeOptionsFilter" />
 
-    <!-- Liste compacte -->
-    <div v-if="loading" class="rounded-lg border border-default divide-y divide-default overflow-hidden">
-      <div v-for="i in 8" :key="i" class="flex items-center gap-3 px-3 py-2.5 sm:px-4 animate-pulse">
-        <div class="h-9 w-9 shrink-0 rounded-md bg-muted/50" />
-        <div class="min-w-0 flex-1 space-y-1.5">
-          <div class="h-4 w-40 max-w-full rounded bg-muted/50" />
-          <div class="h-3 w-24 rounded bg-muted/40" />
-        </div>
-      </div>
-    </div>
+    <ListSkeleton v-if="loading" label="Chargement des catégories" />
 
-    <div v-else-if="loadError" role="alert" class="rounded-xl border border-default bg-default p-5 space-y-3">
-      <h2 class="font-semibold">Catégories indisponibles</h2>
-      <p class="text-sm text-muted">Impossible de charger les catégories de soins.</p>
-      <UButton variant="outline" color="neutral" @click="fetchCategories">Réessayer</UButton>
-    </div>
+    <UAlert v-else-if="loadError" color="error" variant="subtle" title="Impossible de charger les catégories">
+      <template #actions><UButton color="neutral" variant="outline" @click="fetchCategories">Réessayer</UButton></template>
+    </UAlert>
     <UEmpty
       v-else-if="filteredCategories.length === 0"
       icon="i-lucide-tags"
       title="Aucune catégorie"
-      description="Aucune catégorie ne correspond au filtre. Créez une nouvelle catégorie de soin."
-      :actions="[{ label: 'Créer une catégorie', variant: 'solid', onClick: openCreateModal }]"
-      class="rounded-xl border border-default bg-default/30 py-12"
+      description="Aucune catégorie pour ce type de soin."
+      :actions="[{ label: 'Nouvelle catégorie', icon: 'i-lucide-plus', onClick: openCreateModal }]"
     />
 
-    <div v-else class="rounded-xl border border-default bg-default divide-y divide-default overflow-hidden">
-      <div
-        v-for="cat in filteredCategories"
-        :key="cat.id"
-        class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 sm:px-4 sm:py-2 min-h-[2.75rem] transition-colors hover:bg-muted/20"
-        :class="!cat.is_active ? 'opacity-70' : ''"
-      >
-        <div class="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
-          <div
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-default bg-muted/30 dark:bg-muted/20"
-          >
+    <!-- Liste commune : toute la ligne ouvre la modification ; activation à droite, suppression dans le menu. -->
+    <ul v-else class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+      <li v-for="cat in filteredCategories" :key="cat.id" class="flex items-center gap-3 px-4 py-3 hover:bg-mist/60 dark:hover:bg-gray-900/40">
+        <button
+          type="button"
+          class="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900"
+          :disabled="saving"
+          @click="editCategory(cat)"
+        >
+          <span class="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-mist dark:bg-gray-800" aria-hidden="true">
             <CareCategoryVisual
               :emoji="categoryListEmoji(cat)"
               :image-src="categoryListImageSrc(cat)"
               :icon-name="resolveCareIconFromCategory(cat)"
-              icon-class="h-4 w-4 text-muted"
-              img-class="h-7 w-7 object-contain"
+              icon-class="size-4 text-ink-soft"
+              img-class="size-6 object-contain"
             />
-          </div>
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span class="truncate text-sm font-medium text-foreground">{{ cat.name }}</span>
-              <UBadge
-                :color="cat.type === 'blood_test' ? 'error' : 'info'"
-                :leading-icon="cat.type === 'blood_test' ? 'i-lucide-syringe' : 'i-lucide-stethoscope'"
-                variant="subtle"
-                size="xs"
-                class="shrink-0"
-              >
-                {{ getTypeLabel(cat.type) }}
-              </UBadge>
-            </div>
-            <p v-if="cat.description" class="truncate text-xs text-muted mt-0.5">
-              {{ cat.description }}
-            </p>
-          </div>
-        </div>
-
-        <div class="flex w-full shrink-0 items-center justify-between gap-2 sm:w-auto sm:justify-end sm:pl-2">
-          <div class="flex items-center gap-1.5">
-            <span class="text-[11px] text-muted whitespace-nowrap">Actif</span>
-            <USwitch
-              :model-value="!!cat.is_active"
-              :aria-label="`Activer ${cat.name}`"
-              :disabled="togglingId === cat.id"
-              size="xs"
-              @update:model-value="toggleCategory(cat)"
-            />
-          </div>
-          <div class="flex items-center gap-0.5">
-            <UButton
-              size="xs"
-              variant="ghost"
-              color="neutral"
-              square
-              icon="i-lucide-pencil"
-              aria-label="Modifier"
-              :disabled="saving"
-              :on-click="() => editCategory(cat)"
-            />
-            <UButton
-              size="xs"
-              variant="ghost"
-              color="error"
-              square
-              icon="i-lucide-trash-2"
-              aria-label="Supprimer"
-              :loading="deletingId === cat.id"
-              :disabled="togglingId === cat.id"
-              :on-click="() => confirmDelete(cat)"
-            />
-          </div>
-        </div>
-      </div>
-    </div>
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate font-display text-[15px] font-bold" :class="cat.is_active ? 'text-ink dark:text-white' : 'text-ink-soft'">{{ cat.name }}</span>
+            <span class="block truncate text-[13px] text-ink-soft">{{ getTypeLabel(cat.type) }}<template v-if="cat.description"> · {{ cat.description }}</template></span>
+          </span>
+        </button>
+        <UBadge v-if="!cat.is_active" color="neutral" variant="subtle" label="Désactivée" class="hidden shrink-0 sm:inline-flex" />
+        <USwitch
+          :model-value="!!cat.is_active"
+          :aria-label="cat.is_active ? `Désactiver ${cat.name}` : `Activer ${cat.name}`"
+          :disabled="togglingId === cat.id"
+          @update:model-value="toggleCategory(cat)"
+        />
+        <UDropdownMenu
+          :items="[
+            [{ label: 'Modifier', icon: 'i-lucide-pencil', onSelect: () => editCategory(cat) }],
+            [{ label: 'Supprimer', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => confirmDelete(cat) }],
+          ]"
+        >
+          <UButton color="neutral" variant="ghost" icon="i-lucide-ellipsis" :loading="deletingId === cat.id" :aria-label="`Actions sur ${cat.name}`" />
+        </UDropdownMenu>
+      </li>
+    </ul>
 
     <!-- Modal Créer / Modifier : sections linéaires, scroll interne -->
     <ClientOnly>
@@ -164,7 +101,7 @@
                 <div class="flex-1 overflow-y-auto overflow-x-hidden">
                   <!-- ① Texte catalogue -->
                   <div class="px-5 py-5 space-y-3 sm:px-6 border-b border-default">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-muted">Nom & description</p>
+                    <p class="text-[13px] font-semibold text-ink-soft">Nom & description</p>
                     <UFormField label="Nom du soin" name="name" required class="w-full">
                       <UInput
                         v-model="categoryForm.name"
@@ -194,7 +131,7 @@
 
                   <!-- ② Type -->
                   <div class="px-5 py-5 space-y-2.5 sm:px-6 border-b border-default">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-muted">Type</p>
+                    <p class="text-[13px] font-semibold text-ink-soft">Type</p>
                     <UFormField label="Nature du rendez-vous" name="type" required class="w-full" :ui="{ label: 'text-xs font-medium text-muted' }">
                       <div class="flex flex-wrap gap-1.5">
                         <UButton
@@ -215,7 +152,7 @@
 
                   <!-- ③ Apparence -->
                   <div class="px-5 py-5 space-y-3 sm:px-6 border-b border-default">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-muted">Apparence</p>
+                    <p class="text-[13px] font-semibold text-ink-soft">Apparence</p>
                     <UFormField
                       name="icon"
                       label="Icône du soin"
@@ -311,7 +248,7 @@
                   <div class="px-5 py-5 sm:px-6 border-b border-default">
                     <div class="flex items-center justify-between gap-4">
                       <div class="min-w-0 space-y-0.5">
-                        <p class="text-xs font-semibold uppercase tracking-wide text-muted">Statut</p>
+                        <p class="text-[13px] font-semibold text-ink-soft">Statut</p>
                         <p class="text-xs text-muted">Visible dans les listes si actif.</p>
                       </div>
                       <div class="flex shrink-0 items-center gap-2">
@@ -325,7 +262,7 @@
                   <div class="px-5 py-5 sm:px-6 border-b border-default">
                     <div class="flex items-center justify-between gap-4">
                       <div class="min-w-0 space-y-0.5">
-                        <p class="text-xs font-semibold uppercase tracking-wide text-muted">Documents prescription</p>
+                        <p class="text-[13px] font-semibold text-ink-soft">Documents prescription</p>
                         <p class="text-xs text-muted leading-relaxed">
                           Si activé : l’ordonnance et l’« autre prescription » ne sont pas demandés (wizard RDV patient, formulaires).
                         </p>
@@ -341,7 +278,7 @@
                   <div class="px-5 py-5 space-y-2.5 sm:px-6">
                     <div class="flex items-start justify-between gap-3">
                       <div class="min-w-0 space-y-1">
-                        <p class="text-xs font-semibold uppercase tracking-wide text-muted">Champs lors du RDV</p>
+                        <p class="text-[13px] font-semibold text-ink-soft">Champs lors du RDV</p>
                         <p class="text-xs text-muted leading-relaxed">
                           Options affichées sous ce soin (ex. type de plaie).
                         </p>
@@ -478,6 +415,8 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: ['super_admin'],
 });
+
+useHead({ title: 'Catégories – Cary' });
 
 import { apiFetch } from '~/utils/api';
 import { careCategoryEmojiForCategory, isCareCategoryEmoji } from '@oneandlab/shared-utils';

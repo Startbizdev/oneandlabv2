@@ -1,18 +1,12 @@
 <template>
   <AppPageShell class="space-y-6">
     <template #pageHeader>
-    <AppPageHeader :edge-bleed="false" title="Rendez-vous" description="Gérez tous les rendez-vous de la plateforme. Recherchez, filtrez et modifiez en un clic.">
-      <template #actions>
-        <UButton
-          to="/admin/appointments/new"
-          color="primary"
-          icon="i-lucide-plus"
-        >
-          Nouveau rendez-vous
-        </UButton>
-      </template>
-    </AppPageHeader>
-  </template>
+      <AppPageHeader :edge-bleed="false" title="Rendez-vous" description="Tous les rendez-vous de la plateforme.">
+        <template #actions>
+          <UButton to="/admin/appointments/new" color="primary" icon="i-lucide-plus">Nouveau rendez-vous</UButton>
+        </template>
+      </AppPageHeader>
+    </template>
 
     <AppointmentListPage
       ref="listRef"
@@ -21,87 +15,41 @@
       hide-header
       :user-id-filter="(route.query.user_id as string) || ''"
     >
+      <!-- Actions discrètes : modifier, puis supprimer en dernier. -->
       <template #cardActions="{ appointment, basePath }">
         <UButton
-          variant="outline"
           color="neutral"
+          variant="ghost"
           size="sm"
-          class="w-full min-h-9 justify-center shadow-none font-medium sm:min-h-10 sm:flex-1"
-          leading-icon="i-lucide-pencil"
+          icon="i-lucide-pencil"
           :to="`${basePath}/appointments/${appointment.id}/edit`"
-          aria-label="Éditer"
         >
-          Éditer
+          Modifier
         </UButton>
         <UButton
-          variant="outline"
           color="error"
+          variant="ghost"
           size="sm"
-          class="w-full min-h-9 justify-center shadow-none font-medium sm:min-h-10 sm:flex-1"
-          leading-icon="i-lucide-trash-2"
-          aria-label="Supprimer"
+          icon="i-lucide-trash-2"
+          aria-label="Supprimer ce rendez-vous"
           @click="openDeleteModal(appointment)"
-        >
-          Supprimer
-        </UButton>
+        />
       </template>
     </AppointmentListPage>
 
-    <!-- Modal suppression -->
-    <ClientOnly>
-      <Teleport to="body">
-        <Transition
-          enter-active-class="transition duration-200 ease-out"
-          enter-from-class="opacity-0"
-          enter-to-class="opacity-100"
-          leave-active-class="transition duration-150 ease-in"
-          leave-from-class="opacity-100"
-          leave-to-class="opacity-0"
-        >
-          <div
-            v-if="isDeleteModalOpen"
-            class="fixed inset-0 z-[100] flex items-center justify-center p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-modal-title"
-          >
-            <div
-              class="absolute inset-0 bg-black/50 backdrop-blur-sm"
-              aria-hidden="true"
-              :on-click="() => isDeleteModalOpen = false"
-            />
-            <div
-              class="relative z-10 w-full max-w-md rounded-xl border border-default bg-default shadow-xl"
-            >
-              <div class="flex items-center justify-between border-b border-default px-5 py-4">
-                <h2 id="delete-modal-title" class="text-lg font-normal text-foreground">
-                  Supprimer le rendez-vous
-                </h2>
-                <UButton
-                  color="neutral"
-                  variant="ghost"
-                  icon="i-lucide-x"
-                  size="sm"
-                  aria-label="Fermer"
-                  :on-click="() => { isDeleteModalOpen = false }"
-                />
-              </div>
-              <p class="border-b border-default px-5 py-4 text-sm text-muted">
-                Cette action est irréversible. Le rendez-vous et ses données associées seront définitivement supprimés.
-              </p>
-              <div class="flex justify-end gap-2 px-5 py-4">
-                <UButton color="neutral" variant="ghost" :on-click="() => { isDeleteModalOpen = false }">
-                  Annuler
-                </UButton>
-                <UButton color="error" variant="solid" :loading="isDeleting" :on-click="confirmDelete">
-                  Supprimer
-                </UButton>
-              </div>
-            </div>
-          </div>
-        </Transition>
-      </Teleport>
-    </ClientOnly>
+    <UModal
+      v-model:open="isDeleteModalOpen"
+      title="Supprimer ce rendez-vous ?"
+      description="Le rendez-vous et ses données seront supprimés définitivement."
+      :dismissible="!isDeleting"
+    >
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton color="neutral" variant="outline" :disabled="isDeleting" @click="() => { isDeleteModalOpen = false }">Conserver</UButton>
+          <UButton color="error" :loading="isDeleting" @click="confirmDelete">Supprimer le rendez-vous</UButton>
+        </div>
+      </template>
+    </UModal>
   </AppPageShell>
 </template>
 
@@ -111,6 +59,8 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: ['super_admin'],
 });
+
+useHead({ title: 'Rendez-vous – Cary' });
 
 import { apiFetch } from '~/utils/api';
 
@@ -136,8 +86,7 @@ async function confirmDelete() {
     if (response?.success) {
       toast.add({
         title: 'Rendez-vous supprimé',
-        description: 'Le rendez-vous a été supprimé avec succès.',
-        color: 'green',
+        color: 'success',
       });
       isDeleteModalOpen.value = false;
       selectedAppointment.value = null;
@@ -145,16 +94,16 @@ async function confirmDelete() {
       await listRef.value.fetchAppointments();
     } else {
       toast.add({
-        title: 'Erreur',
-        description: (response as any)?.error || 'Impossible de supprimer le rendez-vous',
-        color: 'red',
+        title: 'Suppression impossible',
+        description: (response as any)?.error || undefined,
+        color: 'error',
       });
     }
   } catch (error: any) {
     toast.add({
       title: 'Erreur',
       description: error.message || 'Une erreur est survenue',
-      color: 'red',
+      color: 'error',
     });
   } finally {
     isDeleting.value = false;

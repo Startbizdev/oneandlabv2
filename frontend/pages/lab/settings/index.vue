@@ -11,6 +11,8 @@ definePageMeta({
   role: ['lab', 'subaccount'],
 });
 
+useHead({ title: 'Paramètres – Cary' });
+
 // Tout est dans /profile maintenant
 await navigateTo('/profile', { replace: true });
 </script>

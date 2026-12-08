@@ -1,8 +1,7 @@
 <template>
   <UCard>
     <template #header>
-      <h2 class="text-lg font-normal flex items-center gap-2">
-        <UIcon name="i-lucide-file-text" class="w-5 h-5" />
+      <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">
         {{ sectionTitle }}
       </h2>
     </template>

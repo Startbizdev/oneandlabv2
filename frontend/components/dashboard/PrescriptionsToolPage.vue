@@ -4,7 +4,7 @@
       <AppPageHeader
         :edge-bleed="false"
         title="Ordonnances"
-        description="Créez une ordonnance ou consultez l'historique complet."
+        description="Rédigez une ordonnance ou retrouvez celles déjà émises."
       />
     </template>
 
@@ -18,40 +18,15 @@
     />
 
     <template v-else>
-    <div class="flex gap-2 p-1 rounded-lg bg-muted/40 ring-1 ring-default/50">
-      <UButton
-        size="md"
-        class="flex-1 justify-center"
-        :color="workspaceTab === 'create' ? 'primary' : 'neutral'"
-        :variant="workspaceTab === 'create' ? 'solid' : 'ghost'"
-        icon="i-lucide-plus-circle"
-        @click="($event) => { workspaceTab = 'create' }"
-      >
-        Créer
-      </UButton>
-      <UButton
-        size="md"
-        class="flex-1 justify-center"
-        :color="workspaceTab === 'history' ? 'primary' : 'neutral'"
-        :variant="workspaceTab === 'history' ? 'solid' : 'ghost'"
-        icon="i-lucide-history"
-        @click="($event) => { workspaceTab = 'history' }"
-      >
-        Historique
-      </UButton>
-    </div>
+    <SegmentedTabs
+      v-model="workspaceTab"
+      label="Ordonnances"
+      :options="[{ value: 'create', label: 'Nouvelle ordonnance' }, { value: 'history', label: 'Historique' }]"
+    />
 
     <UCard v-if="workspaceTab === 'history'" class="overflow-hidden">
-      <template #header>
-        <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <h2 class="text-lg font-normal flex items-center gap-2">
-            <UIcon name="i-lucide-history" class="w-5 h-5 text-primary shrink-0" />
-            Historique
-          </h2>
-          <p v-if="!listLoading && prescriptions.length > 0" class="text-xs text-muted">
-            {{ prescriptions.length }} sur cette page
-          </p>
-        </div>
+      <template v-if="!listLoading && prescriptions.length > 0" #header>
+        <p class="text-[13px] text-ink-soft">{{ prescriptions.length }} ordonnance{{ prescriptions.length > 1 ? 's' : '' }} sur cette page</p>
       </template>
 
       <div v-if="listLoading" class="flex justify-center py-16">
@@ -102,12 +77,6 @@
     </UCard>
 
     <UCard v-else>
-      <template #header>
-        <h2 class="text-lg font-normal flex items-center gap-2">
-          <UIcon name="i-lucide-plus-circle" class="w-5 h-5 text-primary shrink-0" />
-          Nouvelle ordonnance
-        </h2>
-      </template>
       <p class="text-sm text-muted mb-4">
         Recherchez un patient, puis générez l'ordonnance avec ou sans lien vers un rendez-vous.
       </p>

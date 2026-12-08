@@ -128,7 +128,7 @@
 
           <UCard>
             <template #header>
-              <h2 class="text-base font-medium">Ordonnances</h2>
+              <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">Ordonnances</h2>
             </template>
             <div v-if="order.prescription_document_ids.length" class="space-y-3">
               <p class="text-sm text-muted">
@@ -181,7 +181,7 @@
         <aside class="space-y-6">
           <UCard>
             <template #header>
-              <h2 class="text-base font-medium">Informations</h2>
+              <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">Informations</h2>
             </template>
             <dl class="space-y-3 text-sm">
               <div>
@@ -201,7 +201,7 @@
 
           <UCard v-if="mode === 'admin'">
             <template #header>
-              <h2 class="text-base font-medium">Suivi administration</h2>
+              <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">Suivi administration</h2>
             </template>
             <dl class="space-y-3 text-sm">
               <div>
@@ -232,7 +232,7 @@
 
       <UCard v-if="showPharmacyActions">
         <template #header>
-          <h2 class="text-base font-medium">Actions pharmacie</h2>
+          <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">Actions pharmacie</h2>
         </template>
         <div class="flex flex-wrap gap-2">
           <UButton color="success" icon="i-lucide-check" :loading="actionLoading" @click="accept">
@@ -265,7 +265,7 @@
 
       <UCard v-if="mode === 'requester' || canCancelOrder">
         <template #header>
-          <h2 class="text-base font-medium">Actions</h2>
+          <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">Actions</h2>
         </template>
         <div class="flex flex-wrap gap-2">
           <UButton v-if="mode === 'requester'" color="primary" icon="i-lucide-plus" :to="`${listPath}/new`">
@@ -296,7 +296,7 @@
         >
           <div class="absolute inset-0 bg-black/50" @click="() => { showRefuseModal = false }" />
           <div class="relative z-10 w-full max-w-md rounded-xl border border-default bg-default p-5 shadow-xl">
-            <h3 class="text-lg font-medium">Refuser la commande</h3>
+            <h3 class="font-display text-[17px] font-bold text-ink dark:text-white">Refuser la commande</h3>
             <UFormField label="Motif de refus" name="reason" class="mt-4">
               <UTextarea v-model="refusalReason" :rows="3" placeholder="Obligatoire…" />
             </UFormField>

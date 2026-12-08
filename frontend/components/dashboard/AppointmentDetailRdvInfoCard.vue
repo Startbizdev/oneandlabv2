@@ -105,7 +105,7 @@ const props = withDefaults(
 
 const kvRow =
   'grid grid-cols-1 gap-x-4 gap-y-1 px-4 py-3 sm:px-6 sm:grid-cols-[minmax(9.5rem,11rem)_minmax(0,1fr)] sm:items-start sm:py-2.5';
-const kvLabel = 'text-[11px] font-semibold uppercase tracking-wide text-muted shrink-0 pt-0.5';
+const kvLabel = 'text-[13px] text-ink-soft shrink-0 pt-0.5';
 
 const PARIS_TZ = 'Europe/Paris';
 

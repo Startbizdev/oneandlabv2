@@ -21,7 +21,7 @@
         </div>
       </div>
       <!-- Nom -->
-      <h2 class="mt-4 text-lg font-medium text-gray-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors break-words w-full">
+      <h2 class="font-display text-[17px] font-bold text-ink dark:text-white mt-4 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors break-words w-full">
         {{ name }}
       </h2>
       <!-- Note + nombre d'avis (étoiles vides si aucun avis) -->

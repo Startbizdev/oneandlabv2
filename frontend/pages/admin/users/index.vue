@@ -1,146 +1,65 @@
 <template>
-  <AppPageShell class="space-y-4 sm:space-y-6">
+  <AppPageShell class="space-y-6">
     <template #pageHeader>
-      <AppPageHeader
-        :edge-bleed="false"
-        title="Gestion des utilisateurs"
-        description="Comptes, rôles et coordonnées."
-      >
+      <AppPageHeader :edge-bleed="false" title="Utilisateurs" description="Comptes, rôles et coordonnées.">
         <template #actions>
-          <UButton
-            color="primary"
-            icon="i-lucide-plus"
-            to="/admin/users/new"
-            class="min-h-10 w-full justify-center sm:w-auto sm:min-h-9"
-          >
-            <span class="sm:hidden">Créer</span>
-            <span class="hidden sm:inline">Créer un utilisateur</span>
-          </UButton>
+          <UButton color="primary" icon="i-lucide-plus" to="/admin/users/new">Créer un utilisateur</UButton>
         </template>
       </AppPageHeader>
     </template>
 
-  <div
-    class="sticky top-0 z-20 pb-2 pt-0.5 backdrop-blur-md supports-[backdrop-filter]:bg-app-canvas/85 sm:static sm:z-auto sm:pb-0 sm:pt-0 sm:backdrop-blur-none"
-  >
-    <div
-      class="flex flex-col gap-2.5 rounded-xl border border-default bg-white p-3 dark:bg-gray-950 sm:flex-row sm:flex-wrap sm:items-center"
-    >
-      <UInput
-        v-model="searchQuery"
-        placeholder="Nom, email, société…"
-        icon="i-lucide-search"
-        size="sm"
-        clearable
-        class="min-w-0 flex-1"
-        :ui="{ base: 'rounded-lg' }"
-      />
-      <div class="grid grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end">
-        <USelect
-          v-model="roleFilter"
-          :items="roleOptions"
-          value-key="value"
-          placeholder="Rôle"
-          size="sm"
-          class="min-w-0 sm:min-w-[11rem]"
-        />
-        <USelect
-          v-model="statusFilter"
-          :items="statusOptions"
-          value-key="value"
-          placeholder="Statut"
-          size="sm"
-          class="min-w-0 sm:min-w-[11rem]"
-        />
-      </div>
-    </div>
-  </div>
-
-  <div
-    class="overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-950"
-  >
-    <div v-if="loading" class="divide-y divide-gray-100 dark:divide-gray-800">
-      <div
-        v-for="i in 8"
-        :key="i"
-        class="flex animate-pulse flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:p-4"
-      >
-        <div class="flex flex-1 gap-3">
-          <div class="h-10 w-10 shrink-0 rounded-full bg-gray-100 dark:bg-gray-800" />
-          <div class="min-w-0 flex-1 space-y-2">
-            <div class="h-4 w-44 max-w-full rounded bg-gray-100 dark:bg-gray-800" />
-            <div class="h-3 w-56 max-w-full rounded bg-gray-100 dark:bg-gray-800" />
-            <div class="flex gap-2">
-              <div class="h-5 w-16 rounded-full bg-gray-100 dark:bg-gray-800" />
-              <div class="h-5 w-20 rounded-full bg-gray-100 dark:bg-gray-800" />
-            </div>
-          </div>
-        </div>
-        <div class="flex w-full gap-2 sm:w-auto">
-          <div class="h-10 flex-1 rounded-lg bg-gray-100 dark:bg-gray-800 sm:h-9 sm:w-20 sm:flex-none sm:rounded-full" />
-          <div class="h-10 flex-1 rounded-lg bg-gray-100 dark:bg-gray-800 sm:h-9 sm:w-24 sm:flex-none sm:rounded-full" />
-        </div>
+    <!-- Filtres : même rangée que les autres listes (recherche, puis menus). -->
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <ListSearchInput v-model="searchQuery" placeholder="Nom, email, société" label="Rechercher un utilisateur" class="w-full sm:max-w-md" />
+      <div class="grid grid-cols-2 gap-2 sm:flex">
+        <USelect v-model="roleFilter" :items="roleOptions" value-key="value" aria-label="Rôle" class="min-w-0 sm:w-44" />
+        <USelect v-model="statusFilter" :items="statusOptions" value-key="value" aria-label="Statut" class="min-w-0 sm:w-44" />
       </div>
     </div>
 
-    <div v-else-if="users.length === 0" class="px-4 py-12 sm:py-14">
-      <UEmpty
-        icon="i-lucide-users"
-        title="Aucun utilisateur"
-        description="Aucun utilisateur ne correspond à vos critères. Modifiez les filtres ou la recherche."
-        variant="naked"
-        :actions="[
-          {
-            label: 'Réinitialiser les filtres',
-            variant: 'outline',
-            onClick: resetUserListFilters,
-          },
-        ]"
-      />
-    </div>
+    <ListSkeleton v-if="loading" label="Chargement des utilisateurs" />
 
-    <div v-else class="divide-y divide-gray-100 dark:divide-gray-800">
-      <AdminUserListRow
-        v-for="u in users"
-        :key="u.id"
-        :user="u"
-        :display-name="getUserDisplayName(u)"
-        :role-label="getRoleLabel(u.role)"
-        :role-color="getRoleColor(u.role)"
-        :created-label="u.created_at ? formatDateShort(u.created_at) : '—'"
-        :has-care-types="hasCareTypes(u.role)"
-        :show-prise-de-sang="showPriseDeSang(u.role)"
-        :show-soins-infirmiers="showSoinsInfirmiers(u.role)"
-        :is-banned="Boolean(u.banned_until && new Date(u.banned_until) > new Date('9999-12-30'))"
-        :is-suspended="isSuspended(u)"
-        :highlighted="highlightedUserId === String(u.id)"
-        :action-items="getActionItems(u)"
-        @view="openUserProfile"
-        @row-activate="openUserProfile"
-      />
-    </div>
+    <UEmpty
+      v-else-if="users.length === 0"
+      icon="i-lucide-users"
+      title="Aucun utilisateur"
+      description="Aucun compte ne correspond à ces critères."
+      :actions="[{ label: 'Réinitialiser les filtres', color: 'neutral', variant: 'outline', onClick: resetUserListFilters }]"
+    />
 
-    <div
-      v-if="totalPages > 1"
-      class="flex flex-col items-center justify-between gap-3 border-t border-gray-100 px-3 py-3 dark:border-gray-800 sm:flex-row sm:gap-4 sm:px-4 sm:py-3"
-    >
-      <p class="text-center text-xs text-gray-500 dark:text-gray-400 sm:text-left sm:text-sm">
-        <span class="font-medium text-gray-700 dark:text-gray-300">
-          {{ (currentPage - 1) * pageSize + 1 }}-{{ Math.min(currentPage * pageSize, totalItems) }}
-        </span>
-        sur
-        <span class="font-medium text-gray-700 dark:text-gray-300">{{ totalItems }}</span>
-      </p>
-      <UPagination
-        v-model:page="currentPage"
-        :total="totalItems"
-        :items-per-page="pageSize"
-        :sibling-count="paginationSiblings"
-        show-edges
-        :ui="{ list: 'gap-1', item: 'rounded-lg' }"
-      />
+    <div v-else class="space-y-3">
+      <div class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800">
+        <AdminUserListRow
+          v-for="u in users"
+          :key="u.id"
+          :user="u"
+          :display-name="getUserDisplayName(u)"
+          :role-label="getRoleLabel(u.role)"
+          :created-label="u.created_at ? formatDateShort(u.created_at) : '—'"
+          :has-care-types="hasCareTypes(u.role)"
+          :show-prise-de-sang="showPriseDeSang(u.role)"
+          :show-soins-infirmiers="showSoinsInfirmiers(u.role)"
+          :is-banned="Boolean(u.banned_until && new Date(u.banned_until) > new Date('9999-12-30'))"
+          :is-suspended="isSuspended(u)"
+          :highlighted="highlightedUserId === String(u.id)"
+          :action-items="getActionItems(u)"
+          @view="openUserProfile"
+        />
+      </div>
+
+      <div v-if="totalPages > 1" class="flex flex-col items-center justify-between gap-3 sm:flex-row">
+        <p class="text-[13px] tabular-nums text-ink-soft">
+          {{ (currentPage - 1) * pageSize + 1 }}–{{ Math.min(currentPage * pageSize, totalItems) }} sur {{ totalItems }}
+        </p>
+        <UPagination
+          v-model:page="currentPage"
+          :total="totalItems"
+          :items-per-page="pageSize"
+          :sibling-count="paginationSiblings"
+          show-edges
+        />
+      </div>
     </div>
-  </div>
   </AppPageShell>
 </template>
 
@@ -150,6 +69,8 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: ['super_admin'],
 });
+
+useHead({ title: 'Utilisateurs – Cary' });
 
 import { apiFetch } from '~/utils/api';
 import { useListViewRestore } from '~/composables/useListViewRestore';
@@ -180,7 +101,7 @@ watch(searchQuery, (q) => {
 
 const roleOptions = [
   { label: 'Tous les rôles', value: 'all' },
-  { label: 'Super Admin', value: 'super_admin' },
+  { label: 'Administrateur', value: 'super_admin' },
   { label: 'Laboratoire', value: 'lab' },
   { label: 'Sous-compte', value: 'subaccount' },
   { label: 'Infirmier', value: 'nurse' },
@@ -344,22 +265,9 @@ const isSuspended = (user: any) => {
   return bannedUntil > now && bannedUntil < new Date('9999-12-31');
 };
 
-const getRoleColor = (role: string): string => {
-  const colors: Record<string, string> = {
-    super_admin: 'primary',
-    lab: 'info',
-    subaccount: 'info',
-    nurse: 'success',
-    preleveur: 'success',
-    pro: 'neutral',
-    patient: 'neutral',
-  };
-  return colors[role] || 'neutral';
-};
-
 const getRoleLabel = (role: string): string => {
   const labels: Record<string, string> = {
-    super_admin: 'Super Admin',
+    super_admin: 'Administrateur',
     lab: 'Laboratoire',
     subaccount: 'Sous-compte',
     nurse: 'Infirmier',
@@ -383,14 +291,14 @@ function getUserDisplayName(user: any): string {
 }
 
 const formatDateShort = (date: string) => {
-  return new Date(date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+  return new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
 const getActionItems = (user: any) => {
   const main: any[] = [
     { label: 'Voir le détail', icon: 'i-lucide-eye', onSelect: () => openUserProfile(String(user.id)) },
     { label: 'Historique des incidents', icon: 'i-lucide-shield-alert', onSelect: () => openUserProfile(String(user.id)) },
-    { label: 'Envoyer reset mot de passe', icon: 'i-lucide-mail', onSelect: () => sendPasswordResetEmail(user.id) },
+    { label: 'Envoyer un lien de réinitialisation', icon: 'i-lucide-mail', onSelect: () => sendPasswordResetEmail(user.id) },
     { label: 'Mot de passe temporaire', icon: 'i-lucide-key-round', onSelect: () => setTemporaryPassword(user.id) },
   ];
   const sanctions: any[] = [];

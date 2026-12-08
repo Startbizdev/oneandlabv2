@@ -16,6 +16,7 @@
   </template>
 
     <TeamMemberListPage
+      count-noun="préleveur"
       :items="preleveurs"
       :loading="loading"
       search-placeholder="Rechercher par email, nom, prénom..."
@@ -37,18 +38,16 @@
         />
       </template>
       <template #cardActions="{ item }">
-        <UButton size="xs" variant="soft" icon="i-lucide-user" :to="`/profile?userId=${item.id}`">
-          Éditer
+        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-user" :to="`/profile?userId=${item.id}`">
+          Modifier
         </UButton>
-        <UButton size="xs" variant="soft" color="primary" icon="i-lucide-calendar" :to="`/lab/appointments?assigned_to=${item.id}`">
+        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-calendar" :to="`/lab/appointments?assigned_to=${item.id}`">
           RDV
         </UButton>
-        <UButton size="xs" variant="soft" icon="i-lucide-users" :data-testid="`preleveur-patients-${item.id}`" @click="openPatients(item)">
+        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-users" :data-testid="`preleveur-patients-${item.id}`" @click="openPatients(item)">
           Patients
         </UButton>
-        <UButton size="xs" variant="soft" color="error" icon="i-lucide-trash-2" :on-click="() => confirmDelete(item)">
-          Supprimer
-        </UButton>
+        <UButton size="xs" variant="ghost" color="error" icon="i-lucide-trash-2" aria-label="Supprimer" title="Supprimer" :on-click="() => confirmDelete(item)" />
       </template>
     </TeamMemberListPage>
 
@@ -82,7 +81,7 @@ definePageMeta({
 });
 
 useHead({
-  title: 'Préleveurs – Laboratoire',
+  title: 'Préleveurs – Cary',
 });
 
 import TeamMemberListPage from '~/components/dashboard/TeamMemberListPage.vue';

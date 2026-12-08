@@ -10,4 +10,6 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: 'lab',
 });
+
+useHead({ title: 'Tableau de bord – Cary' });
 </script>

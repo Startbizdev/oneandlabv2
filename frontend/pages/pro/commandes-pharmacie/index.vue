@@ -16,5 +16,5 @@ definePageMeta({
   role: 'pro',
 });
 
-useHead({ title: 'Commandes pharmacie – Professionnel' });
+useHead({ title: 'Commandes pharmacie – Cary' });
 </script>

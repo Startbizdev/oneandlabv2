@@ -25,5 +25,5 @@ definePageMeta({
   role: 'subaccount',
 });
 
-useHead({ title: 'Nouveau rendez-vous – Sous-compte' });
+useHead({ title: 'Nouveau rendez-vous – Cary' });
 </script>

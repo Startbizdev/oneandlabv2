@@ -202,7 +202,7 @@ definePageMeta({
   role: 'nurse',
 });
 
-useHead({ title: 'Nouveau passage – Infirmier' });
+useHead({ title: 'Nouveau passage – Cary' });
 
 const route = useRoute();
 const router = useRouter();

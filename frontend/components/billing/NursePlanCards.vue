@@ -1,16 +1,16 @@
 <template>
-  <div class="mx-auto grid max-w-4xl gap-5 md:grid-cols-2">
+  <div class="grid max-w-4xl gap-5 md:grid-cols-2">
     <article
       v-for="plan in NURSE_PLAN_LIST"
       :key="plan.slug"
-      class="flex min-w-0 flex-col rounded-2xl border bg-white p-6 sm:p-7 dark:bg-gray-950"
-      :class="plan.recommended ? 'border-primary-500 ring-1 ring-primary-500/20' : 'border-gray-200 dark:border-gray-800'"
+      class="flex min-w-0 flex-col rounded-[18px] border bg-white p-6 sm:p-7 dark:bg-gray-950"
+      :class="plan.recommended ? 'border-ink ring-1 ring-ink dark:border-white dark:ring-white' : 'border-line dark:border-gray-800'"
     >
       <div class="flex min-w-0 flex-wrap items-center gap-2">
         <h2 class="text-xl font-semibold text-gray-950 dark:text-white">{{ plan.name }}</h2>
         <span
           v-if="plan.recommended"
-          class="rounded-full bg-primary-50 px-3 py-1 text-xs font-semibold text-primary-800 dark:bg-primary-950 dark:text-primary-200"
+          class="rounded-full bg-mint px-3 py-1 font-display text-xs font-semibold text-primary-900 dark:bg-primary-950 dark:text-primary-200"
         >
           Recommandé
         </span>

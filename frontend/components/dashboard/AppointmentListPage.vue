@@ -15,158 +15,60 @@
       </div>
     </div>
 
-    <!-- Barre unique infirmier : recherche + actions + filtres ; période dans le drawer ; Mes soins / Bilans sous la carte -->
-    <div
-      class="rounded-xl border border-default bg-white dark:bg-gray-900/50 p-2.5 sm:p-3"
-      :class="basePath === '/nurse' ? '' : 'space-y-2.5'"
-    >
-      <!-- Infirmier : recherche à gauche, une ligne ; scroll horizontal si besoin (pas de troncature des libellés) -->
-      <div
-        v-if="basePath === '/nurse'"
-        class="flex flex-wrap items-center gap-2.5 min-w-0"
-      >
+    <!-- Barre d'outils commune : onglets (infirmier) à gauche, recherche et filtres à droite ; sans cadre. -->
+    <div class="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center">
+      <SegmentedTabs
+        v-if="basePath === '/nurse' && nurseLockedSegment !== 'en_attente'"
+        v-model="nurseListTab"
+        label="Type de rendez-vous"
+        :options="nurseTabOptions"
+      />
+
+      <div class="flex min-w-0 flex-1 items-center gap-2 lg:justify-end">
         <UInput
           v-model="searchQuery"
-          placeholder="Nom, adresse, téléphone…"
+          placeholder="Patient, adresse, téléphone"
           aria-label="Rechercher un rendez-vous"
           icon="i-lucide-search"
-          size="sm"
-          class="w-full min-w-0 basis-full sm:w-auto sm:flex-1 sm:basis-auto"
-          :ui="{ base: 'rounded-lg' }"
+          class="min-w-0 flex-1 lg:max-w-xs"
+          :ui="{ base: 'rounded-full' }"
           clearable
         />
-        <div v-if="nurseLockedSegment == null" class="flex items-center gap-1 shrink-0">
+        <template v-if="basePath === '/nurse' && nurseLockedSegment == null && nurseListTab === 'soins'">
           <UButton
-            v-if="nurseListTab === 'soins' && nurseSegment !== 'en_attente'"
-            type="button"
-            variant="soft"
-            color="primary"
-            size="xs"
+            v-if="nurseSegment !== 'en_attente'"
+            color="neutral"
+            variant="outline"
             icon="i-lucide-inbox"
-            class="shrink-0 whitespace-nowrap"
-            aria-label="Filtrer les demandes à accepter ou refuser"
-            title="Afficher uniquement les soins où vous êtes proposé(e) · à accepter ou refuser."
-            @click="($event) => { nurseSegment = 'en_attente' }"
+            class="shrink-0"
+            aria-label="Afficher seulement les soins à accepter"
+            @click="() => { nurseSegment = 'en_attente' }"
           >
-            À accepter
+            <span class="max-sm:sr-only">À accepter</span>
           </UButton>
           <UButton
-            v-if="nurseListTab === 'soins' && nurseSegment === 'en_attente'"
-            type="button"
-            variant="outline"
+            v-else
             color="neutral"
-            size="xs"
+            variant="outline"
             icon="i-lucide-layout-list"
-            class="shrink-0 whitespace-nowrap"
-            aria-label="Afficher tous vos rendez-vous concernés"
-            title="Revenir à la vue complète : tous les soins qui vous concernent (assignés, offres, créations)."
-            @click="($event) => { nurseSegment = 'tous' }"
+            class="shrink-0"
+            aria-label="Afficher tous vos rendez-vous"
+            @click="() => { nurseSegment = 'tous' }"
           >
-            Tout afficher
+            <span class="max-sm:sr-only">Tout afficher</span>
           </UButton>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0 ml-auto">
-          <UButton
-            v-if="nurseListTab === 'soins' && nurseLockedSegment == null"
-            type="button"
-            color="neutral"
-            variant="soft"
-            size="sm"
-            class="shrink-0 whitespace-nowrap text-sm font-medium px-2 sm:px-2.5"
-            :title="`${activeNurseSegmentShortLabel} · Ouvrir les filtres pour changer de vue`"
-            @click="($event) => { filtersSheetOpen = true }"
-          >
-            {{ activeNurseSegmentShortLabel }}
-          </UButton>
-          <UButton
-            type="button"
-            color="neutral"
-            variant="outline"
-            size="sm"
-            class="shrink-0 whitespace-nowrap px-2 sm:px-2.5"
-            :aria-label="`Filtres${extraFiltersCount ? `, ${extraFiltersCount} actif(s)` : ''}`"
-            @click="($event) => { filtersSheetOpen = true }"
-          >
-            <UIcon name="i-lucide-sliders-horizontal" class="w-4 h-4 sm:mr-0.5" />
-            <span class="text-xs">Filtres</span>
-            <UBadge
-              v-if="extraFiltersCount > 0"
-              :label="String(extraFiltersCount)"
-              color="primary"
-              variant="subtle"
-              size="xs"
-              class="ml-0.5 rounded-md min-w-[1.125rem] justify-center p-0"
-            />
-          </UButton>
-        </div>
-      </div>
-
-      <!-- Autres rôles : recherche + filtres (période dans le drawer) -->
-      <div
-        v-else
-        class="flex flex-col gap-2.5 md:flex-row md:items-center md:gap-3 min-w-0"
-      >
-        <UInput
-          v-model="searchQuery"
-          placeholder="Nom, adresse, téléphone…"
-          aria-label="Rechercher un rendez-vous"
-          icon="i-lucide-search"
-          size="sm"
-          class="flex-1 min-w-0 md:min-w-[12rem]"
-          :ui="{ base: 'rounded-lg' }"
-          clearable
-        />
-        <div class="flex items-center gap-1.5 shrink-0 md:ml-auto">
-          <UButton
-            type="button"
-            color="neutral"
-            variant="outline"
-            size="sm"
-            class="shrink-0 px-2 sm:px-2.5"
-            :aria-label="`Filtres${extraFiltersCount ? `, ${extraFiltersCount} actif(s)` : ''}`"
-            @click="($event) => { filtersSheetOpen = true }"
-          >
-            <UIcon name="i-lucide-sliders-horizontal" class="w-4 h-4 sm:mr-0.5" />
-            <span class="text-sm">Filtres</span>
-            <UBadge
-              v-if="extraFiltersCount > 0"
-              :label="String(extraFiltersCount)"
-              color="primary"
-              variant="subtle"
-              size="xs"
-              class="ml-0.5 rounded-md min-w-[1.125rem] justify-center p-0"
-            />
-          </UButton>
-        </div>
-      </div>
-    </div>
-
-    <!-- Infirmier : Mes soins / Bilans sanguins sous la barre filtres — soulignement actif (comme /patient) -->
-    <div
-      v-if="basePath === '/nurse' && nurseLockedSegment !== 'en_attente'"
-      class="min-w-0"
-      role="tablist"
-      aria-label="Type de rendez-vous"
-    >
-      <div class="flex flex-wrap gap-8 sm:gap-10">
-        <button
-          v-for="t in nurseTabOptions"
-          :key="t.value"
-          type="button"
-          role="tab"
-          class="inline-flex min-h-11 items-center gap-1.5 border-b-[3px] pb-1 text-left text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-950"
-          :class="
-            nurseListTab === t.value
-              ? 'border-b-primary-600 text-gray-950 dark:border-b-primary-500 dark:text-white'
-              : 'border-b-transparent text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200'
-          "
-          :aria-selected="nurseListTab === t.value"
-          :title="t.hint"
-          @click="nurseListTab = t.value"
+        </template>
+        <UButton
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-sliders-horizontal"
+          class="shrink-0"
+          :aria-label="`Filtres${extraFiltersCount ? `, ${extraFiltersCount} actif(s)` : ''}`"
+          @click="() => { filtersSheetOpen = true }"
         >
-          <UIcon :name="t.icon" class="h-3.5 w-3.5 shrink-0 opacity-80 sm:h-4 sm:w-4" aria-hidden="true" />
-          {{ t.label }}
-        </button>
+          <span class="max-sm:sr-only">Filtres</span>
+          <span v-if="extraFiltersCount > 0" class="font-display text-xs font-bold tabular-nums" aria-hidden="true">{{ extraFiltersCount }}</span>
+        </UButton>
       </div>
     </div>
 
@@ -183,14 +85,14 @@
       v-model:nurse-segment="nurseSegment"
     />
 
-    <div v-if="loading" class="flex flex-col items-center justify-center py-14">
-      <UIcon
-        name="i-lucide-loader-2"
-        class="w-10 h-10 animate-spin text-primary-500 mb-4"
-      />
-      <p class="text-[15px] text-gray-500 dark:text-gray-400 font-medium">
-        Chargement de vos rendez-vous...
-      </p>
+    <!-- Chargement : la forme des cartes à venir, sans saut de mise en page. -->
+    <div v-if="loading" class="grid" :class="appointmentGridClass" role="status" aria-label="Chargement des rendez-vous">
+      <div v-for="i in 6" :key="i" class="flex h-[9.5rem] flex-col gap-3 rounded-[18px] p-4 ring-1 ring-line" aria-hidden="true">
+        <div class="h-3 w-32 animate-pulse rounded-full bg-mist" />
+        <div class="h-4 w-40 animate-pulse rounded-full bg-mist" />
+        <div class="h-3 w-52 animate-pulse rounded-full bg-mist" />
+        <div class="mt-auto h-3 w-36 animate-pulse rounded-full bg-mist" />
+      </div>
     </div>
 
     <UEmpty
@@ -202,32 +104,44 @@
     />
 
     <div v-else :class="listResultsSectionClass">
-      <div class="grid items-stretch" :class="appointmentGridClass">
-        <AppointmentListCard
-          v-for="row in displayRows"
-          :key="row.kind === 'single' ? row.appointment.id : row.key"
-          :row="row"
-          :base-path="basePath"
-          :nurse-card-body-class="nurseCardBodyClass"
-          :resolve-card-href="resolvedCardHref"
-          :display-patient-name="displayPatientName"
-          :display-address="displayAddress"
-          :batch-offer-footer="row.kind === 'batch' && batchHasOfferActions(row)"
-          :single-offer-footer="row.kind === 'single' && showNurseOfferCardActions(row.appointment)"
-          :offer-loading-accept="isOfferProcessing(offerTermsKey(row), 'accept')"
-          :offer-loading-refuse="isOfferProcessing(offerTermsKey(row), 'refuse')"
-          :categories="careCategoriesList"
-          @card-click="emit('cardClick', $event)"
-          @accept-batch="row.kind === 'batch' && openAcceptOfferConfirmBatch(row)"
-          @refuse-batch="row.kind === 'batch' && nurseRefuseOfferBatch(row)"
-          @accept-offer="row.kind === 'single' && openAcceptOfferConfirmSingle(row.appointment)"
-          @refuse-offer="row.kind === 'single' && nurseRefuseOffer(row.appointment)"
-        >
-          <template v-if="slots.cardActions" #cardActions="slotProps">
-            <slot name="cardActions" v-bind="slotProps" />
-          </template>
-        </AppointmentListCard>
-      </div>
+      <!-- Un titre par jour de passage ; la carte n'affiche alors que l'heure. -->
+      <section
+        v-for="group in dayGroups"
+        :key="group.key"
+        class="flex flex-col gap-3"
+        :aria-labelledby="group.label ? `rdv-day-${group.key}` : undefined"
+      >
+        <h2 v-if="group.label" :id="`rdv-day-${group.key}`" class="flex items-baseline gap-2 font-display text-[15px] font-bold text-ink dark:text-white">
+          {{ group.label }}
+          <span class="text-[13px] font-normal tabular-nums text-ink-soft">{{ group.count }} rendez-vous</span>
+        </h2>
+        <div class="grid items-stretch" :class="appointmentGridClass">
+          <AppointmentListCard
+            v-for="row in group.rows"
+            :key="row.kind === 'single' ? row.appointment.id : row.key"
+            :row="row"
+            :base-path="basePath"
+            :hide-date="!!group.label && group.key !== 'none'"
+            :resolve-card-href="resolvedCardHref"
+            :display-patient-name="displayPatientName"
+            :display-address="displayAddress"
+            :batch-offer-footer="row.kind === 'batch' && batchHasOfferActions(row)"
+            :single-offer-footer="row.kind === 'single' && showNurseOfferCardActions(row.appointment)"
+            :offer-loading-accept="isOfferProcessing(offerTermsKey(row), 'accept')"
+            :offer-loading-refuse="isOfferProcessing(offerTermsKey(row), 'refuse')"
+            :categories="careCategoriesList"
+            @card-click="emit('cardClick', $event)"
+            @accept-batch="row.kind === 'batch' && openAcceptOfferConfirmBatch(row)"
+            @refuse-batch="row.kind === 'batch' && nurseRefuseOfferBatch(row)"
+            @accept-offer="row.kind === 'single' && openAcceptOfferConfirmSingle(row.appointment)"
+            @refuse-offer="row.kind === 'single' && nurseRefuseOffer(row.appointment)"
+          >
+            <template v-if="slots.cardActions" #cardActions="slotProps">
+              <slot name="cardActions" v-bind="slotProps" />
+            </template>
+          </AppointmentListCard>
+        </div>
+      </section>
 
       <div
         v-if="showPaginationBar"
@@ -313,7 +227,6 @@ import {
   type NurseSegment,
 } from '~/constants/nurse-appointments-filters';
 import {
-  NURSE_APPOINTMENT_LIST_CARD_BODY,
   NURSE_APPOINTMENT_LIST_GRID_COLS,
   NURSE_APPOINTMENT_LIST_GRID_GAP,
   NURSE_APPOINTMENT_LIST_PAGE_STACK,
@@ -331,6 +244,7 @@ import {
   normalizeAppointmentFormData,
 } from '~/utils/appointment-patient-display';
 import { appointmentVisitDayKeys } from '@oneandlab/shared-utils';
+import { groupRowsByDay, type AppointmentDayGroup } from '~/utils/appointment-day-groups';
 import type { CareCategoryRowMinimal } from '~/utils/care-icons';
 
 const props = withDefaults(
@@ -425,41 +339,16 @@ async function loadCareCategoriesForAppointmentList() {
 /** Filtres infirmier (liste + URL) — utilisés seulement si basePath === /nurse */
 const nurseListTab = ref<NurseListTab>('soins');
 const nurseSegment = ref<NurseSegment>('tous');
-const nurseTabOptions = NURSE_TAB_OPTIONS;
+/** Onglets texte seul (sans pictogramme), comme partout ailleurs. */
+const nurseTabOptions = NURSE_TAB_OPTIONS.map(({ value, label, hint }) => ({ value, label, hint }));
 const nurseSegmentOptions = NURSE_SEGMENT_OPTIONS;
 
-const listPageRootStackClass = computed(() =>
-  props.basePath === '/nurse' ? NURSE_APPOINTMENT_LIST_PAGE_STACK : 'space-y-3 lg:space-y-4',
-);
+/** Rythme vertical identique pour tous les rôles : outils → jours, 32 px entre deux jours. */
+const listPageRootStackClass = NURSE_APPOINTMENT_LIST_PAGE_STACK;
 
-const listResultsSectionClass = computed(() =>
-  props.basePath === '/nurse' ? NURSE_APPOINTMENT_LIST_RESULTS_STACK : 'space-y-5',
-);
-
-/** Corps carte : même rythme que cartes patient (`gap-2 px-4 py-2.5 …`) ; variant compact légèrement resserrée. */
-const nurseCardBodyClass = computed(() => {
-  if (props.basePath === '/nurse') return NURSE_APPOINTMENT_LIST_CARD_BODY;
-  return props.nurseCompactCards
-    ? 'gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5'
-    : 'gap-2 px-4 py-2.5 sm:px-5 sm:py-3';
-});
-
-/** Grille liste RDV : `/nurse` suit `nurse-appointment-list-ui.ts` (colonnes + gap alignés Mes demandes / Mes RDV). */
-const appointmentGridClass = computed(() => {
-  if (props.basePath === '/nurse') {
-    return `${NURSE_APPOINTMENT_LIST_GRID_COLS} ${NURSE_APPOINTMENT_LIST_GRID_GAP}`;
-  }
-  if (props.nurseCompactCards) {
-    return 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-3.5';
-  }
-  return 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4';
-});
-
-/** Libellé court de la vue (chip + sheet) */
-const activeNurseSegmentShortLabel = computed(() => {
-  const o = nurseSegmentOptions.find((x) => x.value === nurseSegment.value);
-  return o?.label ?? 'Vue';
-});
+const listResultsSectionClass = NURSE_APPOINTMENT_LIST_RESULTS_STACK;
+/** Grille liste RDV : la même pour tous les rôles (`nurse-appointment-list-ui.ts`). */
+const appointmentGridClass = `${NURSE_APPOINTMENT_LIST_GRID_COLS} ${NURSE_APPOINTMENT_LIST_GRID_GAP}`;
 
 function applyNurseNavFromRoute() {
   if (props.basePath !== '/nurse') return;
@@ -630,6 +519,17 @@ function invalidateAdminCardsCache() {
   adminCardsCache = null;
 }
 
+/**
+ * Groupes affichés : par jour de passage (prochain d'abord en « à venir ») pour les listes chargées en entier ;
+ * un seul groupe sans titre pour les demandes à accepter et les listes paginées par le serveur.
+ */
+const dayGroups = computed((): AppointmentDayGroup[] => {
+  const rows = displayRows.value;
+  const byDay = props.useDateFilter && !(props.basePath === '/nurse' && props.nurseLockedSegment === 'en_attente');
+  if (!byDay) return [{ key: 'all', label: '', rows, count: rows.length }];
+  return groupRowsByDay(rows, dateFilter.value === 'past' ? 'desc' : 'asc');
+});
+
 const displayRows = computed((): AppointmentListRow[] => {
   if (isAdminCardPagination.value) {
     // Filtrés par le serveur (noms, prénoms, téléphones de tous les RDV).
@@ -797,7 +697,7 @@ const emptyStateTitle = computed(() => {
 const emptyStateDescription = computed(() => {
   if (baseAppointments.value.length > 0 && filteredAndSorted.value.length === 0) {
     if (hasClientSearchFilter.value && isServerPaginatedList.value) {
-      return 'Aucun résultat sur cette page — la recherche ne parcourt que les 24 RDV affichés. Effacez la recherche ou changez de page.';
+      return 'Aucun résultat sur cette page : la recherche ne porte que sur les rendez-vous affichés. Effacez-la ou changez de page.';
     }
     return 'Aucun rendez-vous ne correspond à la recherche ou au filtre de statut. Modifiez vos critères.';
   }
@@ -808,7 +708,7 @@ const emptyStateDescription = computed(() => {
     if (props.basePath === '/admin') {
       return 'Aucun rendez-vous ne correspond à votre recherche. Modifiez les dates ou réinitialisez les filtres.';
     }
-    return 'Aucun RDV ne correspond aux critères (recherche, statut, plage de dates dans Filtres).';
+    return 'Aucun rendez-vous ne correspond à ces critères.';
   }
   switch (dateFilter.value) {
     case 'upcoming':
@@ -951,6 +851,8 @@ const fetchAppointments = async (silent = false) => {
     const params = buildAppointmentListParams(currentPage.value, pageSize.value);
     const queryString = new URLSearchParams(params).toString();
     const response = await apiFetch(`/appointments?${queryString}`, { method: 'GET' });
+    // Réponse dépassée (filtre changé ou rafraîchissement plus récent) : on l'ignore.
+    if (seq !== listFetchSeq) return;
 
     if (response.success && response.data) {
       baseAppointments.value = response.data;
@@ -990,7 +892,9 @@ const fetchAppointments = async (silent = false) => {
     totalItems.value = 0;
     serverHasMore.value = false;
   } finally {
-    if (!silent && seq === listFetchSeq) loading.value = false;
+    // La dernière requête lancée (même un rafraîchissement silencieux du polling) arrête le chargement :
+    // sinon un poll parti pendant le premier chargement laissait la liste bloquée sur « Chargement… ».
+    if (seq === listFetchSeq) loading.value = false;
   }
 };
 

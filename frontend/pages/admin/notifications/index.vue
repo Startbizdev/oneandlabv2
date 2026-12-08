@@ -11,8 +11,7 @@
     <!-- Formulaire d'envoi -->
     <UCard>
       <template #header>
-        <h2 class="text-lg font-normal flex items-center gap-2">
-          <UIcon name="i-lucide-send" class="w-5 h-5 text-primary" />
+        <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">
           Envoyer une notification
         </h2>
       </template>
@@ -98,8 +97,7 @@
     <!-- Audit des envois -->
     <div class="rounded-xl border border-default bg-default overflow-hidden">
       <div class="px-6 py-4 border-b border-default/50 flex items-center justify-between">
-        <h2 class="text-lg font-normal flex items-center gap-2">
-          <UIcon name="i-lucide-history" class="w-5 h-5" />
+        <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">
           Historique des envois
         </h2>
         <UButton variant="ghost" size="sm" icon="i-lucide-refresh-cw" :loading="loadingAudit" :on-click="fetchSent">
@@ -229,6 +227,8 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: ['super_admin'],
 });
+
+useHead({ title: 'Notifications – Cary' });
 
 const toast = useAppToast();
 

@@ -171,6 +171,8 @@ import { apiFetch } from '~/utils/api'
 import type { DocumentType } from '~/types/profile'
 import { isTechnicalPatientEmail, patientUiEmailLine } from '~/utils/patient-address-rdv'
 
+useHead({ title: 'Mon profil – Cary' });
+
 definePageMeta({
   layout: 'patient',
   middleware: ['auth', 'role'],

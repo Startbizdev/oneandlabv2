@@ -1,30 +1,23 @@
 <template>
-  <div class="flex flex-col items-center text-center">
-    <div class="w-20 h-20 rounded-full overflow-hidden border-2 border-default bg-muted flex-shrink-0 mb-3">
-      <img
-        v-if="photoSrc"
-        :src="photoSrc"
-        :alt="displayName"
-        class="w-full h-full object-cover"
-      />
-      <div v-else class="w-full h-full flex items-center justify-center">
-        <UIcon :name="icon" class="w-10 h-10 text-muted" />
-      </div>
+  <!-- Membre d'équipe en ligne : photo ou initiales, nom, contact, puis activité et ancienneté. -->
+  <div class="flex min-w-0 items-center gap-3">
+    <div class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-mist font-display text-[13px] font-bold text-ink dark:bg-gray-800 dark:text-white">
+      <img v-if="photoSrc" :src="photoSrc" alt="" class="size-full object-cover" />
+      <span v-else-if="initials" aria-hidden="true">{{ initials }}</span>
+      <UIcon v-else :name="icon" class="size-5 text-ink-soft" aria-hidden="true" />
     </div>
-    <p class="font-medium text-foreground truncate w-full">
-      {{ displayName }}
-    </p>
-    <p class="text-sm text-muted truncate w-full mt-0.5">{{ email || '—' }}</p>
-    <p v-if="phone" class="text-sm text-muted truncate w-full mt-0.5">{{ phone }}</p>
-    <p v-if="$slots.extra || extraText" class="text-xs text-muted mt-2 w-full">
-      <slot name="extra">{{ extraText }}</slot>
-    </p>
-    <p class="text-xs text-muted mt-1">{{ dateLabel }}</p>
+    <div class="min-w-0">
+      <p class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ displayName }}</p>
+      <p class="truncate text-[13px] text-ink-soft dark:text-gray-400">{{ [email, phone].filter(Boolean).join(' · ') || '—' }}</p>
+      <p class="truncate text-[13px] text-ink-faint">
+        <slot name="extra">{{ [extraText, dateLabel ? `Depuis le ${dateLabel}` : ''].filter(Boolean).join(' · ') }}</slot>
+      </p>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-withDefaults(
+const props = withDefaults(
   defineProps<{
     displayName: string
     email?: string | null
@@ -32,7 +25,7 @@ withDefaults(
     photoSrc?: string | null
     /** Ligne optionnelle (ex. "12 RDV · 8 terminés") */
     extraText?: string
-    dateLabel: string
+    dateLabel?: string
     icon?: string
   }>(),
   {
@@ -43,4 +36,10 @@ withDefaults(
     icon: 'i-lucide-user',
   }
 );
+
+/** Deux initiales si le nom commence par des lettres (sinon icône). */
+const initials = computed(() => {
+  const words = (props.displayName || '').trim().split(/\s+/).filter((w) => /^\p{L}/u.test(w));
+  return words.slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('');
+});
 </script>

@@ -11,7 +11,7 @@
 const route = useRoute();
 
 definePageMeta({
-  layout: 'dashboard',
+  layout: 'patient',
   middleware: ['auth', 'role'],
   role: 'patient',
 });

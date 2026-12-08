@@ -3,140 +3,93 @@
     <template #pageHeader>
       <AppPageHeader
         :edge-bleed="false"
-        title="Marques laboratoire"
-        description="Réseaux proposés aux patients lors d’une prise de sang, et comptes labo qui reçoivent leurs RDV."
+        title="Marques de laboratoires"
+        description="Les réseaux proposés aux patients pour une prise de sang, et les comptes labo qui reçoivent leurs rendez-vous."
       >
         <template #actions>
-          <UButton color="primary" icon="i-lucide-plus" size="md" :on-click="openCreate">
-            Nouvelle marque
-          </UButton>
+          <UButton color="primary" icon="i-lucide-plus" :on-click="openCreate">Nouvelle marque</UButton>
         </template>
       </AppPageHeader>
     </template>
 
-    <div v-if="loading" class="space-y-2" aria-label="Chargement des marques">
-      <USkeleton v-for="i in 6" :key="i" class="h-16 rounded-lg" />
-    </div>
+    <ListSkeleton v-if="loading" label="Chargement des marques" />
 
-    <div v-else-if="loadError" role="alert" class="rounded-xl border border-default bg-default p-5 space-y-3">
-      <h2 class="font-semibold">Marques indisponibles</h2>
-      <p class="text-sm text-muted">Impossible de charger les marques de laboratoire.</p>
-      <UButton variant="outline" color="neutral" @click="loadBrands">Réessayer</UButton>
-    </div>
+    <UAlert v-else-if="loadError" color="error" variant="subtle" title="Impossible de charger les marques">
+      <template #actions><UButton color="neutral" variant="outline" @click="loadBrands">Réessayer</UButton></template>
+    </UAlert>
 
     <UEmpty
       v-else-if="brands.length === 0"
       icon="i-lucide-building-2"
       title="Aucune marque"
-      description="Ajoutez une marque de laboratoire pour le choix patient."
-      :actions="[{ label: 'Ajouter une marque', variant: 'solid', onClick: openCreate }]"
+      description="Ajoutez une marque de laboratoire pour le choix du patient."
+      :actions="[{ label: 'Nouvelle marque', icon: 'i-lucide-plus', onClick: openCreate }]"
     />
 
     <template v-else>
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <UInput
-          v-model="search"
-          icon="i-lucide-search"
-          placeholder="Rechercher une marque"
-          aria-label="Rechercher une marque"
-          class="w-full sm:w-72"
-        />
-        <p class="text-sm text-muted">
-          {{ visibleCount }} visible{{ visibleCount > 1 ? 's' : '' }} sur {{ brands.length }}
-          <template v-if="search.trim()"> · réordonnancement disponible sans recherche</template>
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <ListSearchInput v-model="search" placeholder="Nom de la marque" label="Rechercher une marque" class="w-full sm:max-w-sm" />
+        <p class="text-[13px] tabular-nums text-ink-soft">
+          {{ visibleCount }} visible{{ visibleCount > 1 ? 's' : '' }} sur {{ brands.length }}<template v-if="search.trim()"> · effacez la recherche pour réordonner</template>
         </p>
       </div>
 
       <UAlert
         v-if="labsError"
         color="warning"
-        variant="soft"
+        variant="subtle"
         title="État des comptes labo indisponible"
-        description="Les rattachements sont conservés, mais leur capacité à recevoir des RDV ne peut pas être affichée."
-        :actions="[{ label: 'Réessayer', onClick: loadLabs }]"
-      />
+        description="Les rattachements sont conservés, mais leur capacité à recevoir des rendez-vous ne peut pas être affichée."
+      >
+        <template #actions><UButton color="neutral" variant="outline" @click="loadLabs">Réessayer</UButton></template>
+      </UAlert>
 
       <UEmpty v-if="filteredBrands.length === 0" icon="i-lucide-search" title="Aucune marque trouvée" description="Modifiez la recherche." />
 
-      <div v-else class="space-y-3 sm:hidden">
-        <article
-          v-for="brand in filteredBrands"
-          :key="brand.id"
-          class="rounded-xl border border-default bg-default p-4 space-y-3"
-          :class="!brand.is_active ? 'opacity-70' : ''"
-        >
-          <div class="flex items-start gap-3">
+      <!-- Liste commune : ordre à gauche, visibilité et menu à droite. -->
+      <ul v-else class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+        <li v-for="brand in filteredBrands" :key="brand.id" class="flex items-center gap-3 px-4 py-3 hover:bg-mist/60 dark:hover:bg-gray-900/40">
+          <div class="-ml-2 hidden shrink-0 flex-col sm:flex">
+            <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-chevron-up" :aria-label="`Monter ${brand.name}`" :disabled="!canMove(brand, -1)" @click="move(brand, -1)" />
+            <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-chevron-down" :aria-label="`Descendre ${brand.name}`" :disabled="!canMove(brand, 1)" @click="move(brand, 1)" />
+          </div>
+          <div class="flex min-w-0 flex-1 items-center gap-3">
             <AdminLabBrandLogo :brand="brand" />
-            <div class="min-w-0 flex-1">
-              <h2 class="break-words font-semibold">{{ brand.name }}</h2>
-              <p v-if="brand.website_url" class="break-all text-xs text-muted">{{ brand.website_url }}</p>
-            </div>
-            <USwitch
-              :model-value="!!brand.is_active"
-              :aria-label="`${brand.name} visible pour les patients`"
-              :disabled="togglingId === brand.id"
-              @update:model-value="toggleActive(brand)"
-            />
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-display text-[15px] font-bold" :class="brand.is_active ? 'text-ink dark:text-white' : 'text-ink-soft'">{{ brand.name }}</span>
+              <span class="block truncate text-[13px] tabular-nums text-ink-soft">{{ appointmentLabel(brand) }}</span>
+              <span :data-testid="`brand-labs-${brand.slug}`" class="block">
+                <span v-if="labsLoading" class="text-[13px] text-ink-faint">Vérification des comptes labo…</span>
+                <AdminLabBrandLabStatus v-else :lab-ids="brand.lab_ids ?? []" :labs-by-id="labsById" />
+              </span>
+            </span>
           </div>
-          <div :data-testid="`brand-labs-${brand.slug}`">
-            <p v-if="labsLoading" class="text-xs text-muted">Vérification des comptes labo…</p>
-            <AdminLabBrandLabStatus v-else :lab-ids="brand.lab_ids ?? []" :labs-by-id="labsById" />
-          </div>
-          <p class="text-xs text-muted">{{ appointmentLabel(brand) }}</p>
-          <div class="flex flex-wrap gap-2">
-            <UButton size="sm" variant="outline" icon="i-lucide-pencil" :aria-label="`Modifier ${brand.name}`" @click="openEdit(brand)">Modifier</UButton>
-            <UButton size="sm" variant="ghost" color="neutral" icon="i-lucide-arrow-up" :aria-label="`Monter ${brand.name}`" :disabled="!canMove(brand, -1)" @click="move(brand, -1)" />
-            <UButton size="sm" variant="ghost" color="neutral" icon="i-lucide-arrow-down" :aria-label="`Descendre ${brand.name}`" :disabled="!canMove(brand, 1)" @click="move(brand, 1)" />
-            <UButton size="sm" variant="ghost" color="error" icon="i-lucide-trash-2" :aria-label="`Supprimer ${brand.name}`" @click="openDelete(brand)" />
-          </div>
-        </article>
-      </div>
-
-      <UTable
-        v-if="filteredBrands.length > 0"
-        class="hidden overflow-hidden rounded-xl border border-default bg-default sm:block"
-        :data="filteredBrands"
-        :columns="columns"
-      >
-        <template #order-cell="{ row }">
-          <div class="flex items-center gap-0.5">
-            <UButton size="xs" variant="ghost" color="neutral" square icon="i-lucide-arrow-up" :aria-label="`Monter ${row.original.name}`" :disabled="!canMove(row.original, -1)" @click="move(row.original, -1)" />
-            <UButton size="xs" variant="ghost" color="neutral" square icon="i-lucide-arrow-down" :aria-label="`Descendre ${row.original.name}`" :disabled="!canMove(row.original, 1)" @click="move(row.original, 1)" />
-          </div>
-        </template>
-        <template #brand-cell="{ row }">
-          <div class="flex min-w-0 items-center gap-3" :class="!row.original.is_active ? 'opacity-70' : ''">
-            <AdminLabBrandLogo :brand="row.original" />
-            <div class="min-w-0">
-              <p class="font-medium">{{ row.original.name }}</p>
-              <p v-if="row.original.website_url" class="max-w-56 truncate text-xs text-muted">{{ row.original.website_url }}</p>
-            </div>
-          </div>
-        </template>
-        <template #labs-cell="{ row }">
-          <div class="max-w-md whitespace-normal" :data-testid="`brand-labs-${row.original.slug}`">
-            <p v-if="labsLoading" class="text-xs text-muted">Vérification des comptes labo…</p>
-            <AdminLabBrandLabStatus v-else :lab-ids="row.original.lab_ids ?? []" :labs-by-id="labsById" />
-          </div>
-        </template>
-        <template #appointments-cell="{ row }">
-          <span class="text-sm text-muted">{{ row.original.appointment_count ?? 0 }}</span>
-        </template>
-        <template #visible-cell="{ row }">
           <USwitch
-            :model-value="!!row.original.is_active"
-            :aria-label="`${row.original.name} visible pour les patients`"
-            :disabled="togglingId === row.original.id"
-            @update:model-value="toggleActive(row.original)"
+            :model-value="!!brand.is_active"
+            :aria-label="`${brand.name} visible pour les patients`"
+            :disabled="togglingId === brand.id"
+            @update:model-value="toggleActive(brand)"
           />
-        </template>
-        <template #actions-cell="{ row }">
-          <div class="flex gap-1">
-            <UButton size="xs" variant="ghost" square icon="i-lucide-pencil" :aria-label="`Modifier ${row.original.name}`" @click="openEdit(row.original)" />
-            <UButton size="xs" variant="ghost" color="error" square icon="i-lucide-trash-2" :aria-label="`Supprimer ${row.original.name}`" @click="openDelete(row.original)" />
+          <div class="hidden shrink-0 items-center sm:flex">
+            <UButton color="neutral" variant="ghost" icon="i-lucide-pencil" :aria-label="`Modifier ${brand.name}`" @click="openEdit(brand)" />
+            <UButton color="neutral" variant="ghost" icon="i-lucide-trash-2" :aria-label="`Supprimer ${brand.name}`" @click="openDelete(brand)" />
           </div>
-        </template>
-      </UTable>
+          <!-- Mobile : mêmes actions regroupées pour laisser la place au nom. -->
+          <UDropdownMenu
+            class="sm:hidden"
+            :items="[
+              [{ label: 'Modifier', icon: 'i-lucide-pencil', onSelect: () => openEdit(brand) }],
+              [
+                { label: 'Monter', icon: 'i-lucide-arrow-up', disabled: !canMove(brand, -1), onSelect: () => move(brand, -1) },
+                { label: 'Descendre', icon: 'i-lucide-arrow-down', disabled: !canMove(brand, 1), onSelect: () => move(brand, 1) },
+              ],
+              [{ label: 'Supprimer', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => openDelete(brand) }],
+            ]"
+          >
+            <UButton class="sm:hidden" color="neutral" variant="ghost" icon="i-lucide-ellipsis" :aria-label="`Actions sur ${brand.name}`" />
+          </UDropdownMenu>
+        </li>
+      </ul>
     </template>
 
     <AdminLabBrandFormModal
@@ -165,6 +118,8 @@ definePageMeta({
   role: ['super_admin'],
 });
 
+useHead({ title: 'Marques labo – Cary' });
+
 const toast = useAppToast();
 const brands = ref<LabBrandAdmin[]>([]);
 const loading = ref(true);
@@ -182,15 +137,6 @@ const labsLoading = ref(false);
 const labsError = ref(false);
 const labsById = computed(() => new Map(labOptions.value.map(lab => [lab.id, lab])));
 
-const columns = [
-  { id: 'order', header: 'Ordre' },
-  { id: 'brand', header: 'Marque' },
-  { id: 'labs', header: 'Comptes labo' },
-  { id: 'appointments', header: 'RDV' },
-  { id: 'visible', header: 'Visible' },
-  { id: 'actions', header: '' },
-];
-
 const filteredBrands = computed(() => filterBrandsByName(brands.value, search.value));
 const visibleCount = computed(() => brands.value.filter(brand => brand.is_active).length);
 
@@ -200,8 +146,8 @@ function normalizeBrands(rows: LabBrandAdmin[]): LabBrandAdmin[] {
 
 function appointmentLabel(brand: LabBrandAdmin): string {
   const count = brand.appointment_count ?? 0;
-  if (count === 0) return 'Aucun RDV n’a encore choisi ce réseau';
-  return count === 1 ? '1 RDV a choisi ce réseau' : `${count} RDV ont choisi ce réseau`;
+  if (count === 0) return 'Aucun rendez-vous';
+  return count === 1 ? '1 rendez-vous' : `${count} rendez-vous`;
 }
 
 async function loadLabs() {

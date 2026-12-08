@@ -3,7 +3,7 @@
     <template #pageHeader>
       <AppPageHeader
         :edge-bleed="false"
-        title="Mes patients"
+        title="Patients"
         description="Retrouvez un patient, ses documents et vos échanges."
       >
         <template #actions>
@@ -14,26 +14,15 @@
       </AppPageHeader>
     </template>
 
-    <div class="space-y-4 sm:space-y-5">
-      <div
-        class="rounded-xl border border-default bg-white px-3 py-2.5 dark:bg-gray-900/50 sm:px-3.5 sm:py-3"
-      >
-        <UInput
-          v-model="searchQuery"
-          placeholder="Patient, document, échange…"
-          aria-label="Rechercher un patient, un document ou un échange"
-          icon="i-lucide-search"
-          size="md"
-          class="w-full min-w-0"
-          :ui="{ base: 'rounded-lg' }"
-          clearable
-        />
-      </div>
+    <div class="flex flex-col gap-6">
+      <ListSearchInput
+        v-model="searchQuery"
+        placeholder="Patient, document, échange"
+        label="Rechercher un patient, un document ou un échange"
+        class="w-full lg:max-w-md"
+      />
 
-      <div v-if="loading" class="flex flex-col items-center justify-center py-20" role="status">
-        <UIcon name="i-lucide-loader-2" class="mb-4 h-10 w-10 animate-spin text-primary-500" />
-        <p class="text-[15px] font-medium text-gray-500 dark:text-gray-400">Chargement…</p>
-      </div>
+      <ListSkeleton v-if="loading" label="Chargement des patients" />
 
       <UAlert v-else-if="error" color="error" variant="soft" :title="error" icon="i-lucide-wifi-off">
         <template #actions><UButton variant="outline" color="neutral" @click="reload">Réessayer</UButton></template>
@@ -48,7 +37,6 @@
             ? 'Essayez un autre nom, un type de document ou un mot-clé.'
             : 'Ajoutez votre premier patient pour gérer ses rendez-vous, documents et échanges.'
         "
-        class="py-12"
       >
         <template #actions>
           <UButton v-if="searchQuery.trim()" variant="outline" color="neutral" @click="($event) => { searchQuery = '' }">Effacer la recherche</UButton>
@@ -58,15 +46,12 @@
         </template>
       </UEmpty>
 
-      <div
-        v-else
-        class="rounded-xl border border-default bg-white px-2 dark:bg-gray-900/50 sm:px-3"
-      >
-        <p class="px-2 pb-1 pt-3 text-xs font-medium text-gray-500 dark:text-gray-400">
-          {{ listHeader }}
-        </p>
-        <StaffPatientHubList :items="items" @select="onSelect" />
-      </div>
+      <section v-else class="flex flex-col gap-3" aria-labelledby="patients-list-title">
+        <h2 id="patients-list-title" class="text-[13px] font-normal text-ink-soft">{{ listHeader }}</h2>
+        <div class="overflow-hidden rounded-[18px] ring-1 ring-line dark:ring-gray-800">
+          <StaffPatientHubList :items="items" @select="onSelect" />
+        </div>
+      </section>
     </div>
   </AppPageShell>
 </template>

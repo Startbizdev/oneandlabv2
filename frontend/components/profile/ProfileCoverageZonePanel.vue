@@ -3,8 +3,8 @@
     <template #header>
       <CardHeader
         icon="i-lucide-map-pin"
-        title="Votre secteur d’intervention"
-        description="Choisissez les quartiers où vous souhaitez recevoir des demandes de soins."
+        :title="thirdPerson ? 'Secteur d’intervention' : 'Votre secteur d’intervention'"
+        :description="thirdPerson ? 'Quartiers où ce compte reçoit des demandes de soins.' : 'Choisissez les quartiers où vous souhaitez recevoir des demandes de soins.'"
       />
     </template>
 
@@ -125,6 +125,8 @@ const props = withDefaults(
     saving?: boolean;
     discoveryHint?: string | null;
     discoveryLink?: string | null;
+    /** Fiche d'un tiers (admin, labo) : pas de « Votre ». */
+    thirdPerson?: boolean;
   }>(),
   {
     maxHalfSideKm: 100,

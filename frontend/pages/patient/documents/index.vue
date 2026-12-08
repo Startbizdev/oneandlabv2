@@ -1,63 +1,65 @@
 <template>
   <AppPageShell class="space-y-6" header-bleed="patient">
     <template #pageHeader>
-    <AppPageHeader :edge-bleed="false"
-      title="Mes documents médicaux"
-      description="Consultez et gérez vos documents de santé"
-    >
-      <template #actions>
-        <UButton :on-click="() => { showUploadModal = true }" color="primary" icon="i-lucide-upload" size="sm">
-          Ajouter un document
-        </UButton>
-      </template>
-    </AppPageHeader>
-  </template>
+      <AppPageHeader
+        :edge-bleed="false"
+        title="Mes documents"
+        description="Vos ordonnances, résultats et comptes rendus."
+      >
+        <template #actions>
+          <UButton color="primary" icon="i-lucide-upload" @click="() => { showUploadModal = true }">
+            Ajouter un document
+          </UButton>
+        </template>
+      </AppPageHeader>
+    </template>
 
     <div class="min-w-0">
-    <div v-if="loading" class="py-12 text-center">
-      <UIcon name="i-lucide-loader-2" class="w-8 h-8 animate-spin mx-auto text-primary mb-2" />
-      <p class="text-gray-500">Chargement des documents...</p>
-    </div>
+      <ListSkeleton v-if="loading" label="Chargement des documents" />
 
-    <UAlert v-else-if="loadError" color="error" variant="soft" :title="loadError">
-      <template #actions><UButton color="neutral" variant="outline" @click="fetchDocuments">Réessayer</UButton></template>
-    </UAlert>
+      <UAlert v-else-if="loadError" color="error" variant="subtle" :title="loadError">
+        <template #actions><UButton color="neutral" variant="outline" @click="fetchDocuments">Réessayer</UButton></template>
+      </UAlert>
 
-    <UEmpty
-      v-else-if="documents.length === 0"
-      icon="i-lucide-file-text"
-      title="Aucun document"
-      description="Vous n'avez pas encore de documents médicaux. Ajoutez-en un pour commencer."
-    />
+      <UEmpty
+        v-else-if="documents.length === 0"
+        icon="i-lucide-file-text"
+        title="Aucun document"
+        description="Ajoutez une ordonnance ou un compte rendu pour le retrouver ici."
+      >
+        <template #actions>
+          <UButton color="primary" icon="i-lucide-upload" @click="() => { showUploadModal = true }">Ajouter un document</UButton>
+        </template>
+      </UEmpty>
 
-    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      <UCard v-for="doc in documents" :key="doc.id" class="hover:shadow-lg transition">
-        <div class="space-y-3">
-          <div class="flex items-start justify-between">
-            <div class="flex min-w-0 items-center gap-3">
-              <UIcon name="i-lucide-file-text" class="size-6 shrink-0 text-primary-800 dark:text-primary-300" />
-              <div class="min-w-0">
-                <p class="break-words font-semibold">{{ doc.file_name }}</p>
-                <p class="text-sm text-gray-500">{{ documentTypeLabel(doc.document_type) }}</p>
-              </div>
-            </div>
+      <!-- Liste commune : une ligne par document, actions à droite. -->
+      <ul v-else class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+        <li v-for="doc in documents" :key="doc.id" class="flex items-center gap-3 px-4 py-3">
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-mist dark:bg-gray-800" aria-hidden="true">
+            <UIcon name="i-lucide-file-text" class="size-4 text-ink-soft" />
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-[15px] font-semibold text-ink dark:text-white">{{ documentTypeLabel(doc.document_type) }}</p>
+            <p class="truncate text-[13px] text-ink-soft">{{ formatDate(doc.created_at) }} · {{ doc.file_name }}</p>
           </div>
-
-          <div class="text-sm text-gray-600">
-            <p>Ajouté le {{ formatDate(doc.created_at) }}</p>
-          </div>
-
-          <div class="flex flex-wrap gap-2">
-            <UButton size="sm" icon="i-lucide-download" :on-click="() => downloadDocument(doc)">
-              Télécharger
-            </UButton>
-            <UButton v-if="doc.can_delete === true || Number(doc.can_delete) === 1" size="sm" color="error" variant="ghost" icon="i-lucide-trash" :loading="deletingId === doc.id" :on-click="() => { documentToDelete = doc }">
-              Supprimer
-            </UButton>
-          </div>
-        </div>
-      </UCard>
-    </div>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-download"
+            aria-label="Télécharger"
+            @click="() => downloadDocument(doc)"
+          />
+          <UButton
+            v-if="doc.can_delete === true || Number(doc.can_delete) === 1"
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-trash-2"
+            aria-label="Supprimer"
+            :loading="deletingId === doc.id"
+            @click="() => { documentToDelete = doc }"
+          />
+        </li>
+      </ul>
 
     <!-- Modal upload -->
     <UModal v-model:open="showUploadModal" title="Ajouter un document" description="PDF ou image, 25 Mo maximum." :dismissible="!uploading">
@@ -75,7 +77,7 @@
               aria-label="Fichier à ajouter"
               ref="fileInput"
               @change="handleFileSelect"
-              class="block w-full min-w-0 max-w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-normal file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+              class="block w-full min-w-0 max-w-full text-sm text-ink-soft file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-normal file:bg-mist file:text-ink hover:file:bg-line"
             />
             <p v-if="uploadForm.file" class="text-sm text-gray-600 mt-2">
               {{ uploadForm.file.name }} ({{ (uploadForm.file.size / 1024 / 1024).toFixed(2) }} MB)
@@ -115,7 +117,7 @@ definePageMeta({
 
 import { apiFetch } from '~/utils/api';
 import { downloadMedicalDocument } from '~/utils/download-medical-document';
-useHead({ title: 'Mes documents médicaux | Cary' });
+useHead({ title: 'Mes documents – Cary' });
 
 const documents = ref<any[]>([]);
 const loading = ref(true);
@@ -196,7 +198,7 @@ const handleFileSelect = (event: Event) => {
 
 const uploadDocument = async () => {
   if (!uploadForm.file) {
-    toast.add({ title: 'Erreur', description: 'Sélectionnez un fichier', color: 'red' });
+    toast.add({ title: 'Erreur', description: 'Sélectionnez un fichier', color: 'error' });
     return;
   }
 
@@ -221,7 +223,7 @@ const uploadDocument = async () => {
       throw new Error(result.error || 'Erreur upload');
     }
   } catch (error: any) {
-    toast.add({ title: 'Erreur', description: error.message, color: 'red' });
+    toast.add({ title: 'Erreur', description: error.message, color: 'error' });
   } finally {
     uploading.value = false;
   }
@@ -231,7 +233,7 @@ const downloadDocument = async (doc: any) => {
   try {
     await downloadMedicalDocument(doc.id, doc.file_name);
   } catch (error: any) {
-    toast.add({ title: 'Erreur', description: error.message, color: 'red' });
+    toast.add({ title: 'Erreur', description: error.message, color: 'error' });
   }
 };
 
@@ -248,7 +250,7 @@ const deleteDocument = async (doc: any) => {
     toast.add({ title: 'Document supprimé', color: 'green' });
     await fetchDocuments();
   } catch (error: any) {
-    toast.add({ title: 'Erreur', description: error.message, color: 'red' });
+    toast.add({ title: 'Erreur', description: error.message, color: 'error' });
   } finally {
     deletingId.value = null;
   }
@@ -257,7 +259,7 @@ const deleteDocument = async (doc: any) => {
 const formatDate = (date: string) => {
   return new Date(date).toLocaleDateString('fr-FR', {
     year: 'numeric',
-    month: 'long',
+    month: 'short',
     day: 'numeric',
   });
 };

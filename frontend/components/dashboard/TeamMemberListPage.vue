@@ -1,25 +1,11 @@
 <template>
   <div class="space-y-6">
-    <!-- Recherche -->
-    <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <UInput
-        v-model="searchQuery"
-        :placeholder="searchPlaceholder"
-        icon="i-lucide-search"
-        class="flex-1 min-w-0 sm:max-w-xs"
-        clearable
-      />
-    </div>
+    <ListSearchInput v-model="searchQuery" :placeholder="searchPlaceholder" label="Rechercher dans l’équipe" class="w-full lg:max-w-md" />
 
-    <!-- Chargement -->
-    <div v-if="loading" class="flex flex-col items-center justify-center py-16">
-      <UIcon name="i-lucide-loader-2" class="w-10 h-10 animate-spin text-primary mb-4" />
-      <p class="text-muted">Chargement…</p>
-    </div>
+    <ListSkeleton v-if="loading" label="Chargement de l’équipe" />
 
-    <!-- État vide -->
     <UEmpty
-      v-else-if="!loading && filteredItems.length === 0"
+      v-else-if="filteredItems.length === 0"
       :icon="emptyIcon"
       :title="emptyTitle"
       :description="emptyDescription"
@@ -27,28 +13,24 @@
       variant="naked"
     />
 
-    <!-- Grille de cartes -->
-    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
-      <UCard
-        v-for="item in filteredItems"
-        :key="item.id"
-        class="hover:shadow-lg transition-shadow duration-200 h-full flex flex-col"
-        :ui="{
-          root: 'flex flex-col h-full min-h-0',
-          body: 'flex-1 flex flex-col min-h-0 p-4 overflow-hidden',
-          footer: 'mt-auto border-t border-default p-3 flex items-center justify-center gap-1.5 flex-shrink-0 flex-wrap'
-        }"
-      >
-        <template #default>
-          <slot name="cardContent" :item="item" />
-        </template>
-        <template #footer>
-          <div class="flex items-center justify-center gap-1.5 w-full flex-wrap">
+    <!-- Une ligne par membre ; actions à droite (sous le contenu sur mobile). -->
+    <section v-else aria-labelledby="team-list-count" class="space-y-3">
+      <h2 id="team-list-count" class="text-[13px] text-ink-soft">{{ filteredItems.length }} {{ countNoun }}{{ filteredItems.length > 1 ? 's' : '' }}</h2>
+      <ul class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+        <li
+          v-for="item in filteredItems"
+          :key="item.id"
+          class="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3"
+        >
+          <div class="min-w-0 flex-1">
+            <slot name="cardContent" :item="item" />
+          </div>
+          <div class="-ml-2 flex flex-wrap items-center gap-1 sm:ml-0">
             <slot name="cardActions" :item="item" />
           </div>
-        </template>
-      </UCard>
-    </div>
+        </li>
+      </ul>
+    </section>
   </div>
 </template>
 
@@ -65,8 +47,11 @@ const props = withDefaults(
     emptyIcon?: string
     /** Action principale état vide : { label, icon?, to? | onClick? } */
     emptyActions?: Array<{ label: string; icon?: string; to?: string; onClick?: () => void }>
+    /** Nom compté au-dessus de la liste (« préleveur », « sous-compte »). */
+    countNoun?: string
   }>(),
   {
+    countNoun: 'membre',
     searchPlaceholder: 'Rechercher…',
     searchFields: () => ['email', 'first_name', 'last_name'],
     emptyIcon: 'i-lucide-users',

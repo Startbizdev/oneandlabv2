@@ -1,17 +1,17 @@
 <template>
+  <!-- État vide commun : pas de cadre, une icône dans un rond clair, un titre et une phrase. -->
   <div
     class="flex flex-col items-center justify-center text-center"
-    :class="[
-      variant === 'naked' ? 'py-8' : 'p-8 rounded-lg border border-default bg-muted/30',
-      size === 'xl' ? 'gap-4' : 'gap-3',
-    ]"
+    :class="[variant === 'naked' ? 'py-8' : 'py-12', size === 'xl' ? 'gap-4' : 'gap-3']"
   >
-    <UIcon
+    <span
       v-if="icon"
-      :name="icon"
-      class="text-muted shrink-0"
-      :class="size === 'xl' ? 'size-12' : 'size-10'"
-    />
+      class="grid shrink-0 place-items-center rounded-full bg-mist text-ink-soft"
+      :class="size === 'xl' ? 'size-14' : 'size-12'"
+      aria-hidden="true"
+    >
+      <UIcon :name="icon" :class="size === 'xl' ? 'size-6' : 'size-5'" />
+    </span>
     <img
       v-else-if="avatar?.src"
       :src="avatar.src"
@@ -20,10 +20,10 @@
       :class="size === 'xl' ? 'size-12' : 'size-10'"
     />
     <div class="space-y-1">
-      <h3 v-if="title" class="font-normal text-foreground">
+      <h3 v-if="title" class="font-display text-[15px] font-bold text-ink dark:text-white">
         {{ title }}
       </h3>
-      <p v-if="description" class="text-sm text-muted max-w-sm mx-auto">
+      <p v-if="description" class="mx-auto max-w-sm text-sm text-ink-soft">
         {{ description }}
       </p>
     </div>

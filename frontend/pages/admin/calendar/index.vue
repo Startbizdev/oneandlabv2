@@ -1,7 +1,7 @@
 <template>
   <AppPageShell class="space-y-6">
     <template #pageHeader>
-    <AppPageHeader :edge-bleed="false" title="Calendrier" description="Vue d'ensemble de tous les rendez-vous de la plateforme.">
+    <AppPageHeader :edge-bleed="false" title="Calendrier" description="Tous les rendez-vous de la plateforme, mois par mois.">
       <template #actions>
         <UButton
           to="/admin/appointments/new"
@@ -32,7 +32,7 @@ definePageMeta({
 });
 
 useHead({
-  title: 'Calendrier – Administration',
+  title: 'Calendrier – Cary',
 });
 
 const { loading, fetchAppointments } = useAppointments();

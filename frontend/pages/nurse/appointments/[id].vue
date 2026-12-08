@@ -44,19 +44,6 @@
               >
                 Reprendre le RDV
               </UButton>
-              <UButton
-                v-if="nurseOwnerOnlyActionsVisible(appointment) && canCancelAppointment(appointment, { role: user?.role, id: user?.id })"
-                type="button"
-                color="error"
-                variant="outline"
-                size="md"
-                leading-icon="i-lucide-x-circle"
-                :loading="canceling"
-                class="flex-1 min-w-0 justify-center"
-                :on-click="() => openCancelModal(appointment, loadAppointment)"
-              >
-                Annuler le rendez-vous
-              </UButton>
             </div>
   
             <UButton
@@ -106,6 +93,20 @@
           </div>
         </AppointmentDetailSidebarTerminalShell>
         <PatientShareAppointmentActions :appointment="appointment" />
+        <div v-if="appointment && !getAppointmentSidebarTerminalEmpty(appointment.status) && nurseCanManageAppointmentActions(appointment) && nurseOwnerOnlyActionsVisible(appointment) && canCancelAppointment(appointment, { role: user?.role, id: user?.id })" class="border-t border-line pt-3 dark:border-gray-800">
+          <UButton
+            block
+            type="button"
+            color="error"
+            variant="ghost"
+            size="md"
+            leading-icon="i-lucide-x-circle"
+            :loading="canceling"
+            :on-click="() => openCancelModal(appointment, loadAppointment)"
+          >
+            Annuler le rendez-vous
+          </UButton>
+        </div>
       </div>
     </template>
 

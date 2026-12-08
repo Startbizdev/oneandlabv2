@@ -10,4 +10,6 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: 'subaccount',
 });
+
+useHead({ title: 'Tableau de bord – Cary' });
 </script>

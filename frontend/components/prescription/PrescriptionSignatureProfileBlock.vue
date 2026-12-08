@@ -1,7 +1,7 @@
 <template>
   <UCard v-if="show">
     <template #header>
-      <h3 class="text-base font-medium">Signature ordonnance</h3>
+      <h3 class="font-display text-[15px] font-bold text-ink dark:text-white">Signature ordonnance</h3>
     </template>
     <p class="text-sm text-muted mb-4">
       Cette signature apparaît sur vos ordonnances PDF lorsque vous cochez « Inclure ma signature ».

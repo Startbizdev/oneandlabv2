@@ -3,147 +3,98 @@
     <template #pageHeader>
       <AppPageHeader
         :edge-bleed="false"
-        title="Gestion des avis"
-        description="Modérez les avis laissés par les patients sur les professionnels."
+        title="Avis"
+        description="Les avis des patients sur les professionnels, à modérer si besoin."
       />
     </template>
 
-    <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <UInput
-        v-model="searchQuery"
-        placeholder="Rechercher par patient, professionnel, commentaire..."
-        class="flex-1"
-      />
-      <USelect
-        v-model="statusFilter"
-        :items="statusOptions"
-        placeholder="Visibilité"
-        class="w-full sm:w-48"
-      />
-      <USelect
-        v-model="ratingFilter"
-        :items="ratingOptions"
-        placeholder="Note"
-        class="w-full sm:w-40"
-      />
-    </div>
-
-    <UAlert v-if="loadError" title="Impossible de charger les avis" color="error" variant="soft"><template #actions><UButton color="neutral" variant="outline" @click="fetchReviews">Réessayer</UButton></template></UAlert>
-    <div v-else class="rounded-xl border border-default bg-default overflow-hidden">
-      <div v-if="!loading && !filteredReviews.length" class="py-12">
-            <UEmpty
-              icon="i-lucide-star"
-              title="Aucun avis"
-              description="Aucun avis ne correspond à vos critères. Modifiez les filtres."
-              :actions="[{ label: 'Réinitialiser les filtres', variant: 'outline', onClick: () => { statusFilter = 'all'; ratingFilter = 'all'; searchQuery = ''; } }]"
-              variant="naked"
-            />
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <ListSearchInput v-model="searchQuery" placeholder="Patient, professionnel, commentaire" label="Rechercher un avis" class="w-full sm:max-w-md" />
+      <div class="grid grid-cols-2 gap-2 sm:flex">
+        <USelect v-model="statusFilter" :items="statusOptions" aria-label="Visibilité" class="min-w-0 sm:w-44" />
+        <USelect v-model="ratingFilter" :items="ratingOptions" aria-label="Note" class="min-w-0 sm:w-40" />
       </div>
-      <UTable v-else :data="filteredReviews" :columns="columns" :loading="loading">
-        <template #rating-cell="{ row: { original: row } }">
-          <div class="flex items-center gap-2">
-            <div class="flex items-center gap-0.5">
-              <UIcon
-                v-for="i in 5"
-                :key="i"
-                :name="i <= row.rating ? 'i-lucide-star' : 'i-lucide-star'"
-                :class="i <= row.rating ? 'text-amber-500 fill-amber-500' : 'text-muted'"
-                class="w-4 h-4"
-              />
-            </div>
-            <UBadge :color="getRatingBadgeColor(row.rating)" variant="subtle" size="xs">
-              {{ getRatingLabel(row.rating) }}
-            </UBadge>
-          </div>
-        </template>
-        <template #comment-cell="{ row: { original: row } }">
-          <p class="text-sm text-muted max-w-[280px] truncate" :title="row.comment">
-            {{ row.comment || '—' }}
-          </p>
-        </template>
-        <template #is_visible-cell="{ row: { original: row } }">
-          <UBadge :color="row.is_visible ? 'success' : 'neutral'" variant="subtle" size="sm">
-            {{ row.is_visible ? 'Visible' : 'Masqué' }}
-          </UBadge>
-        </template>
-        <template #actions-cell="{ row: { original: row } }">
-          <div class="flex items-center gap-2">
-            <UButton size="sm" variant="outline" :on-click="() => viewReview(row)">
-              Détails
-            </UButton>
-            <UButton
-              size="sm"
-              :color="row.is_visible ? 'warning' : 'success'"
-              variant="outline"
-              @click="toggleVisibility(row)"
-              :loading="moderatingId === row.id"
-              :disabled="!!moderatingId"
-            >
-              {{ row.is_visible ? 'Masquer' : 'Afficher' }}
-            </UButton>
-          </div>
-        </template>
-      </UTable>
     </div>
 
-    <ClientOnly>
-      <Teleport to="body">
-        <UModal v-model:open="showDetailsModal" title="Détails de l’avis" :dismissible="!moderatingId">
-          <template #body>
-          <UCard v-if="selectedReview">
-            <template #header>
-              <h2 class="text-xl font-normal">Détails de l'avis</h2>
-            </template>
-            <div class="space-y-4">
-              <div>
-                <p class="text-sm text-muted">Patient</p>
-                <p class="font-normal">{{ selectedReview.reviewer_name }}</p>
-              </div>
-              <div>
-                <p class="text-sm text-muted">Professionnel</p>
-                <p class="font-normal">{{ selectedReview.reviewee_name }}</p>
-              </div>
-              <div>
-                <p class="text-sm text-muted">Note</p>
-                <div class="flex items-center gap-0.5">
-                  <UIcon
-                    v-for="i in 5"
-                    :key="i"
-                    :name="i <= selectedReview.rating ? 'i-lucide-star' : 'i-lucide-star'"
-                    :class="i <= selectedReview.rating ? 'text-amber-500 fill-amber-500' : 'text-muted'"
-                    class="w-5 h-5"
-                  />
-                </div>
-              </div>
-              <div>
-                <p class="text-sm text-muted">Commentaire</p>
-                <p class="mt-1">{{ selectedReview.comment || '—' }}</p>
-              </div>
-              <div v-if="selectedReview.response">
-                <p class="text-sm text-muted">Réponse du professionnel</p>
-                <p class="mt-1 p-3 bg-muted/50 rounded">{{ selectedReview.response }}</p>
-              </div>
-              <div>
-                <p class="text-sm text-muted">Date</p>
-                <p>{{ formatDate(selectedReview.created_at) }}</p>
-              </div>
-              <div class="flex gap-2 pt-4">
-                <UButton
-                  :color="selectedReview.is_visible ? 'warning' : 'success'"
-                  @click="toggleVisibility(selectedReview)"
-                  :loading="moderatingId === selectedReview.id"
-                  :disabled="!!moderatingId"
-                >
-                  {{ selectedReview.is_visible ? 'Masquer' : 'Afficher' }}
-                </UButton>
-                <UButton variant="ghost" :disabled="!!moderatingId" @click="() => { showDetailsModal = false }">Fermer</UButton>
-              </div>
-            </div>
-          </UCard>
+    <UAlert v-if="loadError" title="Impossible de charger les avis" color="error" variant="subtle">
+      <template #actions><UButton color="neutral" variant="outline" @click="fetchReviews">Réessayer</UButton></template>
+    </UAlert>
+    <ListSkeleton v-else-if="loading" label="Chargement des avis" />
+    <UEmpty
+      v-else-if="!filteredReviews.length"
+      icon="i-lucide-star"
+      title="Aucun avis"
+      description="Aucun avis ne correspond à ces critères."
+      :actions="[{ label: 'Réinitialiser les filtres', color: 'neutral', variant: 'outline', onClick: () => { statusFilter = 'all'; ratingFilter = 'all'; searchQuery = ''; } }]"
+    />
+
+    <!-- Liste commune : toute la ligne ouvre l'avis ; masquer ou afficher à droite. -->
+    <ul v-else class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+      <li v-for="row in filteredReviews" :key="row.id" class="flex items-center gap-3 px-4 py-3 hover:bg-mist/60 dark:hover:bg-gray-900/40">
+        <button
+          type="button"
+          class="min-w-0 flex-1 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900"
+          @click="viewReview(row)"
+        >
+          <span class="block truncate font-display text-[15px] font-bold" :class="row.is_visible ? 'text-ink dark:text-white' : 'text-ink-soft'">{{ row.reviewee_name || 'Professionnel' }}</span>
+          <span class="flex items-center gap-2 text-[13px] tabular-nums text-ink-soft">
+            <span class="flex items-center gap-0.5" :aria-label="`${row.rating} sur 5`">
+              <UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="size-3.5" :class="i <= row.rating ? 'fill-ink text-ink dark:fill-white dark:text-white' : 'text-line'" aria-hidden="true" />
+            </span>
+            <span class="truncate">{{ row.reviewer_name || 'Patient' }} · {{ formatDate(row.created_at) }}</span>
+          </span>
+          <span v-if="row.comment" class="block truncate text-[13px] text-ink-faint">{{ row.comment }}</span>
+        </button>
+        <UBadge v-if="!row.is_visible" color="neutral" variant="subtle" label="Masqué" class="shrink-0" />
+        <UButton
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          :loading="moderatingId === row.id"
+          :disabled="!!moderatingId"
+          @click="toggleVisibility(row)"
+        >
+          {{ row.is_visible ? 'Masquer' : 'Afficher' }}
+        </UButton>
+      </li>
+    </ul>
+
+    <UModal v-model:open="showDetailsModal" title="Avis" :dismissible="!moderatingId">
+      <template #body>
+        <dl v-if="selectedReview" class="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-3 gap-y-3 text-[13px]">
+          <dt class="text-ink-soft">Professionnel</dt>
+          <dd class="text-ink dark:text-white">{{ selectedReview.reviewee_name }}</dd>
+          <dt class="text-ink-soft">Patient</dt>
+          <dd class="text-ink dark:text-white">{{ selectedReview.reviewer_name }}</dd>
+          <dt class="text-ink-soft">Note</dt>
+          <dd class="flex items-center gap-0.5" :aria-label="`${selectedReview.rating} sur 5`">
+            <UIcon v-for="i in 5" :key="i" name="i-lucide-star" class="size-4" :class="i <= selectedReview.rating ? 'fill-ink text-ink dark:fill-white dark:text-white' : 'text-line'" aria-hidden="true" />
+          </dd>
+          <dt class="text-ink-soft">Date</dt>
+          <dd class="tabular-nums text-ink dark:text-white">{{ formatDate(selectedReview.created_at) }}</dd>
+          <dt class="text-ink-soft">Commentaire</dt>
+          <dd class="whitespace-pre-line text-ink dark:text-white">{{ selectedReview.comment || '—' }}</dd>
+          <template v-if="selectedReview.response">
+            <dt class="text-ink-soft">Réponse</dt>
+            <dd class="whitespace-pre-line rounded-xl bg-mist p-3 text-ink dark:bg-gray-900 dark:text-white">{{ selectedReview.response }}</dd>
           </template>
-        </UModal>
-      </Teleport>
-    </ClientOnly>
+        </dl>
+      </template>
+      <template #footer>
+        <div v-if="selectedReview" class="flex w-full justify-end gap-2">
+          <UButton color="neutral" variant="ghost" :disabled="!!moderatingId" @click="() => { showDetailsModal = false }">Fermer</UButton>
+          <UButton
+            color="neutral"
+            variant="outline"
+            :loading="moderatingId === selectedReview.id"
+            :disabled="!!moderatingId"
+            @click="toggleVisibility(selectedReview)"
+          >
+            {{ selectedReview.is_visible ? 'Masquer l’avis' : 'Afficher l’avis' }}
+          </UButton>
+        </div>
+      </template>
+    </UModal>
   </AppPageShell>
 </template>
 
@@ -153,6 +104,8 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: ['super_admin'],
 });
+
+useHead({ title: 'Avis – Cary' });
 
 import { apiFetch } from '~/utils/api';
 const toast = useAppToast();
@@ -167,28 +120,18 @@ const showDetailsModal = ref(false);
 const selectedReview = ref<any>(null);
 
 const statusOptions = [
-  { label: 'Tous', value: 'all' },
+  { label: 'Tous les avis', value: 'all' },
   { label: 'Visibles', value: 'visible' },
   { label: 'Masqués', value: 'hidden' },
 ];
 
 const ratingOptions = [
-  { label: 'Toutes notes', value: 'all' },
+  { label: 'Toutes les notes', value: 'all' },
   { label: '5 étoiles', value: '5' },
   { label: '4 étoiles', value: '4' },
   { label: '3 étoiles', value: '3' },
   { label: '2 étoiles', value: '2' },
   { label: '1 étoile', value: '1' },
-];
-
-const columns = [
-  { id: 'reviewer_name', accessorKey: 'reviewer_name', header: 'Patient' },
-  { id: 'reviewee_name', accessorKey: 'reviewee_name', header: 'Professionnel' },
-  { id: 'rating', accessorKey: 'rating', header: 'Note' },
-  { id: 'comment', accessorKey: 'comment', header: 'Commentaire' },
-  { id: 'is_visible', accessorKey: 'is_visible', header: 'Statut' },
-  { id: 'created_at', accessorKey: 'created_at', header: 'Date' },
-  { id: 'actions', accessorKey: 'actions', header: 'Actions' },
 ];
 
 const filteredReviews = computed(() => {
@@ -257,22 +200,8 @@ const toggleVisibility = async (review: any) => {
   }
 };
 
-const getRatingBadgeColor = (rating: number) => {
-  if (rating >= 5) return 'success';
-  if (rating >= 4) return 'info';
-  if (rating >= 2) return 'warning';
-  return 'error';
-};
-
-const getRatingLabel = (rating: number) => {
-  if (rating >= 5) return 'Excellent';
-  if (rating >= 4) return 'Très bien';
-  if (rating >= 3) return 'Bien';
-  if (rating >= 2) return 'Moyen';
-  return 'Faible';
-};
-
 const formatDate = (date: string) => {
-  return new Date(date).toLocaleString('fr-FR');
+  if (!date) return '—';
+  return new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 </script>

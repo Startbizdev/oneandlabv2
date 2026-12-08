@@ -16,92 +16,56 @@
       </AppPageHeader>
     </template>
 
-    <div
-      v-if="statsCards.length"
-      class="grid gap-3 sm:grid-cols-2"
-      :class="statsCards.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'"
-    >
-      <div
-        v-for="card in statsCards"
-        :key="card.key"
-        class="rounded-xl border border-default bg-white p-4 dark:bg-gray-950"
-      >
-        <p class="text-xs font-medium text-muted">{{ card.label }}</p>
-        <p class="mt-1 text-2xl font-semibold tabular-nums">{{ loading ? '—' : card.value }}</p>
-      </div>
-    </div>
+    <!-- Chiffres clés : seulement quand ils apportent autre chose que les compteurs des onglets (labo reçu, admin). -->
+    <StatTiles v-if="statsCards.length" :items="statsCards" :loading="statsLoading" />
 
-    <div class="flex flex-wrap gap-2">
-      <UButton
-        v-for="tab in segmentTabs"
-        :key="tab.value"
-        size="sm"
-        :variant="segment === tab.value ? 'solid' : 'outline'"
-        :color="segment === tab.value ? 'primary' : 'neutral'"
-        @click="selectSegment(tab.value)"
-      >
-        {{ tab.label }}
-        <UBadge v-if="tab.count" color="neutral" variant="subtle" size="xs" class="ml-1.5">
-          {{ tab.count }}
-        </UBadge>
-      </UButton>
-    </div>
-
-    <div
-      class="flex flex-col gap-2.5 rounded-xl border border-default bg-white p-3 dark:bg-gray-950 sm:flex-row sm:items-center"
-    >
-      <UInput
+    <div class="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <SegmentedTabs
+        :model-value="segment"
+        label="Commandes"
+        :options="segmentTabs"
+        @update:model-value="selectSegment"
+      />
+      <ListSearchInput
         v-model="searchQuery"
-        placeholder="Rechercher…"
-        icon="i-lucide-search"
-        size="sm"
-        clearable
-        class="min-w-0 flex-1"
+        :placeholder="scope === 'patient' ? 'Pharmacie, proche' : 'Patient, pharmacie'"
+        label="Rechercher une commande"
+        class="w-full lg:max-w-xs"
       />
-      <UButton variant="ghost" size="sm" icon="i-lucide-refresh-cw" :loading="loading" @click="load" />
     </div>
 
-    <div class="overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-950">
-      <div v-if="loading" class="flex justify-center py-16">
-        <UIcon name="i-lucide-loader-2" class="h-8 w-8 animate-spin text-primary" />
-      </div>
-      <UEmpty
-        v-else-if="filteredOrders.length === 0"
-        icon="i-lucide-pill"
-        :title="segmentEmptyTitle"
-        :description="segmentEmptyDescription"
-        class="py-16"
-      />
-      <ul v-else class="divide-y divide-gray-100 dark:divide-gray-800">
-        <li v-for="order in filteredOrders" :key="order.id">
-          <NuxtLink
-            :to="`${roleBase}/${order.id}`"
-            class="flex flex-col gap-2 p-4 transition-colors hover:bg-muted/30 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div class="min-w-0">
-              <p class="font-medium text-highlighted">
-                {{ order.relative_display_name || order.patient_display_name || 'Patient' }}
-              </p>
-              <p class="text-sm text-muted">{{ order.pharmacy_display_name || 'Pharmacie' }}</p>
-              <p v-if="orderedByLabel(order)" class="text-sm text-primary">
-                {{ orderedByLabel(order) }}
-              </p>
-              <div class="flex flex-wrap items-center gap-2">
-                <UBadge :color="statusColor(order.status)" variant="subtle" size="sm">
-                  {{ statusLabel(order.status) }}
-                </UBadge>
-                <span class="text-xs text-muted">{{ fulfillmentLabel(order.fulfillment_mode) }}</span>
-              </div>
-              <p class="mt-1 text-sm text-muted">{{ formatDate(order.created_at) }}</p>
-              <p v-if="order.desired_fulfillment_date" class="text-sm text-muted">
-                Date souhaitée : {{ formatDesiredDate(order.desired_fulfillment_date) }}
-              </p>
-            </div>
-            <UIcon name="i-lucide-chevron-right" class="h-5 w-5 shrink-0 text-muted" />
-          </NuxtLink>
-        </li>
-      </ul>
-    </div>
+    <ListSkeleton v-if="loading" label="Chargement des commandes" />
+    <UEmpty
+      v-else-if="filteredOrders.length === 0"
+      icon="i-lucide-pill"
+      :title="segmentEmptyTitle"
+      :description="segmentEmptyDescription"
+    />
+    <!-- Une ligne par commande : patient, pharmacie et mode ; état et date à droite. -->
+    <ul v-else class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+      <li v-for="order in filteredOrders" :key="order.id">
+        <NuxtLink
+          :to="`${roleBase}/${order.id}`"
+          class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-900"
+        >
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-display text-[15px] font-bold text-ink dark:text-white">
+              {{ rowTitle(order) }}
+            </p>
+            <p class="truncate text-[13px] text-ink-soft">
+              {{ rowMeta(order) }}
+            </p>
+            <p class="truncate text-[13px] text-ink-soft">
+              {{ formatDate(order.created_at) }}<template v-if="order.desired_fulfillment_date"> · souhaitée le {{ formatDesiredDate(order.desired_fulfillment_date) }}</template>
+            </p>
+          </div>
+          <UBadge v-if="statusNeedsAttention(order.status)" :color="statusColor(order.status)" variant="subtle" size="sm" class="shrink-0">
+            {{ statusLabel(order.status) }}
+          </UBadge>
+          <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
+        </NuxtLink>
+      </li>
+    </ul>
   </AppPageShell>
 </template>
 
@@ -141,7 +105,7 @@ const orders = ref<PharmacyOrder[]>([]);
 const searchQuery = ref('');
 const segment = ref<PharmacyOrderListSegment>('active');
 const segmentCounts = ref({ active: 0, history: 0 });
-const statsCards = ref<{ key: string; label: string; value: number }[]>([]);
+const statsCards = ref<{ key: string; label: string; value: number | string }[]>([]);
 
 const segmentTabs = computed(() => [
   { value: 'active' as const, label: 'En cours', count: segmentCounts.value.active },
@@ -188,6 +152,19 @@ function fulfillmentLabel(mode: string): string {
   return PHARMACY_FULFILLMENT_LABELS[mode as keyof typeof PHARMACY_FULFILLMENT_LABELS] ?? mode;
 }
 
+/** Patient : la pharmacie en titre (son propre nom n'apprend rien) ; équipes : le patient en titre. */
+function rowTitle(order: PharmacyOrder): string {
+  if (props.scope === 'patient') return order.pharmacy_display_name || 'Pharmacie';
+  return order.relative_display_name || order.patient_display_name || 'Patient';
+}
+
+function rowMeta(order: PharmacyOrder): string {
+  if (props.scope === 'patient') {
+    return [order.relative_display_name ? `Pour ${order.relative_display_name}` : '', fulfillmentLabel(order.fulfillment_mode), orderedByLabel(order)].filter(Boolean).join(' · ');
+  }
+  return [order.pharmacy_display_name || 'Pharmacie', fulfillmentLabel(order.fulfillment_mode)].filter(Boolean).join(' · ');
+}
+
 function orderedByLabel(order: PharmacyOrder): string | null {
   if (props.scope !== 'patient') return null;
   const name = order.requester_display_name?.trim();
@@ -197,14 +174,17 @@ function orderedByLabel(order: PharmacyOrder): string | null {
   return `Commandé par ${name}`;
 }
 
-function statusColor(status: PharmacyOrderStatus): 'warning' | 'success' | 'info' | 'error' | 'neutral' {
-  const map: Record<PharmacyOrderStatus, 'warning' | 'success' | 'info' | 'error' | 'neutral'> = {
+/** Pastille seulement pour ce qui demande l'attention : acceptée et terminée restent silencieuses (règle commune). */
+function statusNeedsAttention(status: PharmacyOrderStatus): boolean {
+  return status !== 'acceptee' && status !== 'terminee';
+}
+
+function statusColor(status: PharmacyOrderStatus): 'warning' | 'info' | 'neutral' {
+  const map: Partial<Record<PharmacyOrderStatus, 'warning' | 'info' | 'neutral'>> = {
     en_attente: 'warning',
-    acceptee: 'success',
-    en_cours: 'info',
-    terminee: 'success',
-    refusee: 'error',
     complement_demande: 'warning',
+    en_cours: 'info',
+    refusee: 'neutral',
     annulee: 'neutral',
   };
   return map[status] ?? 'neutral';
@@ -234,7 +214,6 @@ function resolvedStatsVariant(): 'sent' | 'received' | 'admin' | 'none' {
   if (props.statsVariant === 'none') return 'none';
   if (props.statsVariant !== 'auto') return props.statsVariant;
   if (props.scope === 'all') return 'admin';
-  if (props.scope === 'sent') return 'sent';
   if (props.scope === 'received') return 'received';
   return 'none';
 }
@@ -250,7 +229,23 @@ async function load() {
     if (request !== ordersRequest) return;
     orders.value = loaded.orders;
     segmentCounts.value = loaded.counts;
-    const variant = resolvedStatsVariant();
+  } catch (e: unknown) {
+    if (request !== ordersRequest) return;
+    toast.add({
+      title: 'Erreur',
+      description: e instanceof Error ? e.message : 'Chargement impossible',
+      color: 'error',
+    });
+  } finally {
+    if (request === ordersRequest) loading.value = false;
+  }
+}
+
+/** Chiffres clés chargés une fois à l'ouverture, en parallèle de la liste (pas à chaque recherche). */
+const statsLoading = ref(true);
+async function loadStats() {
+  const variant = resolvedStatsVariant();
+  try {
     if (variant === 'sent') {
       const s = await fetchSentStats();
       statsCards.value = [
@@ -262,7 +257,7 @@ async function load() {
       statsCards.value = [
         { key: 'recv', label: 'Reçues', value: s.received },
         { key: 'acc', label: 'Acceptées', value: s.accepted },
-        { key: 'rate', label: 'Taux acceptation (%)', value: s.acceptance_rate },
+        { key: 'rate', label: 'Taux d’acceptation', value: `${s.acceptance_rate} %` },
       ];
     } else if (variant === 'admin') {
       const s = await fetchAdminStats();
@@ -276,20 +271,16 @@ async function load() {
     } else {
       statsCards.value = [];
     }
-  } catch (e: unknown) {
-    if (request !== ordersRequest) return;
-    toast.add({
-      title: 'Erreur',
-      description: e instanceof Error ? e.message : 'Chargement impossible',
-      color: 'error',
-    });
+  } catch {
+    statsCards.value = [];
   } finally {
-    if (request === ordersRequest) loading.value = false;
+    statsLoading.value = false;
   }
 }
 
 onMounted(() => {
   void load();
+  void loadStats();
 });
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined;

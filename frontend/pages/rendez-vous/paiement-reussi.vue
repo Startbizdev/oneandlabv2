@@ -65,7 +65,7 @@ const sessionIdParam = computed(() => {
 const pollStatus = ref<'idle' | 'pending' | 'completed' | 'failed'>('idle');
 const fatalError = ref('');
 const errorTitle = ref('Vérification indisponible');
-useHead({ title: 'Suivi de votre réservation | Cary', meta: [{ name: 'robots', content: 'noindex, nofollow' }] });
+useHead({ title: 'Suivi de votre réservation – Cary', meta: [{ name: 'robots', content: 'noindex, nofollow' }] });
 
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
 let redirectTimer: ReturnType<typeof setTimeout> | null = null;

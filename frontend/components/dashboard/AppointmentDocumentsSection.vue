@@ -369,31 +369,22 @@
 
     <div v-else-if="!embeddedInRdvAccordion && (showStandardSection || showResultatsSection)" class="space-y-6">
       <!-- Documents (les résultats d'analyse peuvent être fusionnés ici si mergeResultatsIntoDocumentsList) -->
-      <div
-        v-if="showStandardSection"
-        class="rounded-xl border border-default overflow-hidden bg-white dark:bg-gray-900/50 divide-y divide-gray-100 dark:divide-gray-800/80"
-      >
-        <div
-          class="flex items-center gap-2 px-4 py-2.5 bg-gray-50/80 dark:bg-gray-800/50 border-b border-gray-200/80 dark:border-gray-700/80"
-        >
-          <UIcon name="i-lucide-files" :class="docKvLeadingIcon" aria-hidden="true" />
-          <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-            Documents
-          </p>
-        </div>
+      <div v-if="showStandardSection" class="space-y-2">
+        <h3 v-if="showResultatsSection" class="text-[13px] font-semibold text-ink-soft">Documents</h3>
+        <div class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800">
         <div
           v-for="doc in standardDocuments"
           :key="doc.id"
           :id="'rdv-doc-' + doc.id"
           :data-document-type="doc.document_type"
-          class="flex items-center gap-4 px-4 py-3 hover:bg-gray-50/80 dark:hover:bg-gray-800/40 transition-colors group"
+          class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-mist/60 dark:hover:bg-gray-800/40"
         >
           <div :class="docCardLeadingWrap">
             <UIcon :name="getDocTypeIcon(doc.document_type)" :class="docCardLeadingIcon" aria-hidden="true" />
           </div>
           <div class="flex-1 min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <p class="text-sm font-medium text-gray-900 dark:text-white">
+              <p class="text-sm font-medium text-ink dark:text-white">
                 {{ getDocumentTypeLabel(doc.document_type) }}
               </p>
               <UBadge
@@ -472,13 +463,13 @@
           <div
             v-for="docType in standardUploadTypesWithoutDoc"
             :key="docType.value"
-            class="flex items-center gap-4 px-4 py-3 border-t border-dashed border-gray-200 dark:border-gray-700/60"
+            class="flex items-center gap-3 px-4 py-3"
           >
             <div :class="docCardLeadingWrap">
               <UIcon :name="docType.icon" :class="docCardLeadingIcon" aria-hidden="true" />
             </div>
             <div class="flex-1 min-w-0">
-              <p class="text-sm font-medium text-gray-900 dark:text-white">
+              <p class="text-sm font-medium text-ink dark:text-white">
                 {{ docType.label }}
               </p>
             </div>
@@ -511,13 +502,13 @@
 
         <div
           v-if="!embeddedInRdvAccordion && enableCarePhotoUpload && carePhotoAppointmentId && omitCarePhotosInList !== true"
-          class="flex items-center gap-4 px-4 py-3 border-t border-dashed border-gray-200 dark:border-gray-700/60"
+          class="flex items-center gap-3 px-4 py-3"
         >
           <div :class="docCardLeadingWrap">
             <UIcon :name="getDocTypeIcon('care_photo')" :class="docCardLeadingIcon" aria-hidden="true" />
           </div>
           <div class="flex-1 min-w-0">
-            <p class="text-sm font-medium text-gray-900 dark:text-white">
+            <p class="text-sm font-medium text-ink dark:text-white">
               Photo de soin
             </p>
             <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
@@ -545,41 +536,28 @@
             Ajouter
           </UButton>
         </div>
+        </div>
       </div>
 
-      <!-- Résultats d'analyses -->
-      <div
-        v-if="showResultatsSection"
-        class="rounded-lg border-2 border-red-200 dark:border-red-900/60 overflow-hidden bg-red-50/40 dark:bg-red-950/30 shadow-sm"
-      >
-        <div
-          class="px-4 py-2.5 bg-red-100/90 dark:bg-red-950/50 border-b border-red-200/90 dark:border-red-900/50 flex items-center gap-2"
-        >
-          <div class="flex items-center justify-center w-8 h-8 rounded-lg bg-red-200/90 dark:bg-red-900/50 flex-shrink-0">
-            <UIcon name="i-lucide-flask-conical" class="w-4 h-4 text-red-700 dark:text-red-300" />
-          </div>
-          <div>
-            <p class="text-sm font-semibold text-red-900 dark:text-red-100">
-              Résultats d'analyses
-            </p>
-            <p class="text-xs text-red-700/90 dark:text-red-300/90">
-              Compte rendu laboratoire — PDF uniquement, max 25 Mo
-            </p>
-          </div>
+      <!-- Résultats d'analyses : même liste que les documents (le rouge reste réservé aux erreurs). -->
+      <div v-if="showResultatsSection" class="space-y-2">
+        <div>
+          <h3 class="text-[13px] font-semibold text-ink-soft">Résultats d’analyses</h3>
+          <p v-if="showUploadArea && resultatsUploadTypesWithoutDoc.length" class="text-[13px] text-ink-faint">PDF uniquement, 25 Mo au plus.</p>
         </div>
-        <div class="divide-y divide-red-100/80 dark:divide-red-900/40">
+        <div class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800">
           <div
             v-for="doc in resultatsDocuments"
             :key="doc.id"
             :id="'rdv-doc-' + doc.id"
             :data-document-type="doc.document_type"
-            class="flex items-center gap-4 px-4 py-3 hover:bg-red-100/50 dark:hover:bg-red-950/40 transition-colors group"
+            class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-mist/60 dark:hover:bg-gray-800/40"
           >
             <div :class="docCardLeadingWrap">
               <UIcon name="i-lucide-flask-conical" :class="docCardLeadingIcon" aria-hidden="true" />
             </div>
             <div class="flex-1 min-w-0">
-              <p class="text-sm font-medium text-red-950 dark:text-red-50">
+              <p class="text-sm font-medium text-ink dark:text-white">
                 {{ getDocumentTypeLabel(doc.document_type) }}
               </p>
               <div
@@ -633,13 +611,13 @@
             <div
               v-for="docType in resultatsUploadTypesWithoutDoc"
               :key="docType.value"
-              class="flex items-center gap-4 px-4 py-3 border-t border-dashed border-red-200 dark:border-red-800/60"
+              class="flex items-center gap-3 px-4 py-3"
             >
               <div :class="docCardLeadingWrap">
                 <UIcon :name="docType.icon || 'i-lucide-flask-conical'" :class="docCardLeadingIcon" aria-hidden="true" />
               </div>
               <div class="flex-1 min-w-0">
-                <p class="text-sm font-medium text-red-950 dark:text-red-50">
+                <p class="text-sm font-medium text-ink dark:text-white">
                   {{ docType.label }}
                 </p>
               </div>
@@ -647,7 +625,7 @@
                 class="shrink-0 rounded-lg"
                 :class="
                   draggedOver === docType.value
-                    ? 'ring-2 ring-red-500 dark:ring-red-400 ring-offset-2 ring-offset-gray-50 dark:ring-offset-gray-900'
+                    ? 'ring-2 ring-primary-500 dark:ring-primary-400 ring-offset-2 ring-offset-gray-50 dark:ring-offset-gray-900'
                     : ''
                 "
                 @dragover.prevent="setDraggedOver(docType.value)"
@@ -656,7 +634,7 @@
               >
                 <UButton
                   type="button"
-                  color="error"
+                  color="neutral"
                   variant="outline"
                   size="sm"
                   class="min-w-[6rem] justify-center"
@@ -715,15 +693,15 @@ const embeddedInRdvAccordion = inject<boolean>('rdvAppointmentDocumentsEmbedded'
 const docKvRow =
   'grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-x-2 gap-y-0 px-4 py-3 sm:grid-cols-[minmax(9.5rem,11rem)_minmax(0,1fr)] sm:gap-x-4 sm:px-6 sm:py-2.5';
 const docKvLabel =
-  'min-w-0 truncate text-[11px] font-semibold uppercase tracking-wide text-muted shrink leading-none sm:self-center';
+  'min-w-0 truncate text-[13px] text-ink-soft shrink leading-none sm:self-center';
 /** Icônes Lucide outline grises à gauche des libellés (fiche RDV). */
 const docKvLeadingWrap =
   'flex min-w-0 max-w-[min(100%,11rem)] items-center gap-1.5 sm:max-w-none sm:gap-2 sm:self-center';
 const docKvLeadingIcon = 'h-4 w-4 shrink-0 text-gray-400 dark:text-gray-500';
 /** Tuile neutre + icône grise (liste documents hors fiche RDV). */
 const docCardLeadingWrap =
-  'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-gray-200/90 dark:ring-gray-700/70 bg-gray-50/90 dark:bg-gray-900/40';
-const docCardLeadingIcon = 'h-4 w-4 text-gray-500 dark:text-gray-400';
+  'flex size-9 shrink-0 items-center justify-center rounded-full bg-mist dark:bg-gray-800';
+const docCardLeadingIcon = 'size-4 text-ink-soft dark:text-gray-400';
 
 const DOC_TYPE_LABELS: Record<string, string> = {
   carte_vitale: 'Carte Vitale',

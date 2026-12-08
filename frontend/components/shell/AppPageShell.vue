@@ -1,7 +1,9 @@
 <template>
   <div v-if="hasPageHeader" :class="outerClass">
     <div :class="headerBleedClass">
-      <slot name="pageHeader" />
+      <div :class="headerInnerClass">
+        <slot name="pageHeader" />
+      </div>
     </div>
     <div :class="bodyClass">
       <slot />
@@ -47,6 +49,21 @@ const maxWidthClass = computed(() => {
     '6xl': 'max-w-6xl',
     '7xl': 'max-w-7xl',
     full: 'max-w-full',
+  } as const;
+  return map[props.maxWidth];
+});
+
+/**
+ * Sur grand écran, le titre suit la même largeur que le corps : largeur max + marge intérieure du titre
+ * (px-4, puis md:px-6), pour que le titre et le contenu partent du même bord.
+ */
+const headerInnerClass = computed(() => {
+  const map = {
+    '2xl': 'mx-auto w-full max-w-[calc(42rem+2rem)] md:max-w-[calc(42rem+3rem)]',
+    '5xl': 'mx-auto w-full max-w-[calc(64rem+2rem)] md:max-w-[calc(64rem+3rem)]',
+    '6xl': 'mx-auto w-full max-w-[calc(72rem+2rem)] md:max-w-[calc(72rem+3rem)]',
+    '7xl': 'mx-auto w-full max-w-[calc(80rem+2rem)] md:max-w-[calc(80rem+3rem)]',
+    full: 'w-full',
   } as const;
   return map[props.maxWidth];
 });

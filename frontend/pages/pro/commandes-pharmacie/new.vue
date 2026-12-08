@@ -36,5 +36,5 @@ definePageMeta({
   role: 'pro',
 });
 
-useHead({ title: 'Nouvelle commande pharmacie – Professionnel' });
+useHead({ title: 'Nouvelle commande pharmacie – Cary' });
 </script>

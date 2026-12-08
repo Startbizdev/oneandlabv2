@@ -3,7 +3,7 @@
     <template #pageHeader>
     <AppPageHeader :edge-bleed="false" 
       title="Rendez-vous"
-      description="Liste de vos rendez-vous. Créez un rendez-vous pour un patient."
+      description="Les rendez-vous de vos patients."
     >
       <template #actions>
         <UButton
@@ -32,6 +32,8 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: 'pro',
 });
+
+useHead({ title: 'Rendez-vous – Cary' });
 
 const listRef = ref<{ fetchAppointments: () => void; loading?: boolean } | null>(null);
 </script>

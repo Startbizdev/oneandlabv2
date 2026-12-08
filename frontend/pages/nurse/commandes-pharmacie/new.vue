@@ -36,5 +36,5 @@ definePageMeta({
   role: 'nurse',
 });
 
-useHead({ title: 'Nouvelle commande pharmacie – Infirmier' });
+useHead({ title: 'Nouvelle commande pharmacie – Cary' });
 </script>

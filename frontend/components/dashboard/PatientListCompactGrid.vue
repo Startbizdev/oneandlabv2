@@ -1,91 +1,53 @@
 <template>
-  <div class="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
-    <DashboardCardShell v-for="patient in patients" :key="patient.id">
-      <div class="relative min-h-0">
-        <NuxtLink
-          v-if="patient.id"
-          :to="profileHref(patient)"
-          class="block min-w-0 cursor-pointer rounded-xl outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/35 dark:focus-visible:ring-primary/40"
-          :aria-label="`Voir le profil de ${displayName(patient)}`"
+  <!-- Même liste de patients que les espaces infirmier et pro : une ligne par patient, initiales, menu ⋯. -->
+  <div class="overflow-hidden rounded-[18px] ring-1 ring-line dark:ring-gray-800">
+    <ul class="divide-y divide-line dark:divide-gray-800" role="list">
+      <li v-for="patient in patients" :key="patient.id" class="flex min-w-0 items-center">
+        <component
+          :is="patient.id ? NuxtLinkComp : 'div'"
+          v-bind="patient.id ? { to: profileHref(patient) } : {}"
+          class="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-2 text-left transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-900"
         >
-          <div class="flex min-w-0 flex-col gap-3 p-4 pr-12 sm:p-5 sm:pr-14">
-            <div class="min-w-0">
-              <p class="text-[15px] font-semibold leading-snug text-gray-900 dark:text-white">
-                {{ displayName(patient) }}
-              </p>
-              <p
-                v-if="ageLabel(patient)"
-                class="mt-1.5 flex items-center gap-1 text-[11px] font-medium leading-snug text-gray-500 dark:text-gray-400"
-              >
-                <UIcon name="i-lucide-cake" class="h-3.5 w-3.5 shrink-0 opacity-80" aria-hidden="true" />
-                {{ ageLabel(patient) }}
-              </p>
-            </div>
-
-            <div
-              v-if="patient.phone || patientEmailLine(patient)"
-              class="space-y-1.5 rounded-lg bg-gray-50/80 px-2.5 py-2 ring-1 ring-inset ring-gray-100 dark:bg-white/[0.03] dark:ring-white/[0.08]"
-            >
-              <div
-                v-if="patient.phone"
-                class="flex items-start gap-1.5 text-[12px] font-semibold text-gray-700 dark:text-gray-200"
-              >
-                <UIcon
-                  name="i-lucide-phone"
-                  class="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-500 dark:text-primary-400"
-                  aria-hidden="true"
-                />
-                <span class="break-words">{{ patient.phone }}</span>
-              </div>
-              <div
-                v-if="patientEmailLine(patient)"
-                class="flex items-start gap-1.5 text-[12px] font-semibold text-gray-700 dark:text-gray-200"
-              >
-                <UIcon
-                  name="i-lucide-mail"
-                  class="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-500 dark:text-primary-400"
-                  aria-hidden="true"
-                />
-                <span class="line-clamp-2 break-words">{{ patientEmailLine(patient) }}</span>
-              </div>
-            </div>
-          </div>
-        </NuxtLink>
-        <div
-          v-else
-          class="flex min-w-0 flex-col gap-3 p-4 pr-12 sm:p-5 sm:pr-14"
-        >
-          <div class="min-w-0">
-            <p class="text-[15px] font-semibold leading-snug text-gray-900 dark:text-white">
+          <span class="grid size-10 shrink-0 place-items-center rounded-full bg-mist font-display text-[13px] font-bold text-ink" aria-hidden="true">
+            {{ initials(patient) }}
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate font-display text-[15px] font-bold text-ink dark:text-white">
               {{ displayName(patient) }}
-            </p>
-          </div>
-        </div>
-
-        <div class="absolute right-2 top-2 z-10 sm:right-3 sm:top-3">
-          <UDropdownMenu
-            :items="patientMenuItems(patient)"
-            :popper="{ placement: 'bottom-end', offsetDistance: 6 }"
-            :ui="{ content: 'w-56' }"
-          >
-            <UButton
-              variant="ghost"
-              color="neutral"
-              size="sm"
-              icon="i-lucide-ellipsis-vertical"
-              class="h-8 w-8 shrink-0 justify-center p-0 text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
-              aria-label="Actions pour ce patient"
-              @click.stop
-            />
-          </UDropdownMenu>
-        </div>
-      </div>
-    </DashboardCardShell>
+              <span v-if="ageLabel(patient)" class="font-sans text-[13px] font-normal text-ink-soft"> · {{ ageLabel(patient) }}</span>
+            </span>
+            <span v-if="contactLine(patient)" class="block truncate text-[13px] text-ink-soft">{{ contactLine(patient) }}</span>
+          </span>
+        </component>
+        <UDropdownMenu :items="patientMenuItems(patient)" :content="{ align: 'end' }" :ui="{ content: 'w-56' }">
+          <UButton
+            variant="ghost"
+            color="neutral"
+            icon="i-lucide-ellipsis"
+            class="mr-2 shrink-0"
+            :aria-label="`Actions pour ${displayName(patient)}`"
+          />
+        </UDropdownMenu>
+      </li>
+    </ul>
   </div>
 </template>
 
 <script setup lang="ts">
+import { NuxtLink } from '#components';
 import { patientUiEmailLine } from '~/utils/patient-address-rdv';
+
+const NuxtLinkComp = NuxtLink;
+
+/** Téléphone puis e-mail, sur une ligne. */
+function contactLine(patient: any): string {
+  return [patient?.phone, patientEmailLine(patient)].filter(Boolean).join(' · ');
+}
+
+function initials(patient: any): string {
+  const parts = [patient?.first_name, patient?.last_name].map((p) => String(p ?? '').trim()).filter(Boolean);
+  return parts.slice(0, 2).map((p) => p[0]!.toUpperCase()).join('') || '?';
+}
 
 function patientEmailLine(patient: any): string {
   return patientUiEmailLine({ email: patient?.email, email_display: patient?.email_display ?? null });

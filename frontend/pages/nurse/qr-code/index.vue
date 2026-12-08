@@ -4,7 +4,7 @@
       <AppPageHeader
         :edge-bleed="false"
         title="QR code"
-        description="Votre affiche personnalisée pour inviter les patients à prendre rendez-vous"
+        description="Votre affiche à imprimer, son message et ses résultats."
       />
     </template>
     <QrCodeDashboard />
@@ -13,4 +13,5 @@
 
 <script setup lang="ts">
 definePageMeta({ layout: 'dashboard', middleware: 'auth' });
+useHead({ title: 'QR code – Cary' });
 </script>

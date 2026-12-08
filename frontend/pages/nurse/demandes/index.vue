@@ -1,13 +1,7 @@
 <template>
   <AppPageShell class="space-y-3">
     <template #pageHeader>
-    <AppPageHeader :edge-bleed="false" title="Mes demandes" compact>
-      <template #description>
-        <span class="text-sm text-gray-500 dark:text-gray-400">
-          Soins à accepter ou refuser — mise à jour automatique.
-        </span>
-      </template>
-    </AppPageHeader>
+    <AppPageHeader :edge-bleed="false" title="Mes demandes" description="Soins proposés, à accepter ou refuser." />
   </template>
 
     <AppointmentListPage
@@ -30,6 +24,8 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: 'nurse',
 });
+
+useHead({ title: 'Demandes – Cary' });
 
 const { openAppointmentModalById: openAppointmentModal } = useAppointmentModal();
 const listRef = ref<{ fetchAppointments: () => void; loading?: boolean } | null>(null);

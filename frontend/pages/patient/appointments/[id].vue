@@ -63,24 +63,6 @@
             </div>
           </div>
           <div
-            v-if="appointment && !['canceled', 'cancelled'].includes(String(appointment.status || ''))"
-            :class="kvRow"
-          >
-            <div :class="kvLabel">Messages</div>
-            <div class="min-w-0">
-              <UButton
-                color="primary"
-                variant="soft"
-                size="sm"
-                class="w-full sm:w-auto justify-center"
-                icon="i-lucide-message-circle"
-                @click="openConversation"
-              >
-                Discuter avec votre soignant
-              </UButton>
-            </div>
-          </div>
-          <div
             v-if="canPatientEditSchedule(appointment)"
             :class="kvRow"
           >
@@ -98,27 +80,18 @@
               </UButton>
             </div>
           </div>
-          <div
-            v-if="appointmentsToCancelForPatient.length > 0"
-            :class="kvRow"
-          >
-            <div :class="kvLabel">Annulation</div>
-            <div class="min-w-0">
-              <UButton
-                color="error"
-                variant="outline"
-                size="sm"
-                class="w-full sm:w-auto justify-center"
-                icon="i-lucide-x-circle"
-                @click="($event) => { showCancelModal = true }"
-              >
-                {{
-                  appointmentsToCancelForPatient.length > 1
-                    ? 'Annuler les rendez-vous du lot'
-                    : 'Annuler le rendez-vous'
-                }}
-              </UButton>
-            </div>
+          <!-- Action irréversible : en dernier, discrète, séparée du reste. -->
+          <div v-if="appointmentsToCancelForPatient.length > 0" class="border-t border-line px-4 py-3 sm:px-6 dark:border-gray-800">
+            <UButton
+              color="error"
+              variant="ghost"
+              size="sm"
+              icon="i-lucide-x"
+              class="-ml-2.5"
+              @click="() => { showCancelModal = true }"
+            >
+              {{ appointmentsToCancelForPatient.length > 1 ? 'Annuler les rendez-vous du lot' : 'Annuler le rendez-vous' }}
+            </UButton>
           </div>
         </template>
       </template>

@@ -10,6 +10,6 @@ definePageMeta({
 });
 
 useHead({
-  title: 'Ordonnances – Professionnel',
+  title: 'Ordonnances – Cary',
 });
 </script>

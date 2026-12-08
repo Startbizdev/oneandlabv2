@@ -8,4 +8,6 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: 'lab',
 });
+
+useHead({ title: 'Avis des patients – Cary' });
 </script>

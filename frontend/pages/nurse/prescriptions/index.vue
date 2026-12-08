@@ -4,6 +4,8 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: 'nurse',
 });
+
+useHead({ title: 'Ordonnances – Cary' });
 </script>
 
 <template>

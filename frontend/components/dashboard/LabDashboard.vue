@@ -25,7 +25,7 @@
       :loading="loading"
       :base-path="basePath"
       :categories="careCategoriesForCards"
-      :format-date-label="() => 'Aujourd\'hui'"
+      :format-date-label="() => ''"
     />
 
     <!-- RDV en attente (date sans heure, créneau = Toute la journée ou 9h-11h) — modal unique dans layout -->
@@ -38,33 +38,6 @@
     />
     </template>
 
-    <template #sidebar>
-      <div class="rounded-xl border border-default bg-default p-4 md:p-5">
-        <h3 class="mb-3 flex items-center gap-2 text-sm font-normal text-foreground">
-          <UIcon name="i-lucide-zap" class="h-4 w-4 text-muted" />
-          Accès rapide
-        </h3>
-        <div class="flex flex-col gap-0.5">
-          <NuxtLink
-            v-for="link in quickLinks"
-            :key="link.to"
-            :to="link.to"
-            class="flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-sm text-muted transition hover:bg-default/80 hover:text-foreground"
-            :aria-busy="quickAccessPendingTo === link.to && isQuickAccessCalendar(link.to) ? 'true' : undefined"
-            @click="(e) => onQuickAccessClick(e, link)"
-          >
-            <UIcon
-              :name="quickAccessIcon(link)"
-              :class="[
-                'h-3.5 w-3.5 shrink-0',
-                quickAccessPendingTo === link.to && isQuickAccessCalendar(link.to) ? 'animate-spin' : '',
-              ]"
-            />
-            {{ link.label }}
-          </NuxtLink>
-        </div>
-      </div>
-    </template>
   </DashboardLayout>
 </template>
 
@@ -121,31 +94,6 @@ async function loadCareCategoriesForDashboardCards() {
 
 const { openAppointmentModalById } = useAppointmentModal();
 
-const quickAccessPendingTo = ref<string | null>(null);
-
-function isQuickAccessCalendar(to: string): boolean {
-  return to.includes('/calendar');
-}
-
-function quickAccessIcon(link: { to: string; icon: string }): string {
-  if (quickAccessPendingTo.value === link.to && isQuickAccessCalendar(link.to)) {
-    return 'i-lucide-loader-2';
-  }
-  return link.icon;
-}
-
-async function onQuickAccessClick(e: MouseEvent, link: { to: string }) {
-  if (!isQuickAccessCalendar(link.to)) return;
-  e.preventDefault();
-  if (quickAccessPendingTo.value) return;
-  quickAccessPendingTo.value = link.to;
-  try {
-    await navigateTo(link.to);
-  } finally {
-    quickAccessPendingTo.value = null;
-  }
-}
-
 function openAppointmentById(appointment: any) {
   if (appointment?.id) openAppointmentModalById(appointment.id);
 }
@@ -179,54 +127,26 @@ const statsForCards = computed(() => ({
 /** 4 cartes stats (même format que admin) pour DashboardLayout */
 const statsCards = computed(() => [
   {
-    icon: 'i-lucide-calendar',
-    iconBg: 'bg-primary/10',
-    iconColor: 'text-primary',
     value: loadingStats.value || statsError.value ? '—' : statsForCards.value.total,
-    title: 'Total RDV',
+    title: 'Rendez-vous au total',
     to: `${basePath.value}/appointments`,
   },
   {
-    icon: 'i-lucide-clock',
-    iconBg: 'bg-amber-500/10',
-    iconColor: 'text-amber-600 dark:text-amber-400',
     value: loadingStats.value || statsError.value ? '—' : statsForCards.value.pending,
     title: 'En attente',
     to: `${basePath.value}/appointments`,
   },
   {
-    icon: 'i-lucide-calendar-days',
-    iconBg: 'bg-blue-500/10',
-    iconColor: 'text-blue-600 dark:text-blue-400',
     value: loadingStats.value || statsError.value ? '—' : statsForCards.value.today,
     title: "Aujourd'hui",
     to: `${basePath.value}/appointments`,
   },
   {
-    icon: 'i-lucide-circle-check',
-    iconBg: 'bg-emerald-500/10',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
     value: loadingStats.value || statsError.value ? '—' : statsForCards.value.completed,
     title: 'Terminés',
     to: null,
   },
 ]);
-
-const quickLinks = computed(() => {
-  const base = basePath.value;
-  const links: { label: string; to: string; icon: string }[] = [
-    { label: 'Mes rendez-vous', to: `${base}/appointments`, icon: 'i-lucide-calendar' },
-    { label: 'Calendrier', to: `${base}/calendar`, icon: 'i-lucide-calendar-days' },
-  ];
-  if (isLab.value) {
-    links.push({ label: 'Préleveurs', to: `${base}/preleveurs`, icon: 'i-lucide-user-check' });
-    links.push({ label: 'Sous-comptes', to: `${base}/subaccounts`, icon: 'i-lucide-users' });
-  }
-  links.push({ label: 'Statistiques', to: '/lab/stats', icon: 'i-lucide-bar-chart-3' });
-  links.push({ label: 'Avis', to: `${base}/reviews`, icon: 'i-lucide-star' });
-  links.push({ label: 'Mon profil', to: '/profile', icon: 'i-lucide-user' });
-  return links;
-});
 
 const todayAppointments = computed(() =>
   filterAppointmentsOnParisDay(appointments.value, parisTodayYmd()),

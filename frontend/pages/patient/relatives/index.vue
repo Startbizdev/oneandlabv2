@@ -3,7 +3,7 @@
     <template #pageHeader>
     <AppPageHeader :edge-bleed="false" 
       title="Mes proches"
-      description="Gérez les proches pour lesquels vous prenez des rendez-vous"
+      description="Les personnes pour qui vous prenez rendez-vous."
     >
       <template #actions>
         <UButton
@@ -19,121 +19,51 @@
   </template>
 
     <div>
-    <!-- Liste des proches -->
-    <div v-if="loading" class="text-center py-8">
-      <UIcon name="i-lucide-loader-2" class="w-8 h-8 animate-spin mx-auto text-primary mb-2" />
-      <p class="text-gray-500">Chargement des proches...</p>
-    </div>
+    <ListSkeleton v-if="loading" label="Chargement de vos proches" />
 
-    <UAlert v-else-if="loadError" title="Impossible de charger vos proches" color="error" variant="soft">
+    <UAlert v-else-if="loadError" title="Impossible de charger vos proches" color="error" variant="subtle">
       <template #actions><UButton label="Réessayer" color="neutral" variant="outline" @click="fetchRelatives" /></template>
     </UAlert>
     <UEmpty
       v-else-if="relatives.length === 0"
       icon="i-lucide-users"
       title="Aucun proche enregistré"
-      description="Ajoutez vos proches pour pouvoir prendre des rendez-vous pour eux."
-      :actions="[{ label: 'Ajouter mon premier proche', icon: 'i-lucide-plus', onClick: () => { showCreateModal = true } }]"
+      description="Ajoutez un proche pour prendre rendez-vous pour lui."
+      :actions="[{ label: 'Ajouter un proche', icon: 'i-lucide-plus', onClick: () => { showCreateModal = true } }]"
     />
 
-    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      <UCard
-        v-for="relative in relatives"
-        :key="relative.id"
-        class="hover:shadow-md transition-all duration-200 group"
-        :ui="{ 
-          body: 'p-4',
-          root: 'ring-1 ring-gray-200 dark:ring-gray-800 shadow-sm'
-        }"
-      >
-        <div class="space-y-4">
-          <!-- Header avec avatar et badge -->
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex items-start gap-3 flex-1 min-w-0">
-              <div class="flex-shrink-0">
-                <RelativePhotoAvatar
-                  :photo-api-path="relative.photo_api_path"
-                  :first-name="relative.first_name"
-                  :last-name="relative.last_name"
-                />
-              </div>
-              <div class="flex-1 min-w-0">
-                <h3 class="text-lg font-normal text-gray-900 dark:text-gray-100 truncate group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
-                  {{ relative.first_name }} {{ relative.last_name }}
-                </h3>
-                <UBadge
-                  :color="resolveUiColor(getRelationshipColor(relative.relationship_type))"
-                  variant="subtle"
-                  size="sm"
-                  class="mt-1.5"
-                >
-                  <UIcon :name="getRelationshipIcon(relative.relationship_type)" class="w-3 h-3 mr-1" />
-                  {{ getRelationshipLabel(relative.relationship_type) }}
-                </UBadge>
-              </div>
-            </div>
-            <UDropdownMenu :items="[
-              { label: 'Modifier', icon: 'i-lucide-pencil', onSelect: () => editRelative(relative) },
-              { label: 'Supprimer', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => deleteRelative(relative) },
-            ]">
-              <UButton icon="i-lucide-ellipsis" color="neutral" variant="ghost" :aria-label="`Actions pour ${relative.first_name} ${relative.last_name}`" class="min-h-11 min-w-11" />
-            </UDropdownMenu>
+    <!-- Une ligne par proche : identité, lien et contact ; réserver puis menu d'actions. -->
+    <ul v-else class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+      <li v-for="relative in relatives" :key="relative.id" class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
+        <div class="flex min-w-0 flex-1 items-center gap-3">
+          <RelativePhotoAvatar
+            :photo-api-path="relative.photo_api_path"
+            :first-name="relative.first_name"
+            :last-name="relative.last_name"
+          />
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ relative.first_name }} {{ relative.last_name }}</p>
+            <p class="truncate text-[13px] text-ink-soft">{{ relativeMetaLine(relative) }}</p>
           </div>
-
-          <!-- Informations -->
-          <div class="space-y-2.5 pt-2 border-t border-gray-100 dark:border-gray-800">
-            <div v-if="relative.birth_date" class="flex items-center gap-2.5 text-sm">
-              <div class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center shrink-0">
-                <UIcon name="i-lucide-calendar" class="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              </div>
-              <div class="flex-1 min-w-0">
-                <p class="text-xs text-gray-500 dark:text-gray-400">Date de naissance</p>
-                <p class="font-medium text-gray-900 dark:text-gray-100">{{ formatDate(relative.birth_date) }}</p>
-              </div>
-            </div>
-            
-            <div v-if="relative.email" class="flex items-center gap-2.5 text-sm">
-              <div class="w-8 h-8 rounded-lg bg-green-50 dark:bg-green-900/20 flex items-center justify-center shrink-0">
-                <UIcon name="i-lucide-mail" class="w-4 h-4 text-green-600 dark:text-green-400" />
-              </div>
-              <div class="flex-1 min-w-0">
-                <p class="text-xs text-gray-500 dark:text-gray-400">Email</p>
-                <p class="font-medium text-gray-900 dark:text-gray-100 truncate">{{ relative.email }}</p>
-              </div>
-            </div>
-            
-            <div v-if="relative.phone" class="flex items-center gap-2.5 text-sm">
-              <div class="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-900/20 flex items-center justify-center shrink-0">
-                <UIcon name="i-lucide-phone" class="w-4 h-4 text-purple-600 dark:text-purple-400" />
-              </div>
-              <div class="flex-1 min-w-0">
-                <p class="text-xs text-gray-500 dark:text-gray-400">Téléphone</p>
-                <p class="font-medium text-gray-900 dark:text-gray-100">{{ relative.phone }}</p>
-              </div>
-            </div>
-            
-            <div v-if="!relative.email && !relative.phone && !relative.birth_date" class="text-sm text-gray-500 dark:text-gray-400 italic">
-              Informations limitées
-            </div>
-          </div>
-
-          <!-- Actions -->
-          <div class="pt-2 border-t border-gray-100 dark:border-gray-800">
-            <UButton
-              color="primary"
-              variant="outline"
-              size="sm"
-              icon="i-lucide-calendar-plus"
-              @click="createAppointmentFor(relative)"
-              class="w-full"
-              block
-            >
-              Prendre un rendez-vous
-            </UButton>
-          </div>
+          <UDropdownMenu :items="[
+            { label: 'Modifier', icon: 'i-lucide-pencil', onSelect: () => editRelative(relative) },
+            { label: 'Supprimer', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => deleteRelative(relative) },
+          ]">
+            <UButton icon="i-lucide-ellipsis" color="neutral" variant="ghost" :aria-label="`Actions pour ${relative.first_name} ${relative.last_name}`" class="sm:order-last" />
+          </UDropdownMenu>
         </div>
-      </UCard>
-    </div>
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="sm"
+          icon="i-lucide-calendar-plus"
+          class="self-start sm:self-center"
+          @click="createAppointmentFor(relative)"
+        >
+          Prendre rendez-vous
+        </UButton>
+      </li>
+    </ul>
 
     <!-- Drawer de création/édition -->
     <UDrawer 
@@ -347,7 +277,6 @@
 </template>
 
 <script setup lang="ts">
-import { resolveUiColor } from '~/utils/ui-appearance';
 import { apiFetch } from '~/utils/api';
 import { RELATIVE_PHOTO_ACCEPT, RelativePhotoError, prepareRelativePhoto } from '~/utils/relative-photo';
 
@@ -356,6 +285,8 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: 'patient',
 });
+
+useHead({ title: 'Mes proches – Cary' });
 
 const { user } = useAuth();
 const toast = useAppToast();
@@ -664,18 +595,6 @@ const createAppointmentFor = (relative: any) => {
   navigateTo(`/rendez-vous/nouveau?relative_id=${encodeURIComponent(relative.id)}`);
 };
 
-const getRelationshipColor = (type: string) => {
-  const colors: Record<string, string> = {
-    child: 'blue',
-    parent: 'green',
-    spouse: 'purple',
-    sibling: 'orange',
-    grandparent: 'teal',
-    grandchild: 'pink',
-    other: 'gray',
-  };
-  return colors[type] || 'gray';
-};
 
 const getRelationshipLabel = (type: string) => {
   const labels: Record<string, string> = {
@@ -690,18 +609,15 @@ const getRelationshipLabel = (type: string) => {
   return labels[type] || type;
 };
 
-const getRelationshipIcon = (type: string) => {
-  const icons: Record<string, string> = {
-    child: 'i-lucide-baby',
-    parent: 'i-lucide-users',
-    spouse: 'i-lucide-heart',
-    sibling: 'i-lucide-user-check',
-    grandparent: 'i-lucide-user-circle',
-    grandchild: 'i-lucide-smile',
-    other: 'i-lucide-user',
-  };
-  return icons[type] || 'i-lucide-user';
-};
+
+/** « Parent · né le 2 novembre 1950 · 06 70 80 90 10 » : le lien, puis ce qui sert à les reconnaître. */
+function relativeMetaLine(relative: any): string {
+  const parts: string[] = [getRelationshipLabel(relative.relationship_type)];
+  if (relative.birth_date) parts.push(`né(e) le ${formatDate(relative.birth_date)}`);
+  if (relative.phone) parts.push(relative.phone);
+  else if (relative.email) parts.push(relative.email);
+  return parts.filter(Boolean).join(' · ');
+}
 
 const formatDate = (date: string) => {
   if (!date) return '';

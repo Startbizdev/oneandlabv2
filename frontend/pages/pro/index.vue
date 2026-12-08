@@ -1,4 +1,6 @@
 <script setup lang="ts">
+useHead({ title: 'Tableau de bord – Cary' });
+
 /**
  * L’ancien tableau de bord pro n’est plus utilisé : accueil = liste des RDV.
  */

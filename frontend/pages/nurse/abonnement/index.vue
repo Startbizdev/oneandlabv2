@@ -8,28 +8,14 @@
       />
     </template>
 
-    <!-- Onglets : index 0 = Offres, 1 = Mon abonnement -->
-    <div class="flex flex-wrap gap-2 mb-6" role="group" aria-label="Rubrique abonnement">
-      <UButton
-        v-for="(tab, index) in tabs"
-        :key="tab.value"
-        :variant="activeTabIndex === index ? 'solid' : 'ghost'"
-        :color="activeTabIndex === index ? 'primary' : 'neutral'"
-        size="md"
-        :aria-pressed="activeTabIndex === index"
-        :on-click="() => { activeTabIndex = index }"
-      >
-        <UIcon :name="tab.icon" class="w-4 h-4 mr-2" />
-        {{ tab.label }}
-      </UButton>
-    </div>
+    <SegmentedTabs v-model="activeTab" label="Rubrique abonnement" :options="tabs" class="mb-6" />
 
     <!-- Tab Offres : cartes tarifs -->
     <UAlert v-if="loadError" color="error" variant="soft" title="Impossible de vérifier votre abonnement">
       <template #actions><UButton color="neutral" variant="outline" :loading="loading" @click="loadSubscription">Réessayer</UButton></template>
     </UAlert>
     <div v-show="activeTabIndex === 0" class="space-y-6">
-      <NursePlanCards :busy="loadingCheckout" :disabled="loading || loadError" free-to="/nurse" free-label="Accéder à mon espace" :pro-label="hasCurrentSubscription ? 'Gérer mon abonnement' : 'Choisir Pro'" @choose-pro="hasCurrentSubscription ? activeTabIndex = 1 : startCheckout()" />
+      <NursePlanCards :busy="loadingCheckout" :disabled="loading || loadError" free-to="/nurse" :free-label="hasCurrentSubscription ? 'Accéder à mon espace' : 'Votre offre actuelle'" :pro-label="hasCurrentSubscription ? 'Gérer mon abonnement' : 'Choisir Pro'" @choose-pro="hasCurrentSubscription ? activeTabIndex = 1 : startCheckout()" />
       <p class="text-sm text-gray-500">
         Annulation possible à tout moment. Gérez votre abonnement dans l'onglet « Mon abonnement ».
       </p>
@@ -98,6 +84,8 @@
 </template>
 
 <script setup lang="ts">
+useHead({ title: 'Abonnement – Cary' });
+
 definePageMeta({ layout: 'dashboard', middleware: ['auth', 'role'], role: 'nurse' })
 
 const { user } = useAuth()
@@ -107,10 +95,15 @@ const loadError = ref(false)
 const loadingPortal = ref(false)
 const loadingCheckout = ref(false)
 const activeTabIndex = ref(0) // 0 = Offres, 1 = Mon abonnement
+/** Onglet courant pour les onglets partagés (valeur texte) ; l'index reste la source de vérité. */
+const activeTab = computed<'offres' | 'mon-abonnement'>({
+  get: () => (activeTabIndex.value === 1 ? 'mon-abonnement' : 'offres'),
+  set: (v) => { activeTabIndex.value = v === 'mon-abonnement' ? 1 : 0 },
+})
 
 const tabs = [
-  { value: 'offres', label: 'Offres', icon: 'i-lucide-credit-card' },
-  { value: 'mon-abonnement', label: 'Mon abonnement', icon: 'i-lucide-settings' },
+  { value: 'offres' as const, label: 'Offres' },
+  { value: 'mon-abonnement' as const, label: 'Mon abonnement' },
 ]
 
 const subscription = ref<{

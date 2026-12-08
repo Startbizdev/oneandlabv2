@@ -43,7 +43,7 @@
             <li><strong class="text-ink-soft">Découverte :</strong> 0 €/mois — offre gratuite (rayon 20 km, tous les types de soins, 10 rendez-vous/mois).</li>
             <li><strong class="text-ink-soft">Pro :</strong> 29 €/mois — rayon 100 km, types de soins et rendez-vous illimités. Essai gratuit de 30 jours.</li>
           </ul>
-          <h3 class="text-base font-medium text-gray-900 mt-4 mb-2">
+          <h3 class="font-display text-[15px] font-bold text-ink dark:text-white mt-4 mb-2">
             Laboratoires
           </h3>
           <ul class="list-disc pl-5 space-y-1">

@@ -3,7 +3,7 @@
     <template #pageHeader>
     <AppPageHeader :edge-bleed="false" 
       title="Calendrier"
-      description="Vue d'ensemble de vos rendez-vous."
+      description="Vos rendez-vous, mois par mois."
     >
       <template #actions>
         <UButton
@@ -31,7 +31,7 @@ definePageMeta({
 });
 
 useHead({
-  title: 'Calendrier – Professionnel',
+  title: 'Calendrier – Cary',
 });
 
 const { loading, fetchAppointments } = useAppointments();

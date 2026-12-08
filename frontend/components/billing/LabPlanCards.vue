@@ -1,7 +1,7 @@
 <template>
   <div class="max-w-4xl space-y-5">
   <div class="grid gap-5 md:grid-cols-2">
-    <article v-for="plan in LAB_PLAN_LIST" :key="plan.slug" class="flex min-w-0 flex-col rounded-2xl border bg-white p-6 sm:p-7 dark:bg-gray-950" :class="plan.slug === 'lab_pro' ? 'border-primary-500' : 'border-gray-200 dark:border-gray-800'">
+    <article v-for="plan in LAB_PLAN_LIST" :key="plan.slug" class="flex min-w-0 flex-col rounded-[18px] border bg-white p-6 sm:p-7 dark:bg-gray-950" :class="plan.slug === 'lab_pro' ? 'border-ink ring-1 ring-ink dark:border-white dark:ring-white' : 'border-line dark:border-gray-800'">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-xl font-semibold text-gray-950 dark:text-white">{{ plan.name }}</h2>
         <span v-if="currentPlan === plan.slug" class="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-200">Votre offre</span>

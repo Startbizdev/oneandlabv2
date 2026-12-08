@@ -24,5 +24,5 @@ definePageMeta({
   role: 'nurse',
 });
 
-useHead({ title: 'Nouveau rendez-vous – Infirmier' });
+useHead({ title: 'Nouveau rendez-vous – Cary' });
 </script>

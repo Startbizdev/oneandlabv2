@@ -80,18 +80,20 @@
               >
                 Reprendre RDV pour ce patient
               </UButton>
-              <UButton
-                type="button"
-                color="error"
-                variant="outline"
-                size="md"
-                leading-icon="i-lucide-x-circle"
-                :loading="canceling"
-                block
-                :on-click="() => openCancelModal(appointment, loadAppointment)"
-              >
-                Annuler le rendez-vous
-              </UButton>
+              <div class="border-t border-line pt-3 dark:border-gray-800">
+                <UButton
+                  type="button"
+                  color="error"
+                  variant="ghost"
+                  size="md"
+                  leading-icon="i-lucide-x-circle"
+                  :loading="canceling"
+                  block
+                  :on-click="() => openCancelModal(appointment, loadAppointment)"
+                >
+                  Annuler le rendez-vous
+                </UButton>
+              </div>
             </template>
           </div>
         </AppointmentDetailSidebarTerminalShell>

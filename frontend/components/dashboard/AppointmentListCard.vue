@@ -1,280 +1,124 @@
 <template>
-  <div
-    class="group relative flex h-full flex-col gap-0 overflow-hidden rounded-xl border border-default bg-white hover:border-primary-500/30 hover:shadow-md dark:bg-gray-950"
-  >
-    <!-- RENDER: BATCH (LOT MULTI-SOINS) -->
+  <!-- Carte RDV « Tuile » : heure, patient, adresse, soin — toujours dans cet ordre, pour tous les rôles. -->
+  <div class="group relative flex h-full min-w-0 flex-col rounded-[18px] bg-white ring-1 ring-line transition-shadow hover:ring-[#c9d3d0] dark:bg-gray-950 dark:ring-gray-800">
+    <!-- Lot multi-soins non fusionné : patient en tête, puis un bloc par rendez-vous -->
     <template v-if="row.kind === 'batch' && !isBloodOnlyBatch && !isNursingOnlyBatch">
       <component
         :is="batchPrimaryHref ? RouterLink : 'button'"
         v-bind="batchPrimaryHref ? { to: batchPrimaryHref } : { type: 'button' }"
-        :class="[
-          'relative z-0 flex shrink-0 flex-col text-left focus:outline-none',
-          nurseCardBodyClass,
-          batchPrimaryHref ? 'cursor-pointer' : '',
-        ]"
+        :class="bodyClass"
         @click="!batchPrimaryHref && emit('cardClick', batchCardClickAppointment)"
       >
-        <!-- Nom patient + adresse -->
-        <div class="pr-8">
-          <p class="text-[15px] font-semibold leading-snug text-gray-900 dark:text-white">
+        <div class="min-w-0">
+          <p class="font-display text-[15px] font-bold leading-snug text-ink dark:text-white">
             {{ displayPatientName(row.appointments[0]) }}
           </p>
-          <p
-            v-if="displayAddress(row.appointments[0])"
-            class="mt-1 text-xs font-medium leading-snug text-gray-500 dark:text-gray-400 whitespace-normal break-words"
-          >
+          <p v-if="displayAddress(row.appointments[0])" class="line-clamp-1 text-[13px] text-ink-soft" :title="displayAddress(row.appointments[0])">
             {{ displayAddress(row.appointments[0]) }}
           </p>
         </div>
-
-        <!-- Un bloc par RDV du lot -->
-        <div class="space-y-2">
-          <div v-for="apt in sortedBatchAppointments" :key="apt.id" class="flex flex-col gap-2">
-            <header class="-mx-4 border-b border-gray-200/90 px-4 pb-2 dark:border-gray-800 sm:-mx-5 sm:px-5">
-              <div class="flex min-w-0 items-center justify-between gap-2">
-                <p class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] leading-snug text-gray-900 dark:text-gray-100">
-                  <span class="inline-flex shrink-0 items-center gap-1 font-semibold tabular-nums leading-none">
-                    <UIcon
-                      name="i-lucide-calendar"
-                      class="h-[15px] w-[15px] shrink-0 text-gray-500 dark:text-gray-400"
-                      aria-hidden="true"
-                    />
-                    <span>{{ formatDateCompact(apt.scheduled_at) }}</span>
-                  </span>
-                  <span class="shrink-0 text-gray-300 dark:text-gray-600" aria-hidden="true">·</span>
-                  <span class="inline-flex min-w-0 items-center gap-1 font-medium tabular-nums leading-none text-gray-600 dark:text-gray-400">
-                    <UIcon
-                      name="i-lucide-clock"
-                      class="h-[15px] w-[15px] shrink-0 text-gray-500 dark:text-gray-400"
-                      aria-hidden="true"
-                    />
-                    <span class="min-w-0">{{ getCreneauHoraireLabel(apt) }}</span>
-                  </span>
-                </p>
-                <div class="flex shrink-0 flex-wrap items-start justify-end gap-1.5">
-                  <PatientUrgencyBadge :appointment="apt" />
-                  <UBadge
-                    :color="getStatusColor(displayStatus(apt))"
-                    variant="subtle"
-                    size="sm"
-                    class="shrink-0 px-2 py-0.5 text-xs font-semibold leading-tight tracking-tight"
-                    :label="getStatusLabel(displayStatus(apt))"
-                  />
-                </div>
+        <ul class="flex min-w-0 flex-col divide-y divide-line" role="list">
+          <li v-for="apt in sortedBatchAppointments" :key="apt.id" class="flex min-w-0 flex-col gap-2 py-2.5 first:pt-0 last:pb-0">
+            <div class="flex min-w-0 items-center justify-between gap-2">
+              <p class="min-w-0 truncate font-display text-[13px] font-bold tabular-nums text-ink dark:text-white">{{ whenLabel(apt) }}</p>
+              <div class="flex shrink-0 items-center gap-1.5">
+                <PatientUrgencyBadge :appointment="apt" />
+                <UBadge v-if="statusShown(apt)" :color="statusColor(apt)" variant="subtle" size="sm" :label="statusLabel(apt)" />
               </div>
-            </header>
-
-            <ul class="min-w-0 space-y-px" role="list">
-              <li
-                v-for="(line, idx) in catalogLinesForAppointment(apt)"
-                :key="`${line.category_id ?? 'noid'}-${idx}-${line.label}`"
-                class="flex min-w-0 items-center gap-2 py-0.5 first:pt-0 last:pb-0"
-              >
-                <div class="flex h-7 w-7 shrink-0 items-center justify-center self-center" aria-hidden="true">
-                  <CareCategoryVisual
-                    :emoji="catalogLineBadge(apt?.type, line).emoji"
-                    :image-src="catalogLineBadge(apt?.type, line).imageSrc"
-                    :icon-name="catalogLineBadge(apt?.type, line).iconName"
-                    img-class="h-6 w-6 rounded object-contain"
-                    icon-class="h-3.5 w-3.5 shrink-0 text-gray-600 dark:text-gray-400"
-                  />
-                </div>
-                <p class="min-w-0 flex-1 text-[13px] font-medium leading-snug text-gray-800 dark:text-gray-200 line-clamp-2">
-                  {{ line.label }}
-                </p>
-              </li>
-            </ul>
-          </div>
-        </div>
+            </div>
+            <p v-if="firstCareLine(apt)" class="flex min-w-0 items-center gap-2 text-[13px] text-ink-soft">
+              <span class="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-mist" aria-hidden="true">
+                <CareCategoryVisual v-bind="careVisual(apt)" img-class="size-5 object-contain" icon-class="size-3.5 text-ink-soft" />
+              </span>
+              <span class="min-w-0 truncate">{{ firstCareLine(apt)?.label }}</span>
+              <span v-if="moreCares(apt) > 0" class="shrink-0 tabular-nums" :aria-label="`et ${moreCares(apt)} autre(s) soin(s)`">+{{ moreCares(apt) }}</span>
+            </p>
+          </li>
+        </ul>
       </component>
-
-      <!-- Footer Batch : deux boutons séparés (pas split grille collée) -->
-      <div v-if="batchOfferFooter" class="mt-auto shrink-0 border-t border-gray-100 px-4 py-2.5 dark:border-gray-800 sm:px-5">
-        <div class="flex flex-col gap-2 sm:flex-row sm:gap-3">
-          <UButton
-            color="error"
-            variant="soft"
-            size="sm"
-            class="min-h-11 flex-1 justify-center"
-            :loading="offerLoadingRefuse"
-            label="Refuser"
-            @click.stop="emit('refuseBatch')"
-          />
-          <UButton
-            color="primary"
-            size="sm"
-            class="min-h-11 flex-1 justify-center"
-            :loading="offerLoadingAccept"
-            label="Accepter"
-            @click.stop="emit('acceptBatch')"
-          />
-        </div>
+      <div v-if="batchOfferFooter" :class="footerClass">
+        <UButton color="neutral" variant="ghost" size="sm" :loading="offerLoadingRefuse" label="Refuser" @click.stop="emit('refuseBatch')" />
+        <UButton size="sm" :loading="offerLoadingAccept" label="Accepter" @click.stop="emit('acceptBatch')" />
       </div>
     </template>
 
-    <!-- RENDER: SINGLE CARD -->
+    <!-- Carte simple (y compris lots fusionnés prise de sang / soins) -->
     <template v-else>
       <component
         :is="singleCardHref ? RouterLink : 'button'"
         v-bind="singleCardHref ? { to: singleCardHref } : { type: 'button' }"
-        :class="[
-          'relative z-0 flex shrink-0 flex-col text-left focus:outline-none',
-          nurseCardBodyClass,
-          singleCardHref ? 'cursor-pointer' : '',
-        ]"
+        :class="bodyClass"
         @click="!singleCardHref && emit('cardClick', singleDisplayAppointment)"
       >
-        <div class="pr-8">
-          <p class="text-[15px] font-semibold leading-snug text-gray-900 dark:text-white">
+        <div class="flex min-w-0 items-center justify-between gap-2">
+          <p class="min-w-0 truncate font-display text-[13px] font-bold tabular-nums text-ink dark:text-white">{{ whenLabel(singleDisplayAppointment) }}</p>
+          <div class="flex shrink-0 items-center gap-1.5">
+            <PatientUrgencyBadge :appointment="singleDisplayAppointment" />
+            <UBadge
+              v-if="statusShown(singleDisplayAppointment)"
+              :color="statusColor(singleDisplayAppointment)"
+              variant="subtle"
+              size="sm"
+              :label="statusLabel(singleDisplayAppointment)"
+            />
+          </div>
+        </div>
+        <div class="min-w-0">
+          <p class="font-display text-[15px] font-bold leading-snug text-ink dark:text-white">
             {{ displayPatientName(singleDisplayAppointment) }}
           </p>
-          <p
-            v-if="displayAddress(singleDisplayAppointment)"
-            class="mt-1 text-xs font-medium leading-snug text-gray-500 dark:text-gray-400 whitespace-normal break-words"
-          >
+          <p v-if="displayAddress(singleDisplayAppointment)" class="line-clamp-1 text-[13px] text-ink-soft" :title="displayAddress(singleDisplayAppointment)">
             {{ displayAddress(singleDisplayAppointment) }}
           </p>
         </div>
-
-        <header class="-mx-4 border-b border-gray-200/90 px-4 pb-2 dark:border-gray-800 sm:-mx-5 sm:px-5">
-          <div class="flex min-w-0 items-center justify-between gap-2">
-            <p class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] leading-snug text-gray-900 dark:text-gray-100">
-              <span class="inline-flex shrink-0 items-center gap-1 font-semibold tabular-nums leading-none">
-                <UIcon
-                  name="i-lucide-calendar"
-                  class="h-[15px] w-[15px] shrink-0 text-gray-500 dark:text-gray-400"
-                  aria-hidden="true"
-                />
-                <span>{{ formatDateCompact(singleDisplayAppointment.scheduled_at) }}</span>
-              </span>
-              <span class="shrink-0 text-gray-300 dark:text-gray-600" aria-hidden="true">·</span>
-              <span class="inline-flex min-w-0 items-center gap-1 font-medium tabular-nums leading-none text-gray-600 dark:text-gray-400">
-                <UIcon
-                  name="i-lucide-clock"
-                  class="h-[15px] w-[15px] shrink-0 text-gray-500 dark:text-gray-400"
-                  aria-hidden="true"
-                />
-                <span class="min-w-0">{{ getCreneauHoraireLabel(singleDisplayAppointment) }}</span>
-              </span>
-            </p>
-            <div class="flex shrink-0 flex-wrap items-start justify-end gap-1.5">
-              <PatientUrgencyBadge :appointment="singleDisplayAppointment" />
-              <UBadge
-                :color="getStatusColor(displayStatus(singleDisplayAppointment))"
-                variant="subtle"
-                size="sm"
-                class="shrink-0 px-2 py-0.5 text-xs font-semibold leading-tight tracking-tight"
-                :label="getStatusLabel(displayStatus(singleDisplayAppointment))"
-              />
-            </div>
-          </div>
-        </header>
-
-        <ul class="min-w-0 space-y-px" role="list">
-          <li
-            v-for="(line, idx) in catalogLinesForAppointment(singleDisplayAppointment)"
-            :key="`${line.category_id ?? 'noid'}-${idx}-${line.label}`"
-            class="flex min-w-0 items-center gap-2 py-0.5 first:pt-0 last:pb-0"
-          >
-            <div class="flex h-7 w-7 shrink-0 items-center justify-center self-center" aria-hidden="true">
-              <CareCategoryVisual
-                :emoji="catalogLineBadge(singleDisplayAppointment?.type, line).emoji"
-                :image-src="catalogLineBadge(singleDisplayAppointment?.type, line).imageSrc"
-                :icon-name="catalogLineBadge(singleDisplayAppointment?.type, line).iconName"
-                img-class="h-6 w-6 rounded object-contain"
-                icon-class="h-3.5 w-3.5 shrink-0 text-gray-600 dark:text-gray-400"
-              />
-            </div>
-            <p class="min-w-0 flex-1 text-[13px] font-medium leading-snug text-gray-800 dark:text-gray-200 line-clamp-2">
-              {{ line.label }}
-            </p>
-          </li>
-        </ul>
-
-        <!-- Status En cours -->
-        <div
-          v-if="singleDisplayAppointment.status === 'inProgress' && singleDisplayAppointment.started_at"
-          class="inline-flex max-w-full items-center gap-1.5 rounded-md bg-primary-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-primary-800 dark:bg-primary-950/30 dark:text-primary-200"
-        >
-          <span class="relative flex h-1.5 w-1.5 shrink-0">
-            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary-400 opacity-75" />
-            <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary-500" />
+        <p v-if="firstCareLine(singleDisplayAppointment)" class="flex min-w-0 items-center gap-2 text-[13px] text-ink-soft">
+          <span class="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-mist" aria-hidden="true">
+            <CareCategoryVisual v-bind="careVisual(singleDisplayAppointment)" img-class="size-5 object-contain" icon-class="size-3.5 text-ink-soft" />
           </span>
+          <span class="min-w-0 truncate">{{ firstCareLine(singleDisplayAppointment)?.label }}</span>
+          <span
+            v-if="moreCares(singleDisplayAppointment) > 0"
+            class="shrink-0 tabular-nums"
+            :aria-label="`et ${moreCares(singleDisplayAppointment)} autre(s) soin(s)`"
+          >+{{ moreCares(singleDisplayAppointment) }}</span>
+        </p>
+        <p
+          v-if="singleDisplayAppointment.status === 'inProgress' && singleDisplayAppointment.started_at"
+          class="text-xs text-ink-soft tabular-nums"
+        >
           Démarré à {{ formatTime(singleDisplayAppointment.started_at) }}
-        </div>
+        </p>
       </component>
 
-      <!-- Footer lot offre infirmier : carte fusionnée multisoins (même branche « single » que blood/nursing merged) -->
-      <div
-        v-if="batchOfferFooter && isNursingOnlyBatch"
-        class="mt-auto shrink-0 border-t border-gray-100 px-4 py-2.5 dark:border-gray-800 sm:px-5"
-      >
-        <div class="flex flex-col gap-2 sm:flex-row sm:gap-3">
-          <UButton
-            color="error"
-            variant="soft"
-            size="sm"
-            class="min-h-11 flex-1 justify-center"
-            :loading="offerLoadingRefuse"
-            label="Refuser"
-            @click.stop="emit('refuseBatch')"
-          />
-          <UButton
-            color="primary"
-            size="sm"
-            class="min-h-11 flex-1 justify-center"
-            :loading="offerLoadingAccept"
-            label="Accepter"
-            @click.stop="emit('acceptBatch')"
-          />
-        </div>
+      <div v-if="(batchOfferFooter && isNursingOnlyBatch) || singleOfferFooter" :class="footerClass">
+        <UButton
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          :loading="offerLoadingRefuse"
+          label="Refuser"
+          @click.stop="singleOfferFooter ? emit('refuseOffer') : emit('refuseBatch')"
+        />
+        <UButton
+          size="sm"
+          :loading="offerLoadingAccept"
+          label="Accepter"
+          @click.stop="singleOfferFooter ? emit('acceptOffer') : emit('acceptBatch')"
+        />
       </div>
 
-      <!-- Footer Single -->
-      <div v-if="singleOfferFooter" class="mt-auto shrink-0 border-t border-gray-100 px-4 py-2.5 dark:border-gray-800 sm:px-5">
-        <div class="flex flex-col gap-2 sm:flex-row sm:gap-3">
-          <UButton
-            color="error"
-            variant="soft"
-            size="sm"
-            class="min-h-11 flex-1 justify-center"
-            :loading="offerLoadingRefuse"
-            label="Refuser"
-            @click.stop="emit('refuseOffer')"
-          />
-          <UButton
-            color="primary"
-            size="sm"
-            class="min-h-11 flex-1 justify-center"
-            :loading="offerLoadingAccept"
-            label="Accepter"
-            @click.stop="emit('acceptOffer')"
-          />
-        </div>
-      </div>
-
-      <!-- Actions optionnelles (ex. admin) : pile sur mobile, 50 / 50 en ligne depuis sm -->
-      <div
-        v-if="hasCardActionsSlot"
-        class="flex shrink-0 w-full flex-col gap-2 border-t border-gray-100 bg-gray-50/30 px-4 py-2.5 dark:border-gray-800 dark:bg-transparent sm:flex-row sm:px-5 sm:[&>*]:min-h-9 sm:[&>*]:flex-1"
-      >
+      <!-- Actions optionnelles (ex. admin) -->
+      <div v-if="hasCardActionsSlot" class="flex shrink-0 items-center justify-end gap-1 border-t border-line px-2 py-1.5 dark:border-gray-800">
         <slot name="cardActions" :appointment="singleDisplayAppointment" :base-path="basePath" />
       </div>
     </template>
-
-    <!-- Chevron indicatif (coin supérieur droit au survol) -->
-    <UIcon
-      name="i-lucide-chevron-right"
-      class="pointer-events-none absolute right-4 top-3 h-5 w-5 text-gray-300 opacity-0 transition-opacity group-hover:opacity-100 sm:right-5 sm:top-3 dark:text-gray-700"
-      aria-hidden="true"
-    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, useSlots } from 'vue';
 import { RouterLink } from 'vue-router';
-import { formatAvailabilityDisplayFr } from '~/utils/appointment-datetime-fr';
+import { formatSlotShortFr } from '~/utils/appointment-datetime-fr';
 import { appointmentDisplayStatus } from '~/utils/appointment-display-status';
 import {
   type AppointmentListRow,
@@ -297,7 +141,8 @@ const props = withDefaults(
   defineProps<{
     row: AppointmentListRow;
     basePath: string;
-    nurseCardBodyClass: string;
+    /** Dans un groupe « jour » : l'heure seule, la date est dans le titre du groupe. */
+    hideDate?: boolean;
     resolveCardHref: (appointment: any) => string | null;
     displayPatientName: (appointment: any) => string;
     displayAddress: (appointment: any) => string;
@@ -309,6 +154,7 @@ const props = withDefaults(
     categories?: CareCategoryRowMinimal[];
   }>(),
   {
+    hideDate: false,
     batchOfferFooter: false,
     singleOfferFooter: false,
     categories: () => [],
@@ -395,22 +241,39 @@ const batchCardClickAppointment = computed(() => {
 const { user: viewer } = useAuth();
 const displayStatus = (apt: Parameters<typeof appointmentDisplayStatus>[0]) => appointmentDisplayStatus(apt, viewer.value);
 
-function getStatusColor(status: string): any {
-  const colors: Record<string, string> = {
-    pending: 'warning', referred: 'info', confirmed: 'info', planned: 'info',
-    inProgress: 'primary', completed: 'success', canceled: 'error',
-    cancelled: 'error', refused: 'error', expired: 'neutral',
-  };
-  return colors[status] || 'neutral';
+const bodyClass =
+  'relative z-0 flex flex-1 flex-col gap-3 rounded-[18px] p-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-900';
+/** Pied d'offre : actions à droite, séparées du contenu par un trait fin. */
+const footerClass = 'flex shrink-0 items-center justify-end gap-1 border-t border-line px-4 py-3';
+
+const STATUS: Record<string, { label: string; color: 'warning' | 'info' | 'neutral' | 'error' }> = {
+  pending: { label: 'En attente', color: 'warning' },
+  referred: { label: 'Transmis', color: 'info' },
+  inProgress: { label: 'En cours', color: 'info' },
+  canceled: { label: 'Annulé', color: 'neutral' },
+  cancelled: { label: 'Annulé', color: 'neutral' },
+  refused: { label: 'Refusé', color: 'neutral' },
+  expired: { label: 'Expiré', color: 'neutral' },
+};
+/** L'état normal (confirmé, prévu, terminé) reste silencieux : seule la pastille d'un état à surveiller s'affiche. */
+const statusShown = (apt: any) => !!STATUS[displayStatus(apt)];
+const statusLabel = (apt: any) => STATUS[displayStatus(apt)]?.label ?? '';
+const statusColor = (apt: any) => STATUS[displayStatus(apt)]?.color ?? 'neutral';
+
+function whenLabel(apt: any): string {
+  const day = props.hideDate ? '' : formatDateCompact(apt?.scheduled_at);
+  const slot = formatSlotShortFr(apt?.form_data?.availability, apt?.scheduled_at);
+  return [day, slot].filter(Boolean).join(' · ') || 'Date à définir';
 }
 
-function getStatusLabel(status: string) {
-  const labels: Record<string, string> = {
-    pending: 'Attente', referred: 'Transmis', confirmed: 'Confirmé', planned: 'Prévu',
-    inProgress: 'En cours', completed: 'Terminé', canceled: 'Annulé',
-    cancelled: 'Annulé', refused: 'Refusé', expired: 'Expiré',
-  };
-  return labels[status] || status;
+/** Un seul soin lisible, les autres résumés par « +N ». */
+const firstCareLine = (apt: any): PatientRdvCatalogLine | null => catalogLinesForAppointment(apt)[0] ?? null;
+const moreCares = (apt: any) => Math.max(0, catalogLinesForAppointment(apt).length - 1);
+function careVisual(apt: any): { emoji?: string | null; imageSrc: string | null; iconName: string } {
+  const line = firstCareLine(apt);
+  if (!line) return { imageSrc: null, iconName: 'i-lucide-stethoscope' };
+  const b = catalogLineBadge(apt?.type, line);
+  return { emoji: b.emoji, imageSrc: b.imageSrc, iconName: b.iconName };
 }
 
 function formatDateCompact(date: string | undefined) {
@@ -445,9 +308,5 @@ function catalogLineBadge(
 
 function formatTime(date: string) {
   return new Date(date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-}
-
-function getCreneauHoraireLabel(appointment: any): string {
-  return formatAvailabilityDisplayFr(appointment.form_data?.availability, appointment.scheduled_at) || 'Non précisé';
 }
 </script>

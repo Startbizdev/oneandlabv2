@@ -3,8 +3,8 @@
     <template #pageHeader>
       <AppPageHeader
         :edge-bleed="false"
-        title="Mes missions assignées"
-        description="Prises de sang — rendez-vous qui vous sont assignés."
+        title="Rendez-vous"
+        description="Les prises de sang qui vous sont confiées."
       />
     </template>
     <AppointmentListPage
@@ -27,6 +27,6 @@ definePageMeta({
 });
 
 useHead({
-  title: 'Mes missions – Préleveur',
+  title: 'Rendez-vous – Cary',
 });
 </script>

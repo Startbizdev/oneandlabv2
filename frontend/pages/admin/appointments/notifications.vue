@@ -2,84 +2,71 @@
   <AppPageShell class="space-y-6">
     <template #pageHeader>
       <AppPageHeader
-        title="Notifications des rendez-vous"
-        description="Sélectionnez les rendez-vous et l’email à renvoyer aux personnes concernées."
+        title="Renvoi d’emails"
+        description="Choisissez des rendez-vous, puis l’email à renvoyer aux personnes concernées."
         :edge-bleed="false"
       />
     </template>
 
-    <section class="rounded-xl border border-default bg-default p-4 space-y-4">
-      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        <UFormField label="Type de RDV">
-          <USelect v-model="filters.type" :items="typeFilterOptions" value-key="value" class="w-full" />
-        </UFormField>
-        <UFormField label="Statut">
-          <USelect v-model="filters.status" :items="statusFilterOptions" value-key="value" class="w-full" />
-        </UFormField>
-        <UFormField label="Référence du rendez-vous">
-          <UInput v-model="filters.search" placeholder="Tout ou partie de la référence" class="w-full" @keydown.enter="loadAppointments(1)" />
-        </UFormField>
-        <div class="flex items-end gap-2">
-          <UButton color="primary" :loading="listLoading" @click="loadAppointments(1)">Filtrer</UButton>
-          <UButton variant="ghost" color="neutral" @click="resetFilters">Réinitialiser</UButton>
-        </div>
+    <!-- Filtres : appliqués dès qu'ils changent ; la référence se cherche à la frappe. -->
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <ListSearchInput v-model="filters.search" placeholder="Référence du rendez-vous" label="Rechercher par référence" class="w-full sm:max-w-sm" />
+      <div class="grid grid-cols-2 gap-2 sm:flex">
+        <USelect v-model="filters.type" :items="typeFilterOptions" value-key="value" aria-label="Type de rendez-vous" class="min-w-0 sm:w-44" />
+        <USelect v-model="filters.status" :items="statusFilterOptions" value-key="value" aria-label="Statut" class="min-w-0 sm:w-44" />
       </div>
-    </section>
+    </div>
 
-    <section class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-      <div class="xl:col-span-2 space-y-3">
+    <section class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div class="min-w-0 space-y-3">
         <div class="flex items-center justify-between gap-3">
-          <p class="text-sm text-muted">{{ selectedIds.length }} sélectionné(s) · {{ pagination.total }} RDV</p>
-          <UButton size="sm" variant="outline" :disabled="listLoading || !!listError || !rows.length" @click="toggleSelectAllPage">
-            {{ allPageSelected ? 'Tout désélectionner (page)' : 'Tout sélectionner (page)' }}
+          <p class="text-[13px] tabular-nums text-ink-soft">
+            {{ selectedIds.length }} sélectionné{{ selectedIds.length > 1 ? 's' : '' }} sur {{ pagination.total }}
+          </p>
+          <UButton color="neutral" variant="ghost" size="sm" :disabled="listLoading || !!listError || !rows.length" @click="toggleSelectAllPage">
+            {{ allPageSelected ? 'Tout désélectionner' : 'Tout sélectionner' }}
           </UButton>
         </div>
 
-        <div v-if="listLoading" role="status" aria-label="Chargement des rendez-vous" class="py-12 flex justify-center">
-          <UIcon name="i-lucide-loader-2" class="w-8 h-8 animate-spin text-primary" />
-        </div>
-        <div v-else-if="listError" role="alert" class="rounded-xl border border-default bg-default p-5 space-y-3">
-          <p class="font-medium">Rendez-vous indisponibles</p>
-          <p class="text-sm text-muted">{{ listError }}</p>
-          <UButton color="neutral" variant="outline" @click="loadAppointments(requestedPage)">Réessayer</UButton>
-        </div>
-        <UEmpty v-else-if="rows.length === 0" title="Aucun rendez-vous" description="Ajustez les filtres." />
-        <div v-else class="space-y-2">
-          <label
-            v-for="row in rows"
-            :key="row.id"
-            class="flex items-start gap-3 rounded-lg border border-default/50 p-3 cursor-pointer hover:bg-muted/20"
-          >
-            <UCheckbox :model-value="selectedIds.includes(row.id)" @update:model-value="(v) => toggleRow(row.id, v === true)" />
-            <div class="min-w-0 flex-1">
-            <p class="text-sm font-medium truncate">{{ row.type === 'nursing' ? 'Soins infirmiers' : 'Prélèvement' }}{{ row.creneau ? ` · ${formatAvailabilityDisplayFr(row.creneau)}` : '' }}</p>
-            <p class="text-xs text-muted font-mono truncate">{{ row.id }}</p>
-            <p class="text-xs text-muted mt-0.5">{{ formatRowMeta(row) }}</p>
-            </div>
-            <UBadge variant="subtle" size="xs">{{ statusFilterOptions.find(option => option.value === row.status)?.label || row.status }}</UBadge>
-          </label>
-        </div>
+        <ListSkeleton v-if="listLoading" label="Chargement des rendez-vous" />
+        <UAlert v-else-if="listError" color="error" variant="subtle" title="Impossible de charger les rendez-vous" :description="listError">
+          <template #actions><UButton color="neutral" variant="outline" @click="loadAppointments(requestedPage)">Réessayer</UButton></template>
+        </UAlert>
+        <UEmpty v-else-if="rows.length === 0" icon="i-lucide-calendar-x" title="Aucun rendez-vous" description="Aucun rendez-vous ne correspond à ces critères." />
+        <ul v-else class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+          <li v-for="row in rows" :key="row.id">
+            <label class="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-mist/60 dark:hover:bg-gray-900/40">
+              <UCheckbox :model-value="selectedIds.includes(String(row.id))" @update:model-value="(v) => toggleRow(row.id, v === true)" />
+              <span class="min-w-0 flex-1">
+                <span class="block truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ row.patient_display_name || 'Patient' }}</span>
+                <span class="block truncate text-[13px] tabular-nums text-ink-soft">{{ formatRowMeta(row) }}</span>
+                <span class="block truncate text-[12px] tabular-nums text-ink-faint">Réf. {{ String(row.id).slice(0, 8) }}</span>
+              </span>
+              <UBadge v-if="statusAttention(row.status)" :color="statusAttention(row.status)!.color" variant="subtle" :label="statusAttention(row.status)!.label" class="shrink-0" />
+            </label>
+          </li>
+        </ul>
 
-        <div v-if="pagination.pages > 1 && !listError" class="flex items-center justify-between pt-2">
-          <UButton size="sm" variant="outline" :disabled="listLoading || pagination.page <= 1" @click="loadAppointments(pagination.page - 1)">
+        <div v-if="pagination.pages > 1 && !listError" class="flex items-center justify-between">
+          <UButton color="neutral" variant="outline" size="sm" icon="i-lucide-chevron-left" :disabled="listLoading || pagination.page <= 1" @click="loadAppointments(pagination.page - 1)">
             Précédent
           </UButton>
-          <span class="text-xs text-muted">Page {{ pagination.page }} / {{ pagination.pages }}</span>
-          <UButton size="sm" variant="outline" :disabled="listLoading || pagination.page >= pagination.pages" @click="loadAppointments(pagination.page + 1)">
+          <span class="text-[13px] tabular-nums text-ink-soft">Page {{ pagination.page }} sur {{ pagination.pages }}</span>
+          <UButton color="neutral" variant="outline" size="sm" trailing-icon="i-lucide-chevron-right" :disabled="listLoading || pagination.page >= pagination.pages" @click="loadAppointments(pagination.page + 1)">
             Suivant
           </UButton>
         </div>
       </div>
 
-      <aside class="min-w-0 rounded-xl border border-default/60 bg-default p-4 space-y-4 h-fit xl:sticky xl:top-24">
-        <h2 class="text-sm font-semibold">Email à renvoyer</h2>
-        <UFormField label="Type d'email">
+      <aside class="h-fit min-w-0 space-y-4 rounded-[18px] bg-mist p-4 xl:sticky xl:top-24 dark:bg-gray-900">
+        <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">Email à renvoyer</h2>
+        <UFormField label="Type d’email">
           <USelect v-model="notificationType" :items="notificationTypeOptions" value-key="value" class="w-full" />
         </UFormField>
         <UFormField
           v-if="notificationType === 'new_appointment_pro'"
           label="Professionnels destinataires"
-          help="Sans sélection, l’email sera envoyé aux professionnels de la zone et aux personnes assignées."
+          help="Sans sélection, l’email part aux professionnels de la zone et aux personnes assignées."
         >
           <USelectMenu
             v-model="recipientProfileIds"
@@ -91,27 +78,25 @@
             placeholder="Tous les professionnels concernés"
             class="w-full"
             :filter-fields="['label']"
-            :search-input="{ placeholder: 'Filtrer…' }"
+            :search-input="{ placeholder: 'Filtrer' }"
           />
           <div v-if="recipientsError" role="alert" class="mt-2 space-y-2">
-            <p class="text-sm text-error">{{ recipientsError }}</p>
-            <UButton color="neutral" variant="outline" :loading="recipientsLoading" @click="loadRecipients">Recharger les destinataires</UButton>
+            <p class="text-[13px] text-error">{{ recipientsError }}</p>
+            <UButton color="neutral" variant="outline" size="sm" :loading="recipientsLoading" @click="loadRecipients">Recharger les destinataires</UButton>
           </div>
         </UFormField>
-        <p class="text-xs text-muted">
-          Aperçu : {{ selectedIds.length || 0 }} RDV
-          <template v-if="notificationType === 'new_appointment_pro' && recipientProfileIds.length">
-            × {{ recipientProfileIds.length }} destinataire(s)
-          </template>
+        <p class="text-[13px] tabular-nums text-ink-soft">
+          {{ selectedIds.length || 0 }} rendez-vous<template v-if="notificationType === 'new_appointment_pro' && recipientProfileIds.length"> × {{ recipientProfileIds.length }} destinataire{{ recipientProfileIds.length > 1 ? 's' : '' }}</template>
         </p>
         <UButton
           block
           color="primary"
+          icon="i-lucide-send"
           :loading="sending"
           :disabled="!selectedIds.length || !notificationType || sending || (notificationType === 'new_appointment_pro' && (recipientsLoading || !!recipientsError))"
           @click="submitResend"
         >
-          Renvoyer
+          Renvoyer l’email
         </UButton>
       </aside>
     </section>
@@ -120,7 +105,7 @@
 
 <script setup lang="ts">
 import { apiFetch } from '~/utils/api';
-import { formatAvailabilityDisplayFr } from '~/utils/appointment-datetime-fr';
+import { formatSlotShortFr } from '~/utils/appointment-datetime-fr';
 import { fetchAllUsers, sortUsersByLabel, userDisplayLabel } from '~/utils/fetch-all-users';
 
 definePageMeta({
@@ -129,29 +114,29 @@ definePageMeta({
   role: 'super_admin',
 });
 
-useHead({ title: 'Renvoi notifications RDV – Admin' });
+useHead({ title: 'Renvoi d’emails – Cary' });
 
 const toast = useAppToast();
 const route = useRoute();
 
 const notificationTypeOptions = [
-  { label: 'RDV créé (patient)', value: 'appointment_created' },
+  { label: 'Rendez-vous créé (patient)', value: 'appointment_created' },
   { label: 'Confirmation (patient)', value: 'appointment_confirmation' },
   { label: 'Annulation (patient)', value: 'appointment_canceled_patient' },
-  { label: 'Nouvelle demande (pro/infirmier/labo)', value: 'new_appointment_pro' },
+  { label: 'Nouvelle demande (professionnels)', value: 'new_appointment_pro' },
   { label: 'Assignation préleveur', value: 'assigned_to_preleveur' },
-  { label: 'Invitation avis', value: 'review_invitation' },
+  { label: 'Invitation à donner un avis', value: 'review_invitation' },
   { label: 'Résultats disponibles', value: 'results_ready' },
 ];
 
 const typeFilterOptions = [
-  { label: 'Tous', value: 'all' },
+  { label: 'Tous les types', value: 'all' },
   { label: 'Soins infirmiers', value: 'nursing' },
   { label: 'Prélèvement', value: 'blood_test' },
 ];
 
 const statusFilterOptions = [
-  { label: 'Tous', value: 'all' },
+  { label: 'Tous les statuts', value: 'all' },
   { label: 'En attente', value: 'pending' },
   { label: 'Confirmé', value: 'confirmed' },
   { label: 'Planifié', value: 'planned' },
@@ -186,12 +171,36 @@ const allPageSelected = computed(
   () => rows.value.length > 0 && rows.value.every((r) => selectedIds.value.includes(String(r.id))),
 );
 
+/** « Soins infirmiers · 10 déc. · 19:00–20:00 » (heure France transmise telle quelle). */
 function formatRowMeta(row: any): string {
-  const parts = [];
-  if (row.scheduled_at) parts.push(String(row.scheduled_at).slice(0, 16).replace('T', ' '));
-  if (row.patient_display_name) parts.push(row.patient_display_name);
-  return parts.join(' · ') || '—';
+  const parts: string[] = [row.type === 'nursing' ? 'Soins infirmiers' : 'Prélèvement'];
+  const raw = row.scheduled_at ? String(row.scheduled_at) : '';
+  const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) {
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    parts.push(d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }));
+  }
+  const slot = formatSlotShortFr(row.creneau, row.scheduled_at ?? null);
+  if (slot) parts.push(slot);
+  return parts.join(' · ');
 }
+
+/** Pastille seulement pour ce qui demande l'attention (règle commune). */
+function statusAttention(status: string): { label: string; color: 'warning' | 'info' | 'neutral' } | null {
+  const map: Record<string, { label: string; color: 'warning' | 'info' | 'neutral' }> = {
+    pending: { label: 'En attente', color: 'warning' },
+    inProgress: { label: 'En cours', color: 'info' },
+    canceled: { label: 'Annulé', color: 'neutral' },
+  };
+  return map[status] ?? null;
+}
+
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
+watch(() => [filters.type, filters.status], () => loadAppointments(1));
+watch(() => filters.search, () => {
+  if (searchTimer) clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => loadAppointments(1), 300);
+});
 
 function toggleRow(id: string, checked: boolean) {
   const key = String(id);

@@ -25,5 +25,5 @@ definePageMeta({
   role: 'lab',
 });
 
-useHead({ title: 'Nouveau rendez-vous – Laboratoire' });
+useHead({ title: 'Nouveau rendez-vous – Cary' });
 </script>

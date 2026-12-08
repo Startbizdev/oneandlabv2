@@ -8,7 +8,7 @@
               <UIcon name="i-lucide-history" class="h-4 w-4" />
             </span>
             <div>
-              <h2 class="text-lg font-normal text-gray-950 dark:text-white">
+              <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">
                 Historique patient
               </h2>
               <p class="text-xs text-gray-500 dark:text-gray-400">

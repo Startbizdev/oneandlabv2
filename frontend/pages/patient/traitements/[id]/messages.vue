@@ -4,7 +4,7 @@
 
 <script setup lang="ts">
 definePageMeta({
-  layout: 'dashboard',
+  layout: 'patient',
   middleware: ['auth', 'role'],
   role: 'patient',
 });
@@ -12,5 +12,5 @@ definePageMeta({
 const route = useRoute();
 const orderId = computed(() => String(route.params.id ?? ''));
 
-useHead({ title: 'Messages – Commande pharmacie' });
+useHead({ title: 'Messages – Cary' });
 </script>

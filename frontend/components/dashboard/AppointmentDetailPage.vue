@@ -1,9 +1,11 @@
 <template>
   <div class="space-y-6 rdv-no-mobile-zoom">
-    <h1 class="sr-only">Détails du rendez-vous</h1>
-    <div v-if="loading" class="flex flex-col items-center justify-center py-16">
-      <UIcon name="i-lucide-loader-2" class="w-10 h-10 animate-spin text-primary-500 mb-4" />
-      <p class="text-gray-500 dark:text-gray-400">Chargement des détails...</p>
+    <div v-if="loading" class="space-y-6" aria-busy="true" aria-label="Chargement du rendez-vous">
+      <div class="h-8 w-56 animate-pulse rounded-lg bg-mist" />
+      <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div class="h-80 animate-pulse rounded-[18px] bg-mist xl:col-span-2" />
+        <div class="h-48 animate-pulse rounded-[18px] bg-mist" />
+      </div>
     </div>
 
     <UEmpty
@@ -15,35 +17,30 @@
     />
 
     <div v-else class="space-y-6">
-      <div class="mb-4 flex w-full min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+      <!-- En-tête : retour (mobile, le fil d'Ariane prend le relais sur grand écran), puis le patient et l'état. -->
+      <div class="flex min-w-0 flex-col gap-2">
         <UButton
           :to="backListPath"
           color="neutral"
-          variant="outline"
+          variant="ghost"
           size="sm"
           leading-icon="i-lucide-arrow-left"
-          class="w-fit shrink-0"
-        >
-          Retour à la liste
-        </UButton>
-        <div
-          v-if="appointment && !batchIsMulti"
-          class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5"
-        >
-          <PatientUrgencyBadge :appointment="appointment" />
-          <UBadge
-            :color="appointmentDetailBadgeStatusColor(appointmentDisplayStatus(appointment, user))"
-            variant="subtle"
-            size="sm"
-            :label="appointmentDetailBadgeStatusLabel(appointmentDisplayStatus(appointment, user))"
-          />
-          <UBadge
-            :color="appointment.type === 'blood_test' ? 'error' : 'info'"
-            variant="subtle"
-            size="sm"
-            :leading-icon="appointment.type === 'blood_test' ? 'i-lucide-syringe' : 'i-lucide-stethoscope'"
-            :label="appointmentDetailBadgeTypeLabel(appointment.type)"
-          />
+          class="-ml-2 w-fit md:hidden"
+          label="Rendez-vous"
+        />
+        <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+          <h1 class="min-w-0 font-display text-2xl font-bold text-ink md:text-[28px] dark:text-white">
+            {{ detailTitle }}
+          </h1>
+          <div v-if="appointment && !batchIsMulti" class="flex flex-wrap items-center gap-1.5">
+            <PatientUrgencyBadge :appointment="appointment" />
+            <UBadge
+              v-if="statusNeedsAttention(appointmentDisplayStatus(appointment, user))"
+              :color="appointmentDetailBadgeStatusColor(appointmentDisplayStatus(appointment, user))"
+              variant="subtle"
+              :label="appointmentDetailBadgeStatusLabel(appointmentDisplayStatus(appointment, user))"
+            />
+          </div>
         </div>
       </div>
 
@@ -305,6 +302,9 @@
           class="overflow-hidden"
           :ui="{ body: 'p-0 sm:p-0' }"
         >
+          <template #header>
+            <CardHeader title="Documents" description="Pièces du patient et documents liés à ce rendez-vous." />
+          </template>
           <RdvDocumentsEmbeddedProvide>
             <slot
               name="documentsCard"
@@ -354,6 +354,11 @@ import { parseAppointmentAccessResponse } from '~/utils/appointment-access-respo
 import { CANCELLATION_REASONS } from '~/config/cancellation-reasons';
 import { canViewCancellationPhoto } from '~/utils/appointment-cancellation';
 
+/** Pastille d'état seulement quand il demande l'attention (confirmé, terminé : rien à signaler). */
+function statusNeedsAttention(status: unknown): boolean {
+  return !['confirmed', 'completed', 'planned'].includes(String(status ?? ''));
+}
+
 const props = withDefaults(
   defineProps<{
     basePath: string;
@@ -402,8 +407,8 @@ const detailKvRow =
   'grid grid-cols-1 gap-x-4 gap-y-1 px-4 py-3 sm:px-6 sm:grid-cols-[minmax(9.5rem,11rem)_minmax(0,1fr)] sm:items-start sm:py-2.5';
 const detailKvRowCenter =
   'grid grid-cols-1 gap-x-4 gap-y-1 px-4 py-3 sm:px-6 sm:grid-cols-[minmax(9.5rem,11rem)_minmax(0,1fr)] sm:items-center sm:py-2.5';
-const detailKvLabel = 'text-[11px] font-semibold uppercase tracking-wide text-muted shrink-0 pt-0.5';
-const detailKvLabelTight = 'text-[11px] font-semibold uppercase tracking-wide text-muted shrink-0';
+const detailKvLabel = 'text-[13px] text-ink-soft shrink-0 pt-0.5';
+const detailKvLabelTight = 'text-[13px] text-ink-soft shrink-0';
 
 /** Badges statut / type : barre au-dessus de la grille (à droite du bouton Retour). */
 function appointmentDetailBadgeStatusColor(
@@ -617,6 +622,12 @@ const batchAppointmentsSorted = computed(() => {
 
 /** Lot multi-soins : une seule carte tableau partagée (sinon une carte par RDV). */
 const batchIsMulti = computed(() => batchAppointmentsSorted.value.length > 1);
+/** Titre visible : la personne soignée (ou « Rendez-vous » si le nom manque ou pour un lot). */
+const detailTitle = computed(() => {
+  const label = breadcrumbDetailLabel.value;
+  return label && label !== 'Détails' ? label : 'Rendez-vous';
+});
+useHead({ title: 'Rendez-vous – Cary' });
 
 /** Lot tout prélèvement : titres uniformes (#) patient + pro/admin/nurse/lab. */
 const mergedHomogeneousBloodBatch = computed(

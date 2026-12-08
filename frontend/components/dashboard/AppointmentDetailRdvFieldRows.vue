@@ -42,7 +42,7 @@
     <!-- Fiche lot patient : chaque acte infirmier avec ses options, puis champs communs au RDV -->
     <template v-if="isNursingDetailsGroupedLayout">
       <div :class="kvRow">
-        <div :class="kvLabel">Date & heure</div>
+        <div :class="kvLabel">Date et heure</div>
         <div class="min-w-0 flex flex-wrap items-center gap-2">
           <p
             class="min-w-0 text-sm font-medium tabular-nums text-gray-900 dark:text-white"
@@ -179,7 +179,7 @@
 
     <template v-else-if="isBloodDetailsGroupedLayout">
       <div :class="kvRow">
-        <div :class="kvLabel">Date & heure</div>
+        <div :class="kvLabel">Date et heure</div>
         <div class="min-w-0 flex flex-wrap items-center gap-2">
           <p
             class="min-w-0 text-sm font-medium tabular-nums text-gray-900 dark:text-white"
@@ -203,7 +203,7 @@
               <UBadge
                 size="sm"
                 variant="subtle"
-                color="error"
+                color="neutral"
                 class="max-w-full inline-flex items-center gap-1.5 border-0 font-semibold shadow-none ring-1 ring-black/5 dark:ring-white/10 py-1 pl-1.5 pr-2.5"
               >
                 <CareCategoryVisual
@@ -306,7 +306,7 @@
       </div>
     </div>
     <div :class="kvRow">
-      <div :class="kvLabel">Date & heure</div>
+      <div :class="kvLabel">Date et heure</div>
       <div class="min-w-0 flex flex-wrap items-center gap-2">
         <p
           class="min-w-0 text-sm font-medium tabular-nums text-gray-900 dark:text-white"
@@ -338,7 +338,7 @@
         <UBadge
           v-for="(item, idx) in bloodTestItems"
           :key="`${item.id ?? item.category_id ?? 'prest'}-${idx}`"
-          color="error"
+          color="neutral"
           variant="subtle"
           size="sm"
           class="max-w-full inline-flex items-center gap-1.5 border-0 font-semibold shadow-none ring-1 ring-black/5 dark:ring-white/10 py-1 pl-1.5 pr-2.5"
@@ -359,18 +359,9 @@
       :class="kvRow"
     >
       <div :class="kvLabel">Soins prévus</div>
-      <div class="min-w-0 flex flex-wrap gap-1.5">
-        <UBadge
-          v-for="(item, idx) in nursingItems"
-          :key="`${item.id ?? item.category_id ?? 'soin'}-${idx}`"
-          color="info"
-          variant="subtle"
-          size="sm"
-          class="max-w-full"
-        >
-          <span class="truncate">{{ nursingItemDisplayLabel(item) }}</span>
-        </UBadge>
-      </div>
+      <p class="min-w-0 text-sm font-medium text-ink dark:text-white">
+        {{ nursingItems.map((item) => nursingItemDisplayLabel(item)).join(', ') }}
+      </p>
     </div>
     <div
       v-else-if="appt.category_name && showAppointmentCategoryNameRow"
@@ -539,7 +530,7 @@
               <UBadge
                 size="sm"
                 variant="subtle"
-                color="error"
+                color="neutral"
                 class="max-w-full inline-flex items-center gap-1.5 border-0 font-semibold shadow-none ring-1 ring-black/5 dark:ring-white/10 py-1 pl-1.5 pr-2.5"
               >
                 <CareCategoryVisual
@@ -652,7 +643,7 @@ const props = withDefaults(
 
 const kvRow =
   'grid grid-cols-1 gap-x-4 gap-y-1 px-4 py-3 sm:px-6 sm:grid-cols-[minmax(9.5rem,11rem)_minmax(0,1fr)] sm:items-start sm:py-2.5';
-const kvLabel = 'text-[11px] font-semibold uppercase tracking-wide text-muted shrink-0 pt-0.5';
+const kvLabel = 'text-[13px] text-ink-soft shrink-0 pt-0.5';
 
 const config = useRuntimeConfig();
 

@@ -4,15 +4,13 @@
       <template v-if="$slots.actions" #actions><slot name="actions" /></template>
     </AppPageHeader>
 
-    <UAlert v-if="error" color="error" variant="soft" :title="error" />
+    <UAlert v-if="error" color="error" variant="subtle" :title="error" />
 
+    <!-- Chiffres clés : tuiles du système commun ; une tuile cliquable mène à la liste filtrée. -->
     <section v-if="loading || statsCards.length" aria-label="Votre activité en chiffres" :aria-busy="loading">
-      <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-3">
         <template v-if="loading">
-          <div v-for="i in 4" :key="i" class="space-y-4 rounded-2xl border border-default bg-white p-4 dark:bg-gray-950" aria-hidden="true">
-            <div class="h-4 w-24 animate-pulse rounded bg-gray-100 dark:bg-gray-800" />
-            <div class="h-8 w-12 animate-pulse rounded bg-gray-100 dark:bg-gray-800" />
-          </div>
+          <div v-for="i in 4" :key="i" class="h-[84px] animate-pulse rounded-[18px] bg-mist dark:bg-gray-900" aria-hidden="true" />
           <span class="sr-only" role="status">Chargement des indicateurs</span>
         </template>
         <template v-else>
@@ -21,24 +19,21 @@
             v-for="card in statsCards"
             :key="card.title"
             v-bind="card.to ? { to: card.to } : {}"
-            class="group min-w-0 rounded-2xl border border-gray-200 bg-white p-4 text-left transition-colors sm:p-5 dark:border-gray-800 dark:bg-gray-950"
-            :class="card.to ? 'hover:border-primary-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600' : ''"
+            class="group flex min-w-0 flex-col justify-between rounded-[18px] bg-mist p-4 text-left transition-colors dark:bg-gray-900"
+            :class="card.to ? 'hover:bg-[#eaefed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900 dark:hover:bg-gray-800' : ''"
           >
-            <div class="flex items-start justify-between gap-2">
-              <span class="text-sm font-medium leading-snug text-gray-600 dark:text-gray-400">{{ card.title }}</span>
-              <UIcon :name="card.icon" class="size-4 shrink-0 text-gray-400" aria-hidden="true" />
-            </div>
-            <div class="mt-3 flex items-end justify-between gap-2">
-              <span class="break-words text-3xl font-semibold tabular-nums tracking-tight text-gray-950 dark:text-white">{{ card.value }}</span>
-              <UIcon v-if="card.to" name="i-lucide-arrow-up-right" class="size-4 text-gray-400 group-hover:text-primary-700 dark:group-hover:text-primary-300" aria-hidden="true" />
-            </div>
+            <span class="flex items-center justify-between gap-2 text-[13px] text-ink-soft dark:text-gray-400">
+              {{ card.title }}
+              <UIcon v-if="card.to" name="i-lucide-arrow-up-right" class="size-4 shrink-0 text-ink-faint opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true" />
+            </span>
+            <span class="mt-1 block font-display text-2xl font-bold tabular-nums text-ink dark:text-white">{{ card.value }}</span>
           </component>
         </template>
       </div>
     </section>
 
     <div class="grid min-w-0 grid-cols-1 items-start gap-6" :class="$slots.sidebar ? 'xl:grid-cols-[minmax(0,1fr)_18rem]' : ''">
-      <div class="min-w-0 space-y-6"><slot name="main" /></div>
+      <div class="min-w-0 space-y-10"><slot name="main" /></div>
       <aside v-if="$slots.sidebar" class="min-w-0 space-y-6" aria-label="Outils de votre espace"><slot name="sidebar" /></aside>
     </div>
   </div>
@@ -47,9 +42,6 @@
 <script setup lang="ts">
 import { NuxtLink } from '#components'
 export interface StatsCard {
-  icon: string
-  iconBg: string
-  iconColor: string
   value: string | number
   title: string
   to?: string | null

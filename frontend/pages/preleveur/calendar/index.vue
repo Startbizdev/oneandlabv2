@@ -3,8 +3,8 @@
     <template #pageHeader>
       <AppPageHeader
         :edge-bleed="false"
-        title="Mon calendrier"
-        description="Vue d'ensemble de vos rendez-vous"
+        title="Calendrier"
+        description="Vos rendez-vous, mois par mois."
       />
     </template>
     <CalendarPage base-path="/preleveur" :show-new-appointment-button="false" />
@@ -19,6 +19,6 @@ definePageMeta({
 });
 
 useHead({
-  title: 'Calendrier – Préleveur',
+  title: 'Calendrier – Cary',
 });
 </script>

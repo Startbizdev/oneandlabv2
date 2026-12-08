@@ -1,24 +1,18 @@
 <template>
-  <div class="flex flex-col h-[calc(100dvh-var(--app-banner-height,0px))] bg-app-canvas dark:bg-gray-950" @keydown.esc="mobileSidebarOpen = false">
+  <div class="flex flex-col h-[calc(100dvh-var(--app-banner-height,0px))] bg-white dark:bg-gray-950" @keydown.esc="mobileSidebarOpen = false">
     <a href="#workspace-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[1100] focus:rounded-xl focus:bg-white focus:px-4 focus:py-3 focus:text-gray-900">Aller au contenu</a>
-    <ClientOnly>
-      <SubscriptionBanner />
-      <template #fallback>
-        <div class="w-full h-0" aria-hidden="true" />
-      </template>
-    </ClientOnly>
     <div class="flex flex-1 min-h-0">
     <!-- Sidebar -->
     <aside
       id="workspace-navigation"
       :class="[
         /* Largeur rail fixe : min/max + shrink-0 + overflow-x évite que le flex ou le contenu « élargisse » la colonne (bug flex min-width:auto). */
-        'flex flex-col bg-white dark:bg-gray-950 border-r border-gray-200 dark:border-gray-800 w-[var(--workspace-nav-width)] min-w-[var(--workspace-nav-width)] max-w-[var(--workspace-nav-width)] shrink-0 overflow-x-hidden fixed md:static inset-y-0 left-0 z-[1000] md:z-auto transition-transform duration-300 ease-in-out',
+        'flex flex-col bg-white dark:bg-gray-950 border-r border-line dark:border-gray-800 w-[var(--workspace-nav-width)] min-w-[var(--workspace-nav-width)] max-w-[var(--workspace-nav-width)] shrink-0 overflow-x-hidden fixed md:static inset-y-0 left-0 z-[1000] md:z-auto transition-transform duration-300 ease-in-out',
         mobileSidebarOpen ? 'translate-x-0 visible' : '-translate-x-full invisible md:visible md:translate-x-0'
       ]"
     >
       <!-- Header Sidebar -->
-      <div class="flex h-[60px] w-full items-center justify-center border-b border-gray-200 px-2">
+      <div class="flex h-[60px] w-full items-center px-4">
         <NuxtLink
           to="/"
           class="rounded-lg px-1 py-1.5 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:hover:bg-gray-900/60 dark:focus-visible:ring-offset-gray-950"
@@ -37,56 +31,22 @@
       </div>
 
       <!-- Navigation -->
-      <div class="flex-1 overflow-y-auto overflow-x-hidden sidebar-scroll">
+      <div class="flex flex-1 flex-col overflow-y-auto overflow-x-hidden sidebar-scroll">
         <!-- Navigation principale : icône et libellé, fond de sélection discret. -->
         <ClientOnly>
-          <nav class="flex-1 px-2 py-3" aria-label="Navigation principale">
+          <nav class="flex-1 px-3 py-2" aria-label="Navigation principale">
             <ul class="flex flex-col gap-0.5">
               <li v-for="item in navigationItems[0]" :key="item.to">
-                <NuxtLink
+                <WorkspaceNavLink
                   :to="item.to"
-                  @click="(e) => handleSidebarNavigate(e, item.to)"
-                  :class="[
-                    'group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors duration-200 ease-in-out',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-950',
-                    'active:scale-[0.98]',
-                    item.active ? 'bg-primary-50 dark:bg-primary-950/40' : 'hover:bg-gray-50 dark:hover:bg-gray-900/60',
-                  ]"
-                  :aria-current="item.active ? 'page' : undefined"
-                  :aria-busy="sidebarPendingTo === item.to && isSidebarCalendarLink(item.to) ? 'true' : undefined"
+                  :label="item.label"
+                  :icon="sidebarNavIcon(item)"
+                  :active="item.active"
+                  :busy="sidebarPendingTo === item.to && isSidebarCalendarLink(item.to)"
+                  :count="item.to === '/nurse/demandes' ? nurseDemandesSidebarBadge : 0"
                   :title="item.to === '/nurse/demandes' && nurseDemandesSidebarBadge > 0 ? `${nurseDemandesSidebarBadge} soin(s) à accepter` : undefined"
-                >
-                  <span class="relative inline-flex shrink-0">
-                    <UIcon
-                      :name="sidebarNavIcon(item)"
-                      :class="[
-                        'h-5 w-5 transition-colors duration-200',
-                        sidebarPendingTo === item.to && isSidebarCalendarLink(item.to) ? 'animate-spin' : '',
-                        item.active
-                          ? 'text-primary-600 dark:text-primary-400'
-                          : 'text-gray-500 group-hover:text-primary-600 dark:text-gray-400 dark:group-hover:text-primary-400',
-                      ]"
-                      aria-hidden="true"
-                    />
-                    <span
-                      v-if="item.to === '/nurse/demandes' && nurseDemandesSidebarBadge > 0"
-                      class="absolute -right-2 -top-1 flex min-h-[1rem] min-w-[1rem] items-center justify-center rounded-full bg-red-500 px-0.5 text-[9px] font-bold leading-none text-white shadow-sm tabular-nums"
-                      aria-hidden="true"
-                    >
-                      {{ nurseDemandesSidebarBadge > 99 ? '99+' : nurseDemandesSidebarBadge }}
-                    </span>
-                  </span>
-                  <span
-                    class="min-w-0 break-words text-sm font-medium leading-snug transition-colors duration-200"
-                    :class="
-                      item.active
-                        ? 'border-primary-600 text-gray-900 dark:border-primary-400 dark:text-white'
-                        : 'border-transparent text-gray-600 group-hover:border-primary-600/35 group-hover:text-primary-700 dark:text-gray-400 dark:group-hover:border-primary-400/40 dark:group-hover:text-primary-300'
-                    "
-                  >
-                    {{ item.label }}
-                  </span>
-                </NuxtLink>
+                  @click="(e: MouseEvent) => handleSidebarNavigate(e, item.to)"
+                />
               </li>
             </ul>
           </nav>
@@ -94,55 +54,21 @@
           <!-- Navigation secondaire -->
           <nav
             v-if="navigationItems[1]?.length"
-            class="border-t border-gray-200 px-2 py-3"
-            aria-label="Navigation secondaire"
+            class="border-t border-line px-3 py-2"
+            aria-label="Compte"
           >
             <ul class="flex flex-col gap-0.5">
               <li v-for="item in navigationItems[1]" :key="item.to">
-                <NuxtLink
+                <WorkspaceNavLink
                   :to="item.to"
-                  @click="(e) => handleSidebarNavigate(e, item.to)"
-                  :class="[
-                    'group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors duration-200 ease-in-out',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-950',
-                    'active:scale-[0.98]',
-                    item.active ? 'bg-primary-50 dark:bg-primary-950/40' : 'hover:bg-gray-50 dark:hover:bg-gray-900/60',
-                  ]"
-                  :aria-current="item.active ? 'page' : undefined"
-                  :aria-busy="sidebarPendingTo === item.to && isSidebarCalendarLink(item.to) ? 'true' : undefined"
+                  :label="item.label"
+                  :icon="sidebarNavIcon(item)"
+                  :active="item.active"
+                  :busy="sidebarPendingTo === item.to && isSidebarCalendarLink(item.to)"
+                  :count="item.to === '/nurse/demandes' ? nurseDemandesSidebarBadge : 0"
                   :title="item.to === '/nurse/demandes' && nurseDemandesSidebarBadge > 0 ? `${nurseDemandesSidebarBadge} soin(s) à accepter` : undefined"
-                >
-                  <span class="relative inline-flex shrink-0">
-                    <UIcon
-                      :name="sidebarNavIcon(item)"
-                      :class="[
-                        'h-5 w-5 transition-colors duration-200',
-                        sidebarPendingTo === item.to && isSidebarCalendarLink(item.to) ? 'animate-spin' : '',
-                        item.active
-                          ? 'text-primary-600 dark:text-primary-400'
-                          : 'text-gray-500 group-hover:text-primary-600 dark:text-gray-400 dark:group-hover:text-primary-400',
-                      ]"
-                      aria-hidden="true"
-                    />
-                    <span
-                      v-if="item.to === '/nurse/demandes' && nurseDemandesSidebarBadge > 0"
-                      class="absolute -right-2 -top-1 flex min-h-[1rem] min-w-[1rem] items-center justify-center rounded-full bg-red-500 px-0.5 text-[9px] font-bold leading-none text-white shadow-sm tabular-nums"
-                      aria-hidden="true"
-                    >
-                      {{ nurseDemandesSidebarBadge > 99 ? '99+' : nurseDemandesSidebarBadge }}
-                    </span>
-                  </span>
-                  <span
-                    class="min-w-0 break-words text-sm font-medium leading-snug transition-colors duration-200"
-                    :class="
-                      item.active
-                        ? 'border-primary-600 text-gray-900 dark:border-primary-400 dark:text-white'
-                        : 'border-transparent text-gray-600 group-hover:border-primary-600/35 group-hover:text-primary-700 dark:text-gray-400 dark:group-hover:border-primary-400/40 dark:group-hover:text-primary-300'
-                    "
-                  >
-                    {{ item.label }}
-                  </span>
-                </NuxtLink>
+                  @click="(e: MouseEvent) => handleSidebarNavigate(e, item.to)"
+                />
               </li>
             </ul>
           </nav>
@@ -153,6 +79,9 @@
           </template>
         </ClientOnly>
       </div>
+      <ClientOnly>
+        <SubscriptionBanner />
+      </ClientOnly>
     </aside>
 
     <!-- Overlay pour mobile (juste sous la sidebar, au-dessus du contenu / cartes) -->
@@ -164,13 +93,13 @@
 
     <!-- Zone principale : header et page dans le même flux scroll (pas de bandeau « collé » au-dessus) -->
     <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-      <main class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-app-canvas dark:bg-gray-950">
-        <header class="relative z-50 shrink-0 overflow-visible bg-white border-b border-gray-200 px-4 md:px-6 h-[60px] flex items-center">
+      <main class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white dark:bg-gray-950">
+        <header class="relative z-50 shrink-0 overflow-visible bg-white px-4 md:px-8 h-[60px] flex items-center">
           <div class="flex w-full min-w-0 items-center justify-between gap-3 sm:gap-4">
           <!-- Menu mobile -->
           <button
             @click="mobileSidebarOpen = !mobileSidebarOpen"
-            class="md:hidden shrink-0 h-11 w-11 flex items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
+            class="md:hidden shrink-0 h-11 w-11 flex items-center justify-center rounded-full text-ink-soft hover:bg-mist transition-colors"
             aria-label="Ouvrir le menu"
             aria-controls="workspace-navigation"
             :aria-expanded="mobileSidebarOpen"
@@ -181,36 +110,24 @@
           <!-- Mobile : occupe l’espace entre menu et actions (fil d’Ariane masqué) -->
           <div class="min-w-0 flex-1 md:hidden" aria-hidden="true" />
 
-          <!-- Breadcrumb : masqué sur mobile pour éviter chevauchement -->
+          <!-- Fil d'Ariane : seulement sur une page de second niveau (le titre de page suffit au premier niveau). -->
           <ClientOnly>
-            <nav class="hidden md:flex items-center gap-2 flex-1 min-w-0" aria-label="Breadcrumb">
+            <nav v-if="showBreadcrumb" class="hidden md:flex items-center gap-1.5 flex-1 min-w-0" aria-label="Fil d’Ariane">
               <template v-for="(item, index) in breadcrumbItems" :key="index">
                 <NuxtLink
                   v-if="item.to && index < breadcrumbItems.length - 1"
                   :to="item.to"
-                  class="flex items-center gap-2 text-sm text-gray-600 hover:text-primary-600 transition-colors shrink-0"
+                  class="shrink-0 truncate rounded-full px-2 py-1 text-sm text-ink-soft transition-colors hover:bg-mist hover:text-ink"
                 >
-                  <UIcon v-if="item.icon" :name="item.icon" class="h-4 w-4 shrink-0" />
-                  <span class="truncate">{{ item.label }}</span>
+                  {{ item.label }}
                 </NuxtLink>
-                <span
-                  v-else
-                  class="flex items-center gap-2 text-sm font-medium text-gray-900 min-w-0"
-                >
-                  <UIcon v-if="item.icon" :name="item.icon" class="h-4 w-4 shrink-0" />
-                  <span class="truncate">{{ item.label }}</span>
-                </span>
-                <UIcon
-                  v-if="index < breadcrumbItems.length - 1"
-                  name="i-lucide-chevron-right"
-                  class="h-4 w-4 text-gray-400 mx-1 shrink-0"
-                />
+                <span v-else class="min-w-0 truncate px-1 text-sm font-medium text-ink" aria-current="page">{{ item.label }}</span>
+                <UIcon v-if="index < breadcrumbItems.length - 1" name="i-lucide-chevron-right" class="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
               </template>
             </nav>
+            <div v-else class="hidden flex-1 md:block" aria-hidden="true" />
             <template #fallback>
-              <nav class="hidden md:flex items-center gap-2 flex-1 min-w-0" aria-label="Breadcrumb">
-                <div class="h-5 w-32 bg-gray-100 rounded animate-pulse"></div>
-              </nav>
+              <div class="hidden flex-1 md:block" aria-hidden="true" />
             </template>
           </ClientOnly>
 
@@ -221,7 +138,7 @@
               <button
                 type="button"
                 @click.stop="toggleNotificationsMenu"
-                class="relative flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-100 active:bg-gray-200 sm:h-9 sm:w-9 sm:min-h-9 sm:min-w-9 touch-manipulation"
+                class="relative flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-mist hover:text-ink active:bg-mist sm:h-10 sm:w-10 sm:min-h-10 sm:min-w-10 touch-manipulation"
                 :aria-label="`Notifications${bellBadgeCount > 0 ? ` (${bellBadgeCount} en attente)` : ''}`"
                 :aria-expanded="notificationsMenuOpen"
               >
@@ -237,7 +154,7 @@
               <!-- Dropdown Notifications -->
               <div
                 v-if="notificationsMenuOpen"
-                class="fixed inset-x-3 top-[calc(var(--app-banner-offset,0px)+env(safe-area-inset-top)+3.75rem)] z-[200] w-auto max-h-[min(24rem,calc(100dvh-5rem))] overflow-y-auto overflow-x-hidden rounded-xl border border-default bg-white py-1 shadow-lg md:absolute md:inset-x-auto md:left-auto md:right-0 md:top-auto md:mt-2 md:z-50 md:w-80 md:max-h-96"
+                class="fixed inset-x-3 top-[calc(var(--app-banner-offset,0px)+env(safe-area-inset-top)+3.75rem)] z-[200] w-auto max-h-[min(24rem,calc(100dvh-5rem))] overflow-y-auto overflow-x-hidden rounded-2xl border border-line bg-white py-1 shadow-[0_12px_32px_rgb(15_31_29/0.10)] md:absolute md:inset-x-auto md:left-auto md:right-0 md:top-auto md:mt-2 md:z-50 md:w-80 md:max-h-96"
               >
                 <div v-if="notificationItems.length === 0 || (notificationItems.length === 1 && notificationItems[0].disabled)" class="px-4 py-3 text-sm text-gray-500 text-center">
                   Aucune notification
@@ -284,7 +201,7 @@
                 <button
                   type="button"
                   @click.stop="toggleUserMenu"
-                  class="relative flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-100 active:bg-gray-200 sm:h-9 sm:w-9 sm:min-h-9 sm:min-w-9 touch-manipulation"
+                  class="relative flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-mist hover:text-ink active:bg-mist sm:h-10 sm:w-10 sm:min-h-10 sm:min-w-10 touch-manipulation"
                   :aria-label="`Menu utilisateur: ${headerUserDisplayName}`"
                   :aria-expanded="userMenuOpen"
                 >
@@ -304,12 +221,12 @@
               <!-- Dropdown Menu -->
               <div
                 v-if="userMenuOpen"
-                class="fixed inset-x-3 top-[calc(var(--app-banner-offset,0px)+env(safe-area-inset-top)+3.75rem)] z-[200] w-auto max-h-[min(24rem,calc(100dvh-5rem))] overflow-y-auto rounded-xl border border-default bg-white py-1 shadow-lg md:absolute md:inset-x-auto md:left-auto md:right-0 md:top-auto md:mt-2 md:z-50 md:w-56 md:max-h-none"
+                class="fixed inset-x-3 top-[calc(var(--app-banner-offset,0px)+env(safe-area-inset-top)+3.75rem)] z-[200] w-auto max-h-[min(24rem,calc(100dvh-5rem))] overflow-y-auto rounded-2xl border border-line bg-white py-1 shadow-[0_12px_32px_rgb(15_31_29/0.10)] md:absolute md:inset-x-auto md:left-auto md:right-0 md:top-auto md:mt-2 md:z-50 md:w-56 md:max-h-none"
               >
                 <template v-for="(item, index) in headerUserMenuItems" :key="index">
                   <button
                     @click="handleUserMenuItemClick(item)"
-                    class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-100 transition-colors text-left"
+                    class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-ink hover:bg-mist transition-colors text-left"
                   >
                     <UIcon v-if="item.icon" :name="item.icon" class="h-4 w-4" />
                     <span>{{ item.label }}</span>
@@ -611,6 +528,13 @@ const roleIcon = computed(() => {
   return roleIcons[role || ""] || "i-lucide-user";
 });
 
+/** Pas de fil d'Ariane sur une page du menu : le titre de page et l'entrée active suffisent. */
+const showBreadcrumb = computed(() => {
+  if (breadcrumbItems.value.length < 2) return false;
+  const path = route.path.replace(/\/+$/, '');
+  return !navigationItems.value.flat().some((item) => item.to.split('?')[0] === path);
+});
+
 const breadcrumbItems = computed(() => {
   // Ne pas calculer côté serveur si user n'est pas disponible
   if (process.server && !user.value) {
@@ -628,7 +552,7 @@ const breadcrumbItems = computed(() => {
     "/nurse/demandes": { label: "Mes demandes", icon: "i-lucide-inbox" },
     "/nurse/calendar": { label: "Calendrier", icon: "i-lucide-calendar-days" },
     "/nurse/tournee": { label: "Ma tournée", icon: "i-lucide-list-ordered" },
-    "/nurse/soins": { label: "Plans récurrents", icon: "i-lucide-calendar-range" },
+    "/nurse/soins": { label: "Plans de soins", icon: "i-lucide-calendar-range" },
     "/nurse/prescriptions": { label: "Ordonnances", icon: "i-lucide-file-pen-line" },
     "/nurse/commandes-pharmacie": { label: "Commandes pharmacie", icon: "i-lucide-pill" },
     "/nurse/reviews": { label: "Mes avis", icon: "i-lucide-star" },
@@ -639,8 +563,8 @@ const breadcrumbItems = computed(() => {
     "/admin": { label: "Tableau de bord", icon: "i-lucide-layout-dashboard" },
     "/admin/inscriptions": { label: "Inscriptions", icon: "i-lucide-user-plus" },
     "/admin/appointments": { label: "Rendez-vous", icon: "i-lucide-calendar" },
-    "/admin/appointments/notifications": { label: "Renvoi emails RDV", icon: "i-lucide-mail" },
-    "/admin/dispatch": { label: "Attribution RDV", icon: "i-lucide-radio-tower" },
+    "/admin/appointments/notifications": { label: "Renvoi d’emails", icon: "i-lucide-mail" },
+    "/admin/dispatch": { label: "Attribution", icon: "i-lucide-radio-tower" },
     "/admin/calendar": { label: "Calendrier", icon: "i-lucide-calendar-days" },
     "/admin/users": { label: "Utilisateurs", icon: "i-lucide-users" },
     "/admin/categories": { label: "Catégories", icon: "i-lucide-tags" },
@@ -650,7 +574,7 @@ const breadcrumbItems = computed(() => {
     "/admin/notifications": { label: "Notifications", icon: "i-lucide-bell" },
     "/admin/abonnements": { label: "Abonnements", icon: "i-lucide-credit-card" },
     "/admin/commandes-pharmacie": { label: "Commandes pharmacie", icon: "i-lucide-pill" },
-    "/admin/logs": { label: "Logs", icon: "i-lucide-file-text" },
+    "/admin/logs": { label: "Journal d’activité", icon: "i-lucide-file-text" },
     
     // Routes lab
     "/lab": { label: "Tableau de bord", icon: "i-lucide-layout-dashboard" },
@@ -671,18 +595,18 @@ const breadcrumbItems = computed(() => {
     "/subaccount/preleveurs": { label: "Préleveurs", icon: "i-lucide-user-check" },
     
     // Routes preleveur
-    "/preleveur": { label: "Mes rendez-vous", icon: "i-lucide-calendar" },
+    "/preleveur": { label: "Rendez-vous", icon: "i-lucide-calendar" },
     "/preleveur/tournee": { label: "Ma tournée", icon: "i-lucide-list-ordered" },
     "/preleveur/appointments": { label: "Rendez-vous", icon: "i-lucide-calendar" },
-    "/preleveur/appointments/new": { label: "Nouveau RDV", icon: "i-lucide-calendar-plus" },
-    "/preleveur/patients": { label: "Mes patients", icon: "i-lucide-users" },
+    "/preleveur/appointments/new": { label: "Nouveau rendez-vous", icon: "i-lucide-calendar-plus" },
+    "/preleveur/patients": { label: "Patients", icon: "i-lucide-users" },
     "/preleveur/calendar": { label: "Calendrier", icon: "i-lucide-calendar-days" },
     
     // Routes pro
     "/pro": { label: "Tableau de bord", icon: "i-lucide-layout-dashboard" },
     "/pro/appointments": { label: "Rendez-vous", icon: "i-lucide-calendar" },
     "/pro/patients": { label: "Patients", icon: "i-lucide-users" },
-    "/pro/prescriptions": { label: "Prescriptions", icon: "i-lucide-file-pen-line" },
+    "/pro/prescriptions": { label: "Ordonnances", icon: "i-lucide-file-pen-line" },
     "/pro/commandes-pharmacie": { label: "Commandes pharmacie", icon: "i-lucide-pill" },
     "/pro/commandes-recues": { label: "Commandes reçues", icon: "i-lucide-inbox" },
     "/pro/calendar": { label: "Calendrier", icon: "i-lucide-calendar-days" },
@@ -696,6 +620,21 @@ const breadcrumbItems = computed(() => {
     // Route profil partagée
     "/profile": { label: "Mon profil", icon: "i-lucide-user" },
   };
+
+  // Fiche d'un patient ouverte par un soignant : « Patients › Prénom Nom ».
+  const staffPatientsPath = ['pro', 'nurse', 'lab', 'subaccount', 'preleveur'].includes(role ?? '') ? `/${role}/patients` : '';
+  if (path === '/profile' && route.query.userId && (staffPatientsPath || role === 'super_admin')) {
+    const detailLabel = useState<string>("breadcrumbDetailLabel", () => "").value;
+    return role === 'super_admin'
+      ? [
+          { label: "Utilisateurs", icon: "i-lucide-users", to: "/admin/users?restore=1" },
+          { label: detailLabel || "Utilisateur", icon: "i-lucide-user" },
+        ]
+      : [
+          { label: "Patients", icon: "i-lucide-users", to: staffPatientsPath },
+          { label: detailLabel || "Patient", icon: "i-lucide-user" },
+        ];
+  }
 
   // Construire le breadcrumb en analysant le chemin
   const pathSegments = path.split("/").filter(Boolean);
@@ -719,10 +658,14 @@ const breadcrumbItems = computed(() => {
   // Label dynamique pour la dernière entrée (ex: nom du patient sur la page détail RDV)
   const breadcrumbDetailLabel = useState<string>("breadcrumbDetailLabel", () => "");
 
-  // Ajouter les segments suivants
-  let currentPath = roleBasePath;
+  // Ajouter les segments suivants. Si la page est sous l'accueil du rôle (infirmier : /nurse/appointments),
+  // on repart après lui ; sinon on repart de /rôle pour ne pas recoller l'accueil (« Rendez-vous › Appointments »).
+  const baseSegments = roleBasePath.split("/").filter(Boolean);
+  const underBase = path === roleBasePath || path.startsWith(`${roleBasePath}/`);
+  let currentPath = underBase ? roleBasePath : `/${pathSegments[0] ?? ""}`;
+  const firstSegment = underBase ? baseSegments.length : 1;
   const uuidRegex = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
-  for (let i = 1; i < pathSegments.length; i++) {
+  for (let i = firstSegment; i < pathSegments.length; i++) {
     const segment = pathSegments[i];
 
     // Page Mon profil (route /profile commune à tous les rôles)
@@ -758,10 +701,25 @@ const breadcrumbItems = computed(() => {
         to: currentPath,
       });
     } else {
+      // Jamais de segment d'URL anglais affiché tel quel.
+      const segmentLabels: Record<string, string> = {
+        new: "Nouveau",
+        edit: "Modifier",
+        appointments: "Rendez-vous",
+        patients: "Patients",
+        calendar: "Calendrier",
+        settings: "Paramètres",
+        prescriptions: "Ordonnances",
+        reviews: "Avis",
+        stats: "Statistiques",
+        notifications: "Notifications",
+        results: "Résultats",
+        resultats: "Résultats",
+        documents: "Documents",
+        nouveau: "Nouveau",
+      };
       const fallbackLabel =
-        segment === "new"
-          ? "Nouveau"
-          : segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, " ");
+        segmentLabels[segment] ?? segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, " ");
       items.push({
         label: fallbackLabel,
         icon: "i-lucide-file-text",
@@ -802,16 +760,16 @@ const navigationItems = computed(() => {
           label: "Rendez-vous",
           icon: "i-lucide-calendar",
           to: "/admin/appointments",
-          active: active("/admin/appointments"),
+          active: active("/admin/appointments") && !route.path.startsWith("/admin/appointments/notifications"),
         },
         {
-          label: "Renvoi emails RDV",
+          label: "Renvoi d’emails",
           icon: "i-lucide-mail",
           to: "/admin/appointments/notifications",
           active: active("/admin/appointments/notifications"),
         },
         {
-          label: "Attribution RDV",
+          label: "Attribution",
           icon: "i-lucide-radio-tower",
           to: "/admin/dispatch",
           active: active("/admin/dispatch"),
@@ -871,7 +829,7 @@ const navigationItems = computed(() => {
           active: active("/admin/commandes-pharmacie"),
         },
         {
-          label: "Logs HDS",
+          label: "Journal d’activité",
           icon: "i-lucide-file-text",
           to: "/admin/logs",
           active: active("/admin/logs"),
@@ -1077,22 +1035,16 @@ const navigationItems = computed(() => {
     preleveur: [
       [
         {
-          label: "Mes rendez-vous",
+          label: "Rendez-vous",
           icon: "i-lucide-calendar",
           to: "/preleveur",
-          active: p === "/preleveur" || p === "/preleveur/",
+          active: p === "/preleveur" || p === "/preleveur/" || active("/preleveur/appointments"),
         },
         {
-          label: "Mes patients",
+          label: "Patients",
           icon: "i-lucide-users",
           to: "/preleveur/patients",
           active: active("/preleveur/patients"),
-        },
-        {
-          label: "Nouveau RDV",
-          icon: "i-lucide-calendar-plus",
-          to: "/preleveur/appointments/new",
-          active: active("/preleveur/appointments/new"),
         },
         {
           label: "Ma tournée",
@@ -1136,7 +1088,7 @@ const navigationItems = computed(() => {
           active: active("/pro/resultats"),
         },
         {
-          label: "Prescriptions",
+          label: "Ordonnances",
           icon: "i-lucide-file-pen-line",
           to: "/pro/prescriptions",
           active: active("/pro/prescriptions"),
@@ -1197,14 +1149,14 @@ const navigationItems = computed(() => {
           }
         }
         pharmacyItems.push({
-          label: 'Réserver une visite de soins',
+          label: 'Visite de soins',
           icon: 'i-lucide-stethoscope',
           to: '/pro/appointments/new?care_type=nursing',
           active: nursingShortcut,
         });
         if (flags.can_order) {
           pharmacyItems.push({
-            label: 'Commander Pharma',
+            label: 'Nouvelle commande',
             icon: 'i-lucide-shopping-bag',
             to: '/pro/commandes-pharmacie/new',
             active: active('/pro/commandes-pharmacie/new'),
@@ -1213,10 +1165,10 @@ const navigationItems = computed(() => {
       }
       if (flags.can_order) {
         pharmacyItems.push({
-          label: 'Commandes pharmacie',
+          label: flags.can_receive ? 'Commandes envoyées' : 'Commandes pharmacie',
           icon: 'i-lucide-pill',
           to: '/pro/commandes-pharmacie',
-          active: active('/pro/commandes-pharmacie'),
+          active: active('/pro/commandes-pharmacie') && !route.path.startsWith('/pro/commandes-pharmacie/new'),
         });
       }
       if (flags.can_receive) {
@@ -1243,6 +1195,13 @@ const navigationItems = computed(() => {
       to: '/partages',
       active: active('/partages'),
     });
+  }
+
+  // Compte (avis, QR code, abonnement, profil) en bas du menu : le travail quotidien reste en haut.
+  if (role !== 'super_admin') {
+    const isAccount = (to: string) => to === '/profile' || /\/(reviews|qr-code|abonnement)$/.test(to);
+    secondary.push(...primary.filter((item) => isAccount(item.to)));
+    primary = primary.filter((item) => !isAccount(item.to));
   }
 
   return [primary, secondary];

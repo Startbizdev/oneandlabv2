@@ -24,7 +24,7 @@ definePageMeta({
   role: 'nurse',
 });
 
-useHead({ title: 'Patient – Passage' });
+useHead({ title: 'Patient – Cary' });
 
 const route = useRoute();
 const router = useRouter();

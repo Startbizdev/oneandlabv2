@@ -22,5 +22,5 @@ definePageMeta({
 });
 
 const route = useRoute();
-useHead({ title: 'Modifier un rendez-vous – Administration' });
+useHead({ title: 'Modifier un rendez-vous – Cary' });
 </script>

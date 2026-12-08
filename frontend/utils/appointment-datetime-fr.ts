@@ -227,7 +227,7 @@ function formatScheduledDateOnlyParis(scheduledAt: string): string {
 
 /**
  * Fiche RDV : date et disponibilité patient sur une seule ligne (gain de place).
- * Ex. « 12 mai 2026 entre 9h et 11h », « 12 mai 2026 · Disponible toute la journée », ou heure issue de `scheduled_at`.
+ * Ex. « 12 mai 2026 · 09:00–11:00 » (même créneau court que les listes), « 12 mai 2026 · Disponible toute la journée », ou heure issue de `scheduled_at`.
  */
 export function formatScheduledDateWithAvailabilityLineFr(
   scheduledAt: string | null | undefined,
@@ -256,7 +256,8 @@ export function formatScheduledDateWithAvailabilityLineFr(
   }
   const rangeMatch = raw.match(/^(\d+)h à (\d+)h$/);
   if (rangeMatch) {
-    return `${datePart} entre ${rangeMatch[1]}h et ${rangeMatch[2]}h`;
+    const hh = (h: string) => `${h.padStart(2, '0')}:00`;
+    return `${datePart} · ${hh(rangeMatch[1]!)}–${hh(rangeMatch[2]!)}`;
   }
 
   if (availabilitySuggestsSlotButNoParsedRange(availability, raw)) {
@@ -319,6 +320,28 @@ export function formatAvailabilityDisplayFr(
     }
   }
   return '';
+}
+
+/**
+ * Créneau court et homogène pour les cartes et listes : « 08:00–10:00 », « 17:30 » ou « Toute la journée ».
+ * Normalise les variantes historiques (« Créneau 12:30 – 13:30 », « 19h00 - 20h00 », « 8h à 10h »).
+ */
+export function formatSlotShortFr(
+  availability: unknown,
+  scheduledAt?: string | null,
+  formData?: Record<string, unknown> | null,
+): string {
+  return normalizeSlotLabelFr(formatAvailabilityDisplayFr(availability, scheduledAt, formData));
+}
+
+export function normalizeSlotLabelFr(label: string): string {
+  const hm = (h: string, m?: string) => `${h.padStart(2, '0')}:${(m ?? '00').padStart(2, '0')}`;
+  let t = (label || '').trim().replace(/^créneau\s+/i, '');
+  const range = t.match(/^(\d{1,2})(?:[h:](\d{2})?)?\s*(?:-|–|—|à)\s*(\d{1,2})(?:[h:](\d{2})?)?$/i);
+  if (range) return `${hm(range[1]!, range[2])}–${hm(range[3]!, range[4])}`;
+  const single = t.match(/^(\d{1,2})[h:](\d{2})?$/i);
+  if (single) t = hm(single[1]!, single[2]);
+  return t;
 }
 
 /**

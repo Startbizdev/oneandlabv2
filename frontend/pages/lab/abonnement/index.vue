@@ -8,21 +8,7 @@
       />
     </template>
 
-    <!-- Onglets : index 0 = Offres, 1 = Mon abonnement -->
-    <div class="flex flex-wrap gap-2 mb-6">
-      <UButton
-        v-for="(tab, index) in tabs"
-        :key="tab.value"
-        :variant="activeTabIndex === index ? 'solid' : 'ghost'"
-        :color="activeTabIndex === index ? 'primary' : 'neutral'"
-        :aria-pressed="activeTabIndex === index"
-        size="md"
-        :on-click="() => { activeTabIndex = index }"
-      >
-        <UIcon :name="tab.icon" class="w-4 h-4 mr-2" />
-        {{ tab.label }}
-      </UButton>
-    </div>
+    <SegmentedTabs v-model="activeTab" label="Rubrique abonnement" :options="tabs" class="mb-6" />
 
     <!-- Tab Offres : cartes tarifs -->
     <UAlert v-if="loadError" color="error" variant="soft" title="Impossible de vérifier votre abonnement">
@@ -99,6 +85,8 @@
 
 <script setup lang="ts">
 import { apiFetch } from '~/utils/api';
+useHead({ title: 'Abonnement – Cary' });
+
 definePageMeta({ layout: 'dashboard', middleware: ['auth', 'role'], role: 'lab' })
 
 const { user } = useAuth()
@@ -109,10 +97,15 @@ const loadingPortal = ref(false)
 const loadingStarter = ref(false)
 const loadingPro = ref(false)
 const activeTabIndex = ref(0) // 0 = Offres, 1 = Mon abonnement
+/** Onglet courant pour les onglets partagés (valeur texte) ; l'index reste la source de vérité. */
+const activeTab = computed<'offres' | 'mon-abonnement'>({
+  get: () => (activeTabIndex.value === 1 ? 'mon-abonnement' : 'offres'),
+  set: (v) => { activeTabIndex.value = v === 'mon-abonnement' ? 1 : 0 },
+})
 
 const tabs = [
-  { value: 'offres', label: 'Offres', icon: 'i-lucide-credit-card' },
-  { value: 'mon-abonnement', label: 'Mon abonnement', icon: 'i-lucide-settings' },
+  { value: 'offres' as const, label: 'Offres' },
+  { value: 'mon-abonnement' as const, label: 'Mon abonnement' },
 ]
 
 const subscription = ref<{

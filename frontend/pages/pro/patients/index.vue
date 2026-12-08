@@ -1,5 +1,5 @@
 <template>
-  <StaffPatientHubPatientsPage base-path="/pro" page-title="Mes patients – Pro de santé" />
+  <StaffPatientHubPatientsPage base-path="/pro" page-title="Patients – Cary" />
 </template>
 
 <script setup lang="ts">
@@ -8,4 +8,6 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: 'pro',
 });
+
+useHead({ title: 'Patients – Cary' });
 </script>

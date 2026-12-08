@@ -1,133 +1,47 @@
 <template>
-  <div
-    class="group flex h-full flex-col gap-0 overflow-hidden rounded-xl border border-default bg-white transition-all duration-200 hover:border-primary-500/30 hover:shadow-md dark:bg-gray-950"
-    :class="{ 'cursor-pointer': !!onAction }"
+  <!-- Tuile RDV du tableau de bord : même rendu que les listes (quand, patient, soin). Toute la tuile est cliquable. -->
+  <component
+    :is="onAction ? 'button' : NuxtLinkComp"
+    v-bind="onAction ? { type: 'button' } : { to: `${basePath}/appointments/${appointment.id}` }"
+    class="group flex h-full w-full flex-col gap-3 rounded-[18px] bg-white p-4 text-left ring-1 ring-line transition-shadow hover:ring-[#c9d3d0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900 dark:bg-gray-950 dark:ring-gray-800"
     @click="onAction ? onAction(appointment) : undefined"
   >
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col px-4 py-2.5 sm:px-5 sm:py-3">
-      <!-- Nom + statut -->
-      <div class="mb-2 flex flex-wrap items-start justify-between gap-2 pr-1">
-        <div class="flex min-w-0 items-center gap-2.5">
-          <div
-            class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-950"
-            :class="
-              appointment.type === 'blood_test'
-                ? 'text-red-600 dark:text-red-400'
-                : 'text-sky-600 dark:text-sky-400'
-            "
-          >
-            <CareCategoryVisual
-              :emoji="headerCareBadge.emoji"
-              :image-src="headerCareBadge.imageSrc"
-              :icon-name="headerCareBadge.iconName"
-              icon-class="h-3.5 w-3.5 shrink-0"
-              img-class="h-5 w-5 object-contain"
-            />
-          </div>
-          <div class="min-w-0">
-            <h3 class="break-words text-sm font-semibold leading-snug text-gray-900 dark:text-white">
-              {{ displayPatientName(appointment) }}
-            </h3>
-            <p v-if="displayPhone(appointment)" class="mt-0.5 flex items-center gap-1 truncate text-xs text-gray-500 dark:text-gray-400">
-              <UIcon name="i-lucide-phone" class="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
-              {{ displayPhone(appointment) }}
-            </p>
-          </div>
-        </div>
-        <div class="flex shrink-0 flex-wrap items-start justify-end gap-1.5">
-          <PatientUrgencyBadge :appointment="appointment" />
-          <UBadge
-            :color="getStatusColor(appointment.status)"
-            variant="subtle"
-            size="sm"
-            class="shrink-0 px-2 py-0.5 text-xs font-semibold leading-tight tracking-tight"
-            :label="getStatusLabel(appointment.status)"
-          />
-        </div>
-      </div>
-
-      <!-- Date / créneau : bandeau pleine largeur -->
-      <header class="-mx-4 border-b border-gray-200/90 px-4 pb-2 dark:border-gray-800 sm:-mx-5 sm:px-5">
-        <p class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] leading-snug text-gray-900 dark:text-gray-100">
-          <span class="inline-flex shrink-0 items-center gap-1 font-semibold tabular-nums leading-none">
-            <UIcon
-              name="i-lucide-calendar"
-              class="h-[15px] w-[15px] shrink-0 text-gray-500 dark:text-gray-400"
-              aria-hidden="true"
-            />
-            <span class="capitalize">{{ formatDateLabel(appointment) }}</span>
-          </span>
-          <span v-if="getCreneauHoraireLabel(appointment)" class="shrink-0 text-gray-300 dark:text-gray-600" aria-hidden="true">·</span>
-          <span
-            v-if="getCreneauHoraireLabel(appointment)"
-            class="inline-flex min-w-0 items-center gap-1 font-medium tabular-nums leading-none text-gray-600 dark:text-gray-400"
-          >
-            <UIcon name="i-lucide-clock" class="h-[15px] w-[15px] shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
-            <span class="min-w-0">{{ getCreneauHoraireLabel(appointment) }}</span>
-          </span>
-        </p>
-      </header>
-
-      <!-- Prestations (aligné liste patient : une ligne + vignette par analyse / soin) -->
-      <ul class="min-w-0 space-y-px pb-1 pt-2" role="list">
-        <li
-          v-for="(line, idx) in catalogLines"
-          :key="`${line.category_id ?? 'noid'}-${idx}-${line.label}`"
-          class="flex min-w-0 items-center gap-2 py-0.5 first:pt-0 last:pb-0"
-        >
-          <div class="flex h-7 w-7 shrink-0 items-center justify-center self-center" aria-hidden="true">
-            <CareCategoryVisual
-              :emoji="catalogLineBadge(line).emoji"
-              :image-src="catalogLineBadge(line).imageSrc"
-              :icon-name="catalogLineBadge(line).iconName"
-              img-class="h-6 w-6 rounded object-contain"
-              icon-class="h-3.5 w-3.5 shrink-0 text-gray-600 dark:text-gray-400"
-            />
-          </div>
-          <p class="min-w-0 flex-1 text-[13px] font-medium leading-snug text-gray-800 dark:text-gray-200 line-clamp-2">
-            {{ line.label }}
-          </p>
-        </li>
-      </ul>
-
-      <div class="space-y-1.5 pb-1 text-xs">
-        <div v-if="appointment.type === 'blood_test' && getBloodTestTypeLabel(appointment.form_data)" class="flex items-start gap-2">
-          <UIcon name="i-lucide-pipette" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-gray-500 dark:text-gray-400" aria-hidden="true" />
-          <span class="leading-snug text-gray-700 dark:text-gray-300">{{ getBloodTestTypeLabel(appointment.form_data) }}</span>
-        </div>
-      </div>
-      <slot name="details" :appointment="appointment" />
+    <div class="flex min-w-0 items-center gap-2">
+      <span class="min-w-0 truncate text-[13px] font-bold tabular-nums text-ink dark:text-white">{{ whenLabel }}</span>
+      <span class="ml-auto flex shrink-0 items-center gap-1.5">
+        <PatientUrgencyBadge :appointment="appointment" />
+        <UBadge v-if="statusShown" :color="statusShown.color" variant="subtle" :label="statusShown.label" />
+      </span>
     </div>
-
-    <!-- Action -->
-    <div class="flex justify-center border-t border-gray-100 px-4 py-2.5 dark:border-gray-800 sm:px-5">
-      <slot name="action" :appointment="appointment" :base-path="basePath">
-        <UButton
-          v-if="onAction"
-          color="primary"
-          size="md"
-          icon="i-lucide-eye"
-          @click.stop="onAction(appointment)"
-        >
-          Ouvrir la demande
-        </UButton>
-        <UButton
-          v-else
-          variant="outline"
-          size="md"
-          icon="i-lucide-chevron-right"
-          :to="`${basePath}/appointments/${appointment.id}`"
-          trailing
-        >
-          Voir le rendez-vous
-        </UButton>
-      </slot>
+    <div class="min-w-0">
+      <p class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ displayPatientName(appointment) }}</p>
+      <p v-if="displayPhone(appointment)" class="truncate text-[13px] tabular-nums text-ink-soft dark:text-gray-400">{{ displayPhone(appointment) }}</p>
     </div>
-  </div>
+    <div v-if="catalogLines.length" class="flex min-w-0 items-center gap-2">
+      <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-mist dark:bg-gray-800" aria-hidden="true">
+        <CareCategoryVisual
+          :emoji="headerCareBadge.emoji"
+          :image-src="headerCareBadge.imageSrc"
+          :icon-name="headerCareBadge.iconName"
+          img-class="size-4 object-contain"
+          icon-class="size-3.5 shrink-0 text-ink-soft"
+        />
+      </span>
+      <span class="min-w-0 truncate text-[13px] text-ink dark:text-gray-200">{{ catalogLines[0]!.label }}</span>
+      <span v-if="catalogLines.length > 1" class="shrink-0 text-[13px] text-ink-soft" :aria-label="`et ${catalogLines.length - 1} autre${catalogLines.length > 2 ? 's' : ''}`">+{{ catalogLines.length - 1 }}</span>
+    </div>
+    <p v-if="appointment.type === 'blood_test' && getBloodTestTypeLabel(appointment.form_data)" class="text-[13px] text-ink-soft">
+      {{ getBloodTestTypeLabel(appointment.form_data) }}
+    </p>
+    <slot name="details" :appointment="appointment" />
+    <slot name="action" :appointment="appointment" :base-path="basePath" />
+  </component>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { NuxtLink as NuxtLinkComp } from '#components';
+import { normalizeSlotLabelFr } from '~/utils/appointment-datetime-fr';
 import { formatBloodTestSeriesDurationDays } from '~/utils/duration-display';
 import {
   buildCategoryAccentMapForList,
@@ -191,35 +105,25 @@ const headerCareBadge = computed(() => {
   };
 });
 
-function getStatusColor(status: string): 'error' | 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'neutral' {
-  const colors: Record<string, 'error' | 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'neutral'> = {
-    pending: 'warning',
-    confirmed: 'info',
-    planned: 'info',
-    inProgress: 'primary',
-    completed: 'success',
-    canceled: 'error',
-    cancelled: 'error',
-    refused: 'error',
-    expired: 'neutral',
-  };
-  return colors[status] || 'neutral';
-}
+/** Pastille seulement pour les états qui demandent l'attention (même règle que les tuiles des listes). */
+const STATUS: Record<string, { label: string; color: 'warning' | 'info' | 'neutral' }> = {
+  pending: { label: 'En attente', color: 'warning' },
+  referred: { label: 'Transmis', color: 'info' },
+  inProgress: { label: 'En cours', color: 'info' },
+  canceled: { label: 'Annulé', color: 'neutral' },
+  cancelled: { label: 'Annulé', color: 'neutral' },
+  refused: { label: 'Refusé', color: 'neutral' },
+  expired: { label: 'Expiré', color: 'neutral' },
+};
+const statusShown = computed(() => STATUS[String(props.appointment?.status ?? '')] ?? null);
 
-function getStatusLabel(status: string) {
-  const labels: Record<string, string> = {
-    pending: 'En attente',
-    confirmed: 'Confirmé',
-    planned: 'Planifié',
-    inProgress: 'En cours',
-    completed: 'Terminé',
-    canceled: 'Annulé',
-    cancelled: 'Annulé',
-    refused: 'Refusé',
-    expired: 'Expiré',
-  };
-  return labels[status] || status;
-}
+/** « Aujourd'hui · 07:00–09:00 » : jour fourni par le parent, créneau au format court commun. */
+const whenLabel = computed(() => {
+  const day = props.formatDateLabel(props.appointment) || '';
+  const slot = normalizeSlotLabelFr(getCreneauHoraireLabel(props.appointment) || '');
+  const dayCap = day ? day.charAt(0).toUpperCase() + day.slice(1) : '';
+  return [dayCap, slot].filter(Boolean).join(' · ') || 'Date à définir';
+});
 
 function maskString(val: string, visibleStart = 1, visibleEnd = 0): string {
   if (!val || typeof val !== 'string') return '••••••';
@@ -256,19 +160,6 @@ function displayPhone(apt: any): string {
   return props.maskSensitive ? maskPhone(apt.form_data.phone) : apt.form_data.phone;
 }
 
-function getDurationLabel(v: string, customDays?: number | null): string {
-  if (v === 'custom' && customDays != null) return `${customDays} jours`;
-  if (v === 'custom') return 'Durée personnalisée';
-  const labels: Record<string, string> = {
-    '1': '1 jour',
-    '7': '7 jours',
-    '10': '10 jours',
-    '15': '15 jours (ou jusqu\'à la cicatrisation)',
-    '30': '30 jours',
-    '60+': 'Longue durée (60 jours ou +)',
-  };
-  return labels[v] || v;
-}
 
 function getBloodTestTypeLabel(fd: any): string {
   if (!fd?.blood_test_type) return '';

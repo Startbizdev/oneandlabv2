@@ -4,7 +4,8 @@
 @theme {
   /* Texte courant système, titres Raleway. */
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-heading: 'Raleway', ui-sans-serif, system-ui, sans-serif;
+  /* Titres : même police d'affichage que le site public (espaces et pages publiques homogènes). */
+  --font-heading: 'Manrope', ui-sans-serif, system-ui, sans-serif;
   /* Site public : police d'affichage géométrique (titres, boutons, widgets) */
   --font-display: 'Manrope', ui-sans-serif, system-ui, sans-serif;
   
@@ -128,7 +129,13 @@
 
 @layer base {
   :root {
-    --workspace-nav-width: 14rem;
+    --workspace-nav-width: 14.5rem;
+  }
+  /* Thème clair Nuxt UI : contours, texte et texte secondaire du site public. */
+  :root:not(.dark) {
+    --ui-border: var(--color-line);
+    --ui-text: var(--color-ink);
+    --ui-text-muted: var(--color-ink-soft);
   }
   body {
     font-family: var(--font-sans);
@@ -146,6 +153,7 @@
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
+    letter-spacing: -0.02em;
   }
 
   /* Site public : même police géométrique pour les titres que pour le texte */

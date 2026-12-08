@@ -30,7 +30,9 @@ const loading = ref(true);
 const saving = ref(false);
 const downloadingPoster = ref(false);
 const downloadingRaw = ref(false);
-const error = ref('');
+const loadError = ref('');
+const toast = useToast();
+const linkCopied = ref(false);
 const payload = ref<QrPayload | null>(null);
 const taglineDraft = ref('');
 const posterUrl = ref<string | null>(null);
@@ -53,7 +55,7 @@ function triggerBlobDownload(blob: Blob, filename: string) {
 
 async function load() {
   loading.value = true;
-  error.value = '';
+  loadError.value = '';
   try {
     const res = await apiFetch<{ success: boolean; data: QrPayload }>('/qr/me', { method: 'GET' });
     if (res.success && res.data) {
@@ -62,7 +64,7 @@ async function load() {
       await refreshPoster();
     }
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : 'Impossible de charger le QR code';
+    loadError.value = e instanceof Error ? e.message : 'Impossible de charger le QR code';
   } finally {
     loading.value = false;
   }
@@ -85,9 +87,11 @@ async function saveTagline() {
       method: 'PATCH',
       body: { marketing_tagline: taglineDraft.value.trim() || null },
     });
-    await load();
+    if (payload.value) payload.value.qr.marketing_tagline = taglineDraft.value.trim() || null;
+    await refreshPoster();
+    toast.add({ title: 'Message enregistré', color: 'success' });
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : 'Enregistrement impossible';
+    toast.add({ title: e instanceof Error ? e.message : 'Enregistrement impossible', color: 'error' });
   } finally {
     saving.value = false;
   }
@@ -102,12 +106,11 @@ async function downloadPng(raw: boolean, format = 'a4') {
   } else {
     downloadingPoster.value = true;
   }
-  error.value = '';
   try {
     const { blob } = await apiFetchBlob(path);
     triggerBlobDownload(blob, filename);
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : 'Téléchargement impossible';
+    toast.add({ title: e instanceof Error ? e.message : 'Téléchargement impossible', color: 'error' });
   } finally {
     downloadingPoster.value = false;
     downloadingRaw.value = false;
@@ -119,10 +122,33 @@ async function copyLink() {
   if (!link) return;
   try {
     await navigator.clipboard.writeText(link);
+    linkCopied.value = true;
+    setTimeout(() => {
+      linkCopied.value = false;
+    }, 2000);
   } catch {
-    /* ignore */
+    toast.add({ title: 'Copie impossible : sélectionnez le lien affiché sous l’affiche.', color: 'error' });
   }
 }
+
+type Period = 'days_7' | 'days_30' | 'all_time';
+const period = ref<Period>('days_30');
+const periodOptions: { value: Period; label: string }[] = [
+  { value: 'days_7', label: '7 jours' },
+  { value: 'days_30', label: '30 jours' },
+  { value: 'all_time', label: 'Depuis le début' },
+];
+const statItems = computed(() => {
+  const s = payload.value?.analytics[period.value];
+  if (!s) return [];
+  return [
+    { key: 'scans', label: 'Scans', value: s.scans },
+    { key: 'visits', label: 'Visites', value: s.visits },
+    { key: 'conversions', label: 'Rendez-vous pris', value: s.conversions },
+    { key: 'rate', label: 'Conversion', value: `${s.conversion_rate} %` },
+  ];
+});
+const taglineChanged = computed(() => taglineDraft.value.trim() !== (payload.value?.qr.marketing_tagline ?? '').trim());
 
 onMounted(() => {
   void load();
@@ -134,108 +160,74 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="loading" class="flex justify-center py-16">
-    <UIcon name="i-lucide-loader-2" class="h-10 w-10 animate-spin text-primary" />
+  <div v-if="loading" class="grid gap-8 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]" aria-busy="true" aria-label="Chargement du QR code">
+    <div class="aspect-[1/1.414] animate-pulse rounded-[18px] bg-mist" />
+    <div class="space-y-3">
+      <div class="h-5 w-32 animate-pulse rounded-md bg-mist" />
+      <div class="h-24 animate-pulse rounded-[18px] bg-mist" />
+    </div>
   </div>
 
-  <UAlert v-else-if="error" color="error" :title="error" class="mb-6" />
+  <UAlert v-else-if="loadError" color="error" variant="subtle" :title="loadError" />
 
-  <div v-else-if="payload" class="grid gap-6 lg:grid-cols-2 lg:gap-8">
-    <UCard class="overflow-hidden">
-      <template #header>
-        <h2 class="flex items-center gap-2 text-lg font-normal">
-          <UIcon name="i-lucide-qr-code" class="h-5 w-5 shrink-0 text-primary" />
-          Votre affiche
-        </h2>
-      </template>
-
-      <div class="flex flex-col items-center gap-4">
+  <div v-else-if="payload" class="grid gap-8 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start">
+    <!-- Affiche : l'aperçu, son lien court, puis les trois actions. -->
+    <section aria-labelledby="qr-poster-title" class="flex flex-col gap-4">
+      <h2 id="qr-poster-title" class="sr-only">Votre affiche</h2>
+      <div class="rounded-[18px] bg-mist p-4 dark:bg-gray-900">
         <img
           v-if="posterUrl"
           :src="posterUrl"
-          alt="Affiche QR Cary"
-          class="mx-auto w-full max-w-lg rounded-xl bg-[#F4FAFA] object-contain shadow-sm ring-1 ring-default/40"
+          alt="Aperçu de votre affiche QR code"
+          class="mx-auto w-full max-w-[15rem] rounded-xl bg-white object-contain shadow-sm sm:max-w-sm"
         />
-        <p class="text-center text-sm text-muted">
-          {{ payload.qr.short_url }}
-        </p>
-        <div class="flex w-full max-w-md flex-wrap justify-center gap-2">
-          <UButton
-            icon="i-lucide-download"
-            color="primary"
-            :loading="downloadingPoster"
-            @click="downloadPng(false, 'a4')"
-          >
-            Télécharger l'affiche
-          </UButton>
-          <UButton
-            variant="outline"
-            icon="i-lucide-qr-code"
-            :loading="downloadingRaw"
-            @click="downloadPng(true)"
-          >
-            QR seul
-          </UButton>
-          <UButton variant="soft" icon="i-lucide-link" @click="copyLink">
-            Copier le lien
-          </UButton>
-        </div>
+        <div v-else class="flex aspect-[1/1.414] items-center justify-center text-[13px] text-ink-soft">Aperçu indisponible</div>
       </div>
-    </UCard>
+      <p class="truncate text-center text-[13px] text-ink-soft" :title="payload.qr.short_url">{{ payload.qr.short_url }}</p>
+      <div class="flex flex-wrap justify-center gap-2">
+        <UButton icon="i-lucide-download" :loading="downloadingPoster" label="Télécharger l’affiche" @click="downloadPng(false, 'a4')" />
+        <UButton variant="outline" color="neutral" icon="i-lucide-qr-code" :loading="downloadingRaw" label="QR seul" @click="downloadPng(true)" />
+        <UButton
+          variant="ghost"
+          color="neutral"
+          :icon="linkCopied ? 'i-lucide-check' : 'i-lucide-link'"
+          :label="linkCopied ? 'Lien copié' : 'Copier le lien'"
+          @click="copyLink"
+        />
+      </div>
+    </section>
 
-    <div class="space-y-6">
-      <UCard>
-        <template #header>
-          <h2 class="text-lg font-normal">Votre message</h2>
-        </template>
-        <p class="mb-3 text-sm text-muted">
-          Personnalisez l'accroche affichée sur votre poster.
-        </p>
+    <div class="flex min-w-0 flex-col gap-10">
+      <!-- Statistiques : une seule rangée de chiffres, la période se choisit au-dessus. -->
+      <section aria-labelledby="qr-stats-title" class="flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="qr-stats-title" class="font-display text-[15px] font-bold text-ink dark:text-white">Statistiques</h2>
+          <SegmentedTabs v-model="period" label="Période" :options="periodOptions" />
+        </div>
+        <StatTiles :items="statItems" />
+        <p class="text-[13px] text-ink-soft">Un scan compte chaque passage du QR code ; une visite, chaque ouverture de votre page de réservation.</p>
+      </section>
+
+      <!-- Message imprimé sur l'affiche. -->
+      <section aria-labelledby="qr-message-title" class="flex flex-col gap-3">
+        <div>
+          <h2 id="qr-message-title" class="font-display text-[15px] font-bold text-ink dark:text-white">Message de l’affiche</h2>
+          <p class="mt-1 text-[13px] text-ink-soft">Une phrase courte, imprimée au-dessus du QR code.</p>
+        </div>
         <UTextarea
           v-model="taglineDraft"
           :rows="3"
-          maxlength="120"
+          :maxlength="120"
+          autoresize
+          aria-labelledby="qr-message-title"
           placeholder="Ex. : Scannez pour réserver un rendez-vous avec moi"
+          class="w-full"
         />
-        <p class="mt-1 text-xs text-muted">{{ taglineDraft.length }}/120</p>
-        <UButton class="mt-3" size="sm" :loading="saving" @click="saveTagline">
-          Enregistrer le message
-        </UButton>
-      </UCard>
-
-      <UCard>
-        <template #header>
-          <h2 class="text-lg font-normal">Statistiques — 30 derniers jours</h2>
-        </template>
-        <div class="grid grid-cols-3 gap-3">
-          <div
-            v-for="(label, key) in { scans: 'Flashes', visits: 'Visites', conversions: 'RDV pris' }"
-            :key="key"
-            class="rounded-xl bg-muted/30 p-4 text-center ring-1 ring-default/40"
-          >
-            <p class="text-2xl font-semibold text-primary">
-              {{ payload.analytics.days_30[key as keyof FunnelStats] }}
-            </p>
-            <p class="mt-1 text-xs text-muted">{{ label }}</p>
-          </div>
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-[13px] tabular-nums text-ink-faint">{{ taglineDraft.length }}/120</span>
+          <UButton :loading="saving" :disabled="!taglineChanged" label="Enregistrer" @click="saveTagline" />
         </div>
-      </UCard>
-
-      <UCard>
-        <template #header>
-          <h2 class="text-lg font-normal">Tout le temps</h2>
-        </template>
-        <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-          <dt class="text-muted">Flashes</dt>
-          <dd class="font-medium text-highlighted">{{ payload.analytics.all_time.scans }}</dd>
-          <dt class="text-muted">Visites booking</dt>
-          <dd class="font-medium text-highlighted">{{ payload.analytics.all_time.visits }}</dd>
-          <dt class="text-muted">RDV pris</dt>
-          <dd class="font-medium text-highlighted">{{ payload.analytics.all_time.conversions }}</dd>
-          <dt class="text-muted">Taux conversion</dt>
-          <dd class="font-medium text-highlighted">{{ payload.analytics.all_time.conversion_rate }}%</dd>
-        </dl>
-      </UCard>
+      </section>
     </div>
   </div>
 </template>

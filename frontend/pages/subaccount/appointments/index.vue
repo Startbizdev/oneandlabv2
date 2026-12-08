@@ -7,7 +7,7 @@
     >
       <template #actions>
         <UButton to="/subaccount/appointments/new" color="primary" icon="i-lucide-plus">
-          Créer un RDV
+          Nouveau rendez-vous
         </UButton>
       </template>
     </AppPageHeader>
@@ -25,9 +25,10 @@
     >
       <template #cardActions="{ appointment }">
         <UButton
-          variant="outline"
-          size="xs"
-          leading-icon="i-lucide-user-plus"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          icon="i-lucide-user-plus"
           @click="openAssignModal(appointment)"
         >
           Assigner
@@ -41,7 +42,7 @@
 
         <div class="space-y-4">
           <UFormField label="Sélectionner un préleveur">
-            <USelect v-model="selectedPreleveur" :items="preleveurOptions" placeholder="Choisir..." />
+            <USelect v-model="selectedPreleveur" :items="preleveurOptions" placeholder="Choisir un préleveur" class="w-full" />
           </UFormField>
 
           <div class="flex justify-end gap-2">
@@ -62,6 +63,8 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: 'subaccount',
 });
+
+useHead({ title: 'Rendez-vous – Cary' });
 
 import { apiFetch } from '~/utils/api';
 

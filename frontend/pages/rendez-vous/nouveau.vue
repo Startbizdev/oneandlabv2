@@ -188,7 +188,7 @@
             <UIcon name="i-lucide-alert-triangle" class="w-6 h-6 text-red-600 dark:text-red-400" />
           </div>
           <div>
-            <h3 class="text-lg font-normal text-gray-900 dark:text-white">Supprimer ce proche ?</h3>
+            <h3 class="font-display text-[17px] font-bold text-ink dark:text-white">Supprimer ce proche ?</h3>
           </div>
         </div>
 

@@ -28,263 +28,170 @@
 
     <template #main>
       <template v-if="data">
-          <!-- Historique des rendez-vous -->
-          <section class="overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-900">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800 md:px-5">
-              <h2 class="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
-                <UIcon name="i-lucide-calendar-clock" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
-                Historique des rendez-vous
-              </h2>
-              <UButton variant="ghost" size="sm" to="/admin/appointments">Voir tout</UButton>
-            </div>
-            <ul class="divide-y divide-gray-100 dark:divide-gray-800" role="list">
-              <li v-for="rdv in data.lastAppointments" :key="rdv.id">
-                <NuxtLink :to="`/admin/appointments/${rdv.id}`" class="group flex min-w-0 items-center gap-3 px-4 py-4 transition-colors hover:bg-gray-50 sm:px-5 dark:hover:bg-gray-800/50">
-                  <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
-                    <UIcon :name="rdv.type === 'blood_test' ? 'i-lucide-droplet' : 'i-lucide-stethoscope'" class="size-5" aria-hidden="true" />
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <p class="break-words text-sm font-semibold text-gray-900 dark:text-white">{{ getPatientName(rdv) }}</p>
-                      <UBadge :color="getStatusColor(rdv.status)" variant="soft" size="sm">{{ getStatusLabel(rdv.status) }}</UBadge>
-                    </div>
-                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ rdv.type === 'blood_test' ? 'Prélèvement' : 'Soins infirmiers' }}</p>
-                    <p class="mt-1 text-sm tabular-nums text-gray-500 dark:text-gray-400">{{ rdv.scheduled_at ? formatDateOnly(rdv.scheduled_at) : 'Date à définir' }} · {{ getCreneauHoraire(rdv) }}</p>
-                  </div>
-                  <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-gray-400 group-hover:text-primary-700" aria-hidden="true" />
-                </NuxtLink>
-              </li>
-              <li v-if="data.lastAppointments.length === 0" class="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">Aucun rendez-vous récent.</li>
-            </ul>
-          </section>
-
-          <!-- Derniers inscrits -->
-          <section class="overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-900">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-800 md:px-5">
-              <h2 class="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
-                <UIcon name="i-lucide-user-plus" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
-                Derniers inscrits
-              </h2>
-              <UButton variant="ghost" size="sm" to="/admin/users">Voir tout</UButton>
-            </div>
-            <ul class="divide-y divide-gray-200 dark:divide-gray-800" role="list">
-              <li v-for="u in data.lastUsers" :key="u.id">
-                <NuxtLink
-                  to="/admin/users"
-                  class="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-gray-50/90 md:gap-4 md:px-5 dark:hover:bg-gray-800/50"
-                >
-                  <div
-                    class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-200 text-xs font-semibold text-gray-600 dark:bg-gray-700 dark:text-gray-300"
-                  >
-                    {{ getUserInitials(u) }}
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <p class="truncate text-sm font-medium text-gray-900 dark:text-white">
-                      {{ [u.first_name, u.last_name].filter(Boolean).join(' ') || '—' }}
-                    </p>
-                    <p class="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-400">
-                      {{ u.email || '—' }}
-                    </p>
-                    <p class="mt-1 text-xs tabular-nums text-gray-400 sm:hidden dark:text-gray-500">
-                      {{ u.created_at ? formatDateShort(u.created_at) : '—' }}
-                    </p>
-                  </div>
-                  <div class="flex shrink-0 items-center gap-2 sm:gap-3">
-                    <UBadge :color="resolveUiColor(getRoleBadgeColor(u.role))" variant="soft" size="sm" class="tabular-nums">
-                      {{ getRoleLabel(u.role) }}
-                    </UBadge>
-                    <time
-                      class="hidden whitespace-nowrap text-xs text-gray-400 tabular-nums sm:inline-block dark:text-gray-500"
-                      :datetime="u.created_at || undefined"
-                    >
-                      {{ u.created_at ? formatDateShort(u.created_at) : '—' }}
-                    </time>
-                    <UIcon
-                      name="i-lucide-chevron-right"
-                      class="h-4 w-4 shrink-0 text-gray-300 opacity-0 transition group-hover:opacity-100 dark:text-gray-600"
-                      aria-hidden="true"
-                    />
-                  </div>
-                </NuxtLink>
-              </li>
-              <li
-                v-if="data.lastUsers.length === 0"
-                class="px-4 py-10 text-center text-xs text-gray-500 dark:text-gray-400 md:px-5"
+        <!-- Derniers rendez-vous : une ligne chacun, pastille seulement pour ce qui demande l'attention. -->
+        <section aria-labelledby="admin-rdv-title" class="space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <h2 id="admin-rdv-title" class="font-display text-[17px] font-bold text-ink dark:text-white">Derniers rendez-vous</h2>
+            <UButton variant="ghost" color="neutral" size="sm" trailing-icon="i-lucide-arrow-right" to="/admin/appointments">Tout voir</UButton>
+          </div>
+          <p v-if="data.lastAppointments.length === 0" class="text-[13px] text-ink-soft">Aucun rendez-vous récent.</p>
+          <ul v-else class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+            <li v-for="rdv in data.lastAppointments.slice(0, 6)" :key="rdv.id">
+              <NuxtLink
+                :to="`/admin/appointments/${rdv.id}`"
+                class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-900"
               >
-                Aucun utilisateur récent.
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ getPatientName(rdv) }}</span>
+                  <span class="block truncate text-[13px] tabular-nums text-ink-soft">
+                    {{ rdv.type === 'blood_test' ? 'Prélèvement' : 'Soins infirmiers' }} · {{ rdv.scheduled_at ? formatDateShort(rdv.scheduled_at) : 'Date à définir' }}<template v-if="slotLabel(rdv)"> · {{ slotLabel(rdv) }}</template>
+                  </span>
+                </span>
+                <UBadge v-if="ATTENTION[rdv.status]" :color="ATTENTION[rdv.status].color" variant="subtle" :label="ATTENTION[rdv.status].label" class="shrink-0" />
+                <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
+              </NuxtLink>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Derniers inscrits : le rôle est une information, pas une alerte : texte simple. -->
+        <section aria-labelledby="admin-users-title" class="space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <h2 id="admin-users-title" class="font-display text-[17px] font-bold text-ink dark:text-white">Derniers inscrits</h2>
+            <UButton variant="ghost" color="neutral" size="sm" trailing-icon="i-lucide-arrow-right" to="/admin/users">Tout voir</UButton>
+          </div>
+          <p v-if="data.lastUsers.length === 0" class="text-[13px] text-ink-soft">Aucun utilisateur récent.</p>
+          <ul v-else class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+            <li v-for="u in data.lastUsers.slice(0, 6)" :key="u.id">
+              <NuxtLink
+                to="/admin/users"
+                class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-900"
+              >
+                <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-mist font-display text-[13px] font-bold text-ink dark:bg-gray-800 dark:text-white" aria-hidden="true">
+                  {{ getUserInitials(u) }}
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ [u.first_name, u.last_name].filter(Boolean).join(' ') || u.email || 'Compte' }}</span>
+                  <span class="block truncate text-[13px] text-ink-soft">{{ getRoleLabel(u.role) }}<template v-if="u.created_at"> · {{ formatDateShort(u.created_at) }}</template></span>
+                </span>
+                <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-ink-faint" aria-hidden="true" />
+              </NuxtLink>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Journal récent : deux listes courtes côte à côte dès la tablette. -->
+        <div class="grid grid-cols-1 gap-10 md:grid-cols-2">
+          <section aria-labelledby="admin-activity-title" class="space-y-3">
+            <h2 id="admin-activity-title" class="font-display text-[17px] font-bold text-ink dark:text-white">Dernières activités</h2>
+            <p v-if="!(data.lastActivityLogs?.length)" class="text-[13px] text-ink-soft">Aucune activité récente.</p>
+            <ul v-else class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+              <li v-for="log in data.lastActivityLogs.slice(0, 6)" :key="log.id" class="px-4 py-3">
+                <p class="truncate text-[15px] text-ink dark:text-white">{{ activitySummary(log) }}</p>
+                <p class="text-[13px] tabular-nums text-ink-soft">{{ formatDateShort(log.created_at) }}</p>
               </li>
             </ul>
           </section>
-
-          <!-- Temps réel -->
-          <section class="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <div class="overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-900">
-              <div class="border-b border-gray-200 px-4 py-3 dark:border-gray-800 md:px-5">
-                <h2 class="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
-                  <UIcon name="i-lucide-activity" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
-                  Dernières activités
-                </h2>
-              </div>
-              <div class="max-h-56 overflow-y-auto">
-                <ul class="divide-y divide-gray-200 dark:divide-gray-800">
-                  <li
-                    v-for="log in (data.lastActivityLogs || [])"
-                    :key="log.id"
-                    class="px-4 py-2.5 md:px-5"
-                  >
-                    <div class="text-sm text-gray-700 dark:text-gray-300">{{ activitySummary(log) }}</div>
-                    <div class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{{ formatDateShort(log.created_at) }}</div>
-                  </li>
-                  <li v-if="!(data.lastActivityLogs?.length)" class="px-4 py-8 text-center text-xs text-gray-500 dark:text-gray-400 md:px-5">
-                    Aucune activité récente.
-                  </li>
-                </ul>
-              </div>
-            </div>
-            <div class="overflow-hidden rounded-xl border border-default bg-white dark:bg-gray-900">
-              <div class="border-b border-gray-200 px-4 py-3 dark:border-gray-800 md:px-5">
-                <h2 class="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
-                  <UIcon name="i-lucide-user-cog" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
-                  Mises à jour compte
-                </h2>
-              </div>
-              <div class="max-h-56 overflow-y-auto">
-                <ul class="divide-y divide-gray-200 dark:divide-gray-800">
-                  <li
-                    v-for="p in (data.lastProfileUpdates || [])"
-                    :key="p.id"
-                    class="flex items-center justify-between gap-2 px-4 py-2.5 md:px-5"
-                  >
-                    <div class="min-w-0 flex-1">
-                      <p class="text-sm font-medium text-gray-900 dark:text-white truncate">
-                        {{ profileUpdateName(p) }}
-                      </p>
-                      <div class="mt-0.5">
-                        <UBadge :color="resolveUiColor(getRoleBadgeColor(p.role))" variant="soft" size="sm">{{ getRoleLabel(p.role) }}</UBadge>
-                      </div>
-                    </div>
-                    <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">{{ formatDateShort(p.updated_at) }}</span>
-                  </li>
-                  <li v-if="!(data.lastProfileUpdates?.length)" class="px-4 py-8 text-center text-xs text-gray-500 dark:text-gray-400 md:px-5">
-                    Aucune mise à jour récente.
-                  </li>
-                </ul>
-              </div>
-            </div>
+          <section aria-labelledby="admin-updates-title" class="space-y-3">
+            <h2 id="admin-updates-title" class="font-display text-[17px] font-bold text-ink dark:text-white">Comptes modifiés</h2>
+            <p v-if="!(data.lastProfileUpdates?.length)" class="text-[13px] text-ink-soft">Aucune mise à jour récente.</p>
+            <ul v-else class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+              <li v-for="p in data.lastProfileUpdates.slice(0, 6)" :key="p.id" class="px-4 py-3">
+                <p class="truncate text-[15px] text-ink dark:text-white">{{ profileUpdateName(p) }}</p>
+                <p class="text-[13px] tabular-nums text-ink-soft">{{ getRoleLabel(p.role) }} · {{ formatDateShort(p.updated_at) }}</p>
+              </li>
+            </ul>
           </section>
+        </div>
       </template>
     </template>
 
     <template #sidebar>
       <template v-if="data">
-          <div class="rounded-xl border border-default bg-white p-4 dark:bg-gray-900 md:p-5">
-            <h3 class="mb-3 flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
-              <UIcon name="i-lucide-users" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
-              Répartition comptes
-            </h3>
-            <div class="space-y-2">
-              <div v-for="role in roleStats" :key="role.key" class="flex items-center justify-between text-xs">
-                <span class="text-gray-600 dark:text-gray-400">{{ role.label }}</span>
-                <span class="font-normal tabular-nums text-gray-900 dark:text-white">{{ data.usersByRole[role.key] ?? 0 }}</span>
-              </div>
-              <div class="flex items-center justify-between border-t border-gray-200 pt-2 dark:border-gray-800">
-                <span class="text-xs font-normal text-gray-900 dark:text-white">Total</span>
-                <span class="font-normal tabular-nums text-gray-900 dark:text-white">{{ data.usersByRole.total }}</span>
-              </div>
+        <!-- Comptes par rôle : liste de valeurs, total en dernier. -->
+        <section aria-labelledby="admin-roles-title" class="space-y-3">
+          <h2 id="admin-roles-title" class="font-display text-[17px] font-bold text-ink dark:text-white">Comptes par rôle</h2>
+          <dl class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800">
+            <div v-for="role in roleStats" :key="role.key" class="flex items-center justify-between gap-3 px-4 py-2.5">
+              <dt class="text-[13px] text-ink-soft">{{ role.label }}</dt>
+              <dd class="text-[15px] tabular-nums text-ink dark:text-white">{{ data.usersByRole[role.key] ?? 0 }}</dd>
             </div>
-          </div>
+            <div class="flex items-center justify-between gap-3 bg-mist/60 px-4 py-2.5 dark:bg-gray-900">
+              <dt class="text-[13px] font-semibold text-ink dark:text-white">Total</dt>
+              <dd class="font-display text-[15px] font-bold tabular-nums text-ink dark:text-white">{{ data.usersByRole.total }}</dd>
+            </div>
+          </dl>
+        </section>
 
-          <div class="rounded-xl border border-default bg-white p-4 dark:bg-gray-900 md:p-5">
-            <h3 class="mb-3 flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
-              <UIcon name="i-lucide-pie-chart" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
-              Bilan historique RDV
-            </h3>
-            <div class="grid grid-cols-2 gap-2">
-              <div
-                v-for="item in bilanRdvItems"
-                :key="item.key"
-                class="flex items-center justify-between gap-1.5 rounded-lg px-2 py-1.5 transition hover:bg-gray-50 dark:hover:bg-gray-800/50"
-              >
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <div class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-gray-100 dark:bg-gray-800">
-                    <UIcon :name="item.icon" class="h-3 w-3 text-gray-500 dark:text-gray-400" />
-                  </div>
-                  <span class="text-xs text-gray-600 dark:text-gray-400 truncate">{{ item.label }}</span>
-                </div>
-                <span class="text-xs font-normal tabular-nums text-gray-900 dark:text-white shrink-0">
-                  {{ data.appointmentsByStatus[item.key] ?? 0 }}
-                </span>
+        <!-- Rendez-vous par statut : même barre unique que la page Statistiques. -->
+        <section aria-labelledby="admin-status-title" class="space-y-3">
+          <h2 id="admin-status-title" class="font-display text-[17px] font-bold text-ink dark:text-white">Rendez-vous par statut</h2>
+          <ul class="space-y-3" role="list">
+            <li v-for="item in bilanRdvItems" :key="item.key" class="grid grid-cols-[6.5rem_minmax(0,1fr)_2.5rem] items-center gap-3">
+              <span class="truncate text-[13px] text-ink dark:text-gray-200">{{ item.label }}</span>
+              <div class="h-2 overflow-hidden rounded-full bg-mist dark:bg-gray-800" aria-hidden="true">
+                <div class="h-full rounded-full bg-ink dark:bg-white" :style="{ width: `${statusBarWidth(data.appointmentsByStatus[item.key] ?? 0)}%` }" />
               </div>
-            </div>
-            <div class="mt-2 flex items-center justify-between rounded-lg border-t border-gray-200 bg-gray-50/80 px-2 py-1.5 dark:border-gray-800 dark:bg-gray-800/50">
-              <span class="text-xs font-normal text-gray-900 dark:text-white">Total</span>
-              <span class="text-xs font-normal tabular-nums text-gray-900 dark:text-white">{{ data.appointmentsByStatus.total }}</span>
-            </div>
-          </div>
-
-          <div class="rounded-xl border border-default bg-white p-4 dark:bg-gray-900 md:p-5">
-            <h3 class="mb-3 flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white">
-              <UIcon name="i-lucide-zap" class="h-4 w-4 text-gray-500 dark:text-gray-400" />
-              Accès rapide
-            </h3>
-            <div class="flex flex-col gap-0.5">
-              <NuxtLink
-                v-for="link in quickLinks"
-                :key="link.to"
-                :to="link.to"
-                class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-gray-600 transition hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-800"
-              >
-                <UIcon :name="link.icon" class="h-3.5 w-3.5 shrink-0 text-gray-500 dark:text-gray-400" />
-                {{ link.label }}
-              </NuxtLink>
-            </div>
-          </div>
+              <span class="text-right text-[13px] tabular-nums text-ink dark:text-white">{{ data.appointmentsByStatus[item.key] ?? 0 }}</span>
+            </li>
+          </ul>
+        </section>
       </template>
     </template>
   </DashboardLayout>
 </template>
 
 <script setup lang="ts">
-import { resolveUiColor } from "~/utils/ui-appearance";
+import { formatSlotShortFr } from '~/utils/appointment-datetime-fr';
 definePageMeta({
   layout: 'dashboard',
   middleware: ['auth', 'role'],
   role: ['super_admin'],
 });
 
+useHead({ title: 'Tableau de bord – Cary' });
+
 const { data, loading, error, fetchDashboard } = useAdminDashboard();
+
+/** Pastille seulement pour les états qui demandent l'attention (règle commune aux listes). */
+const ATTENTION: Record<string, { label: string; color: 'warning' | 'info' | 'neutral' }> = {
+  pending: { label: 'En attente', color: 'warning' },
+  referred: { label: 'Transmis', color: 'info' },
+  inProgress: { label: 'En cours', color: 'info' },
+  canceled: { label: 'Annulé', color: 'neutral' },
+  cancelled: { label: 'Annulé', color: 'neutral' },
+  refused: { label: 'Refusé', color: 'neutral' },
+  expired: { label: 'Expiré', color: 'neutral' },
+};
+
+function slotLabel(rdv: { form_data?: Record<string, unknown>; scheduled_at?: string }): string {
+  return formatSlotShortFr(rdv.form_data?.availability, rdv.scheduled_at ?? null, rdv.form_data ?? null);
+}
+
+function statusBarWidth(count: number): number {
+  const total = data.value?.appointmentsByStatus.total ?? 0;
+  return total > 0 && count > 0 ? Math.max(2, (count / total) * 100) : 0;
+}
 
 const statsCards = computed(() => [
   {
-    icon: 'i-lucide-calendar',
-    iconBg: 'bg-primary/10',
-    iconColor: 'text-primary',
     value: String(data.value?.appointmentsByStatus.total ?? 0),
-    title: 'Total RDV',
+    title: 'Rendez-vous au total',
     to: null,
   },
   {
-    icon: 'i-lucide-clock',
-    iconBg: 'bg-amber-500/10',
-    iconColor: 'text-amber-600 dark:text-amber-400',
     value: String(data.value?.appointmentsByStatus.pending ?? 0),
     title: 'En attente',
     to: null,
   },
   {
-    icon: 'i-lucide-circle-check',
-    iconBg: 'bg-emerald-500/10',
-    iconColor: 'text-emerald-600 dark:text-emerald-400',
     value: String(data.value?.appointmentsByStatus.completed ?? 0),
     title: 'Terminés',
     to: null,
   },
   {
-    icon: 'i-lucide-user-plus',
-    iconBg: 'bg-blue-500/10',
-    iconColor: 'text-blue-600 dark:text-blue-400',
     value: String(data.value?.registrationRequestsPending ?? 0),
-    title: 'Inscriptions',
+    title: 'Inscriptions à valider',
     to: '/admin/inscriptions',
   },
 ]);
@@ -299,24 +206,14 @@ const roleStats = [
 ] as const;
 
 const bilanRdvItems = [
-  { key: 'pending', label: 'En attente', icon: 'i-lucide-clock' },
-  { key: 'confirmed', label: 'Confirmé', icon: 'i-lucide-check-circle' },
-  { key: 'inProgress', label: 'En cours', icon: 'i-lucide-loader-circle' },
-  { key: 'completed', label: 'Terminé', icon: 'i-lucide-circle-check' },
-  { key: 'canceled', label: 'Annulé', icon: 'i-lucide-x-circle' },
-  { key: 'refused', label: 'Refusé', icon: 'i-lucide-ban' },
+  { key: 'pending', label: 'En attente' },
+  { key: 'confirmed', label: 'Confirmé' },
+  { key: 'inProgress', label: 'En cours' },
+  { key: 'completed', label: 'Terminé' },
+  { key: 'canceled', label: 'Annulé' },
+  { key: 'refused', label: 'Refusé' },
 ] as const;
 
-
-const quickLinks = [
-  { label: 'Inscriptions', to: '/admin/inscriptions', icon: 'i-lucide-user-plus' },
-  { label: 'Utilisateurs', to: '/admin/users', icon: 'i-lucide-users' },
-  { label: 'Catégories', to: '/admin/categories', icon: 'i-lucide-tags' },
-  { label: 'Zones', to: '/admin/coverage', icon: 'i-lucide-map' },
-  { label: 'Avis', to: '/admin/reviews', icon: 'i-lucide-star' },
-  { label: 'Notifications', to: '/admin/notifications', icon: 'i-lucide-bell' },
-  { label: 'Logs HDS', to: '/admin/logs', icon: 'i-lucide-file-text' },
-];
 
 function getPatientName(rdv: { form_data?: Record<string, unknown>; relative_first_name?: string; relative_last_name?: string }): string {
   const fd = rdv.form_data || {};
@@ -342,60 +239,8 @@ function profileUpdateName(p: { first_name?: string; last_name?: string; email?:
   return 'Compte';
 }
 
-function getCreneauHoraire(rdv: { form_data?: Record<string, unknown>; scheduled_at?: string }): string {
-  const availability = (rdv.form_data as Record<string, unknown>)?.availability;
-  if (availability != null) {
-    try {
-      const avail = typeof availability === 'string' ? JSON.parse(availability) : availability;
-      if (avail?.type === 'all_day') return 'Toute la journée';
-      if (avail?.type === 'custom' && Array.isArray(avail?.range) && avail.range.length >= 2) {
-        const start = Math.floor(Number(avail.range[0]));
-        const end = Math.floor(Number(avail.range[1]));
-        if (!Number.isNaN(start) && !Number.isNaN(end)) return `${start}h00 - ${end}h00`;
-      }
-    } catch {
-      // ignore
-    }
-  }
-  if (rdv.scheduled_at) {
-    try {
-      return new Date(rdv.scheduled_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    } catch {
-      // ignore
-    }
-  }
-  return 'Non précisé';
-}
 
-function getStatusLabel(status: string): string {
-  const labels: Record<string, string> = {
-    pending: 'En attente',
-    confirmed: 'Confirmé',
-    planned: 'Planifié',
-    inProgress: 'En cours',
-    completed: 'Terminé',
-    canceled: 'Annulé',
-    cancelled: 'Annulé',
-    refused: 'Refusé',
-    expired: 'Expiré',
-  };
-  return labels[status] || status;
-}
 
-/** Couleurs Nuxt UI : primary, success, info, warning, error, neutral */
-function getStatusColor(status: string): 'primary' | 'success' | 'info' | 'warning' | 'error' | 'neutral' {
-  const colors: Record<string, 'primary' | 'success' | 'info' | 'warning' | 'error' | 'neutral'> = {
-    pending: 'warning',
-    confirmed: 'info',
-    planned: 'info',
-    inProgress: 'primary',
-    completed: 'success',
-    canceled: 'error',
-    refused: 'neutral',
-    expired: 'neutral',
-  };
-  return colors[status] || 'neutral';
-}
 
 function getRoleLabel(role: string): string {
   const labels: Record<string, string> = {
@@ -410,19 +255,6 @@ function getRoleLabel(role: string): string {
   return labels[role] || role;
 }
 
-/** Couleurs Nuxt UI : primary, success, info, warning, error, neutral */
-function getRoleBadgeColor(role: string): string {
-  const colors: Record<string, string> = {
-    patient: 'info',
-    nurse: 'success',
-    lab: 'warning',
-    subaccount: 'primary',
-    preleveur: 'error',
-    pro: 'primary',
-    super_admin: 'neutral',
-  };
-  return colors[role] || 'neutral';
-}
 
 function actionLabel(action: string): string {
   const labels: Record<string, string> = {
@@ -455,13 +287,6 @@ function activitySummary(log: { action: string; resource_type: string; resource_
   return `${action} · ${resource}`;
 }
 
-function formatDateOnly(date: string): string {
-  return new Date(date).toLocaleDateString('fr-FR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-}
 
 function formatDateShort(date: string): string {
   return new Date(date).toLocaleDateString('fr-FR', {

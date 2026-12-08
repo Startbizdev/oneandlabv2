@@ -5,7 +5,7 @@
         {{ appointment.relative ? 'Bénéficiaire' : 'Patient' }}
       </div>
       <div class="min-w-0 space-y-1 text-left">
-        <p class="text-sm font-medium text-gray-900 dark:text-white leading-snug">
+        <p class="text-sm font-semibold text-ink dark:text-white leading-snug">
           {{ patientDetailDisplayName }}
         </p>
         <p
@@ -18,17 +18,29 @@
           Lien : {{ getRelationshipLabel(appointment.relative.relationship_type) }}
         </p>
         <AppointmentDetailContactPhoneRow :phone="patientContactPhone" />
-        <UButton
-          v-if="patientContactEmailDisplay.href"
-          size="xs"
-          variant="outline"
-          color="neutral"
-          leading-icon="i-lucide-mail"
-          class="shrink-0 mt-1.5"
-          :href="patientContactEmailDisplay.href"
-        >
-          E-mail
-        </UButton>
+        <!-- Contact et fiche : une seule rangée d'actions sous le nom. -->
+        <div v-if="patientContactEmailDisplay.href || patientProfileHref" class="flex flex-wrap items-center gap-2 pt-1.5">
+          <UButton
+            v-if="patientContactEmailDisplay.href"
+            size="xs"
+            variant="outline"
+            color="neutral"
+            leading-icon="i-lucide-mail"
+            :href="patientContactEmailDisplay.href"
+          >
+            E-mail
+          </UButton>
+          <UButton
+            v-if="patientProfileHref"
+            size="xs"
+            variant="outline"
+            color="neutral"
+            leading-icon="i-lucide-user"
+            :to="patientProfileHref"
+          >
+            Voir la fiche patient
+          </UButton>
+        </div>
       </div>
     </div>
     <div
@@ -49,7 +61,7 @@
           Contact principal
         </div>
         <div class="min-w-0 space-y-1 text-left">
-          <p class="text-sm font-medium text-gray-900 dark:text-white leading-snug">
+          <p class="text-sm font-semibold text-ink dark:text-white leading-snug">
             {{ bookingContactFullName || '—' }}
           </p>
           <p class="text-xs text-muted">
@@ -77,19 +89,9 @@
       </div>
     </template>
     <div
-      v-if="patientProfileHref || $slots.actions"
+      v-if="$slots.actions"
       class="px-4 sm:px-6 py-3 flex flex-wrap items-center gap-2"
     >
-      <UButton
-        v-if="patientProfileHref"
-        size="sm"
-        variant="outline"
-        color="neutral"
-        leading-icon="i-lucide-user"
-        :to="patientProfileHref"
-      >
-        Voir la fiche patient
-      </UButton>
       <slot name="actions" />
     </div>
   </template>
@@ -120,7 +122,7 @@ const patientProfileHref = computed(() => {
 
 const kvRow =
   'grid grid-cols-1 gap-x-4 gap-y-1 px-4 py-3 sm:px-6 sm:grid-cols-[minmax(9.5rem,11rem)_minmax(0,1fr)] sm:items-start sm:py-2.5';
-const kvLabel = 'text-[11px] font-semibold uppercase tracking-wide text-muted shrink-0 pt-0.5';
+const kvLabel = 'text-[13px] text-ink-soft shrink-0 pt-0.5';
 
 function getRelationshipLabel(r: string) {
   const map: Record<string, string> = {

@@ -4,20 +4,15 @@
       <AppPageHeader :edge-bleed="false" :title="title" :description="description" />
     </template>
 
-    <div class="mx-auto w-full max-w-7xl">
-      <div class="mb-4">
-        <UInput
-          v-model="search"
-          icon="i-lucide-search"
-          placeholder="Rechercher un patient, une analyse, un fichier…"
-          size="lg"
-        />
-      </div>
+    <div class="flex flex-col gap-6">
+      <ListSearchInput
+        v-model="search"
+        placeholder="Patient, analyse, fichier"
+        label="Rechercher un résultat"
+        class="w-full lg:max-w-md"
+      />
 
-      <div v-if="loading" class="py-12 text-center">
-        <UIcon name="i-lucide-loader-2" class="mx-auto mb-2 h-8 w-8 animate-spin text-primary" />
-        <p class="text-gray-500">Chargement des résultats…</p>
-      </div>
+      <ListSkeleton v-if="loading" label="Chargement des résultats" />
 
       <UEmpty
         v-else-if="items.length === 0"
@@ -26,46 +21,34 @@
         :description="search.trim() ? 'Essayez un autre mot-clé.' : emptyDescription"
       />
 
-      <div v-else class="space-y-3">
-        <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
+      <!-- Une ligne par résultat : qui et quoi en titre, quand et quel fichier dessous, actions à droite. -->
+      <section v-else class="flex flex-col gap-3" aria-labelledby="results-count">
+        <h2 id="results-count" class="text-[13px] font-normal text-ink-soft">
           {{ items.length }} résultat{{ items.length > 1 ? 's' : '' }}
-        </p>
-
-        <UCard
-          v-for="item in items"
-          :key="item.medical_document_id || item.id"
-          class="transition hover:shadow-md"
-        >
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-start gap-3">
-                <span
-                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100"
-                >
-                  <UIcon name="i-lucide-flask-conical" class="h-5 w-5" />
-                </span>
-                <div class="min-w-0">
-                  <p class="font-medium text-gray-950 dark:text-white">Résultats d'analyses</p>
-                  <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
-                    {{ subtitle(item) }}
-                  </p>
-                </div>
+        </h2>
+        <ul class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+          <li
+            v-for="item in items"
+            :key="item.medical_document_id || item.id"
+            class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center"
+          >
+            <div class="flex min-w-0 flex-1 items-center gap-3">
+              <span class="grid size-10 shrink-0 place-items-center rounded-full bg-mist text-ink-soft" aria-hidden="true">
+                <UIcon name="i-lucide-flask-conical" class="size-[18px]" />
+              </span>
+              <div class="min-w-0">
+                <p class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ headline(item) }}</p>
+                <p class="truncate text-[13px] text-ink-soft">{{ detail(item) }}</p>
               </div>
             </div>
-
-            <div class="flex shrink-0 flex-wrap gap-2">
-              <UButton
-                size="sm"
-                color="neutral"
-                variant="outline"
-                icon="i-lucide-calendar"
-                :to="appointmentHref(item.appointment_id)"
-              >
+            <div class="flex shrink-0 gap-2 max-sm:pl-[3.25rem]">
+              <UButton size="sm" color="neutral" variant="ghost" :to="appointmentHref(item.appointment_id)">
                 Voir le RDV
               </UButton>
               <UButton
                 size="sm"
-                color="primary"
+                color="neutral"
+                variant="outline"
                 icon="i-lucide-download"
                 :loading="downloadingId === (item.medical_document_id || item.id)"
                 :on-click="() => downloadItem(item)"
@@ -73,9 +56,9 @@
                 Télécharger
               </UButton>
             </div>
-          </div>
-        </UCard>
-      </div>
+          </li>
+        </ul>
+      </section>
     </div>
   </AppPageShell>
 </template>
@@ -92,14 +75,14 @@ const props = withDefaults(
     description?: string;
     emptyTitle?: string;
     emptyDescription?: string;
-    layoutBleed?: 'patient' | false;
+    layoutBleed?: 'dashboard' | 'patient' | false;
   }>(),
   {
     title: 'Résultats',
     description: 'Consultez et téléchargez vos résultats d’analyses.',
     emptyTitle: 'Aucun résultat',
     emptyDescription: 'Les résultats déposés par le laboratoire apparaîtront ici.',
-    layoutBleed: false,
+    layoutBleed: 'dashboard',
   },
 );
 
@@ -131,12 +114,19 @@ function formatDate(value?: string | null): string {
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-function subtitle(item: LabResultListItem): string {
+/** Titre : le patient (côté soignant) et l'analyse. */
+function headline(item: LabResultListItem): string {
   const parts: string[] = [];
   if (props.role !== 'patient') parts.push(patientName(item));
-  if (item.category_name) parts.push(item.category_name);
+  parts.push(item.category_name || 'Résultats d’analyses');
+  return parts.join(' · ');
+}
+
+/** Détail : date du rendez-vous et nom du fichier. */
+function detail(item: LabResultListItem): string {
+  const parts: string[] = [];
   const rdvDate = formatDate(item.appointment_scheduled_at ?? item.created_at);
-  if (rdvDate) parts.push(`RDV ${rdvDate}`);
+  if (rdvDate) parts.push(`RDV du ${rdvDate}`);
   if (item.file_name?.trim()) parts.push(item.file_name.trim());
   return parts.join(' · ') || 'Document PDF';
 }

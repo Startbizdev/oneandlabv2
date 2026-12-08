@@ -1,35 +1,25 @@
 <template>
-  <div v-if="displayAppointments.length > 0" class="rounded-xl border border-default/50 bg-default overflow-hidden shadow-sm">
-    <div class="px-4 py-4 sm:px-5 border-b border-default/50 flex flex-wrap items-center justify-between gap-3">
-      <h2 class="text-lg font-semibold text-default flex items-center gap-2">
-        <UIcon name="i-lucide-clock" class="w-5 h-5 text-amber-500" />
+  <section v-if="displayAppointments.length > 0" aria-labelledby="dash-pending-title" class="space-y-3">
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="dash-pending-title" class="flex items-baseline gap-2 font-display text-[17px] font-bold text-ink dark:text-white">
         Demandes à traiter
+        <span class="text-[13px] font-normal tabular-nums text-ink-soft">{{ displayAppointments.length }}</span>
       </h2>
-      <UButton
-        v-if="basePath"
-        variant="ghost"
-        size="sm"
-        :to="`${basePath}/appointments`"
-        trailing-icon="i-lucide-arrow-right"
-      >
-        Voir tout
-      </UButton>
+      <UButton v-if="basePath" variant="ghost" color="neutral" size="sm" :to="`${basePath}/appointments`" trailing-icon="i-lucide-arrow-right" label="Tout voir" />
     </div>
-    <div class="p-3 sm:p-4">
-      <div class="grid grid-cols-1 gap-3 min-[1400px]:grid-cols-2">
-        <DashboardAppointmentCard
-          v-for="apt in displayAppointments"
-          :key="apt.id"
-          :appointment="apt"
-          :base-path="basePath"
-          :categories="categories"
-          :format-date-label="formatDateLabel"
-          :mask-sensitive="true"
-          :on-action="(a) => $emit('open', a)"
-        />
-      </div>
+    <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17.5rem),1fr))] gap-3">
+      <DashboardAppointmentCard
+        v-for="apt in displayAppointments"
+        :key="apt.id"
+        :appointment="apt"
+        :base-path="basePath"
+        :categories="categories"
+        :format-date-label="formatDateLabel"
+        :mask-sensitive="true"
+        :on-action="(a) => $emit('open', a)"
+      />
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup lang="ts">

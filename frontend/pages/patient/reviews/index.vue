@@ -4,7 +4,7 @@
       <AppPageHeader
         :edge-bleed="false"
         title="Mes avis"
-        description="Les avis que vous avez laissés après vos rendez-vous"
+        description="Les avis que vous avez laissés après vos rendez-vous."
       />
     </template>
 
@@ -92,6 +92,8 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: 'patient',
 });
+
+useHead({ title: 'Mes avis – Cary' });
 
 import { apiFetch } from '~/utils/api';
 

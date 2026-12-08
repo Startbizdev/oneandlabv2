@@ -24,5 +24,5 @@ definePageMeta({
   role: ['super_admin'],
 });
 
-useHead({ title: 'Nouveau rendez-vous – Administration' });
+useHead({ title: 'Nouveau rendez-vous – Cary' });
 </script>

@@ -4,7 +4,7 @@
       <AppPageHeader
         :edge-bleed="false"
         title="Calendrier"
-        description="Vue d'ensemble des rendez-vous du sous-compte"
+        description="Les rendez-vous du sous-compte, mois par mois."
       />
     </template>
     <CalendarPage base-path="/subaccount" :show-new-appointment-button="false" />
@@ -19,6 +19,6 @@ definePageMeta({
 });
 
 useHead({
-  title: 'Calendrier – Sous-compte',
+  title: 'Calendrier – Cary',
 });
 </script>

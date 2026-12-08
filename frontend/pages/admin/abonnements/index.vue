@@ -4,203 +4,60 @@
       <AppPageHeader
         :edge-bleed="false"
         title="Abonnements"
-        description="Suivi des formules infirmiers et laboratoires : essais, actifs, retards et annulations."
+        description="Les formules des infirmiers et des laboratoires : essais, actifs, retards et annulations."
       >
         <template #actions>
-          <UButton
-            variant="ghost"
-            size="sm"
-            icon="i-lucide-refresh-cw"
-            :loading="loading"
-            aria-label="Actualiser"
-            @click="loadSubscriptions"
-          />
+          <UButton color="neutral" variant="outline" icon="i-lucide-refresh-cw" :loading="loading" @click="loadSubscriptions">Actualiser</UButton>
         </template>
       </AppPageHeader>
     </template>
 
-    <!-- KPIs -->
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <button
-        v-for="kpi in kpiCards"
-        :key="kpi.key"
-        type="button"
-        :disabled="loading || loadError"
-        :aria-pressed="statusFilter === (kpi.key === 'total' ? 'all' : kpi.key)"
-        class="rounded-xl border border-default bg-white p-4 text-left hover:border-primary-500 focus-visible:outline-2 focus-visible:outline-primary-600 dark:bg-gray-950"
-        @click="statusFilter = kpi.key === 'total' ? 'all' : kpi.key"
-      >
-        <div class="flex items-start justify-between gap-2">
-          <p class="text-xs font-medium text-muted">{{ kpi.label }}</p>
-          <UIcon :name="kpi.icon" class="size-4 shrink-0 text-muted" />
-        </div>
-        <p class="mt-1 text-2xl font-semibold tabular-nums text-gray-900 dark:text-white">
-          {{ loading || loadError ? '—' : kpi.value }}
-        </p>
-        <p v-if="kpi.hint" class="mt-1 text-xs text-muted">{{ kpi.hint }}</p>
-      </button>
-    </div>
+    <StatTiles :items="kpiCards" :loading="loading" />
 
-    <!-- Répartition -->
-    <div v-if="!loading && !loadError" class="grid gap-3 sm:grid-cols-2">
-      <div
-        class="rounded-xl border border-default bg-white p-4 dark:bg-gray-950"
-      >
-        <p class="text-xs font-medium text-muted">Par profil</p>
-        <div class="mt-3 flex flex-wrap gap-2">
-          <UBadge color="info" variant="soft" size="md">
-            Infirmiers · {{ stats.nurses }}
-          </UBadge>
-          <UBadge color="primary" variant="soft" size="md">
-            Laboratoires · {{ stats.labs }}
-          </UBadge>
-        </div>
-      </div>
-      <div
-        class="rounded-xl border border-default bg-white p-4 dark:bg-gray-950"
-      >
-        <p class="text-xs font-medium text-muted">Par offre</p>
-        <div class="mt-3 flex flex-wrap gap-2">
-          <UBadge
-            v-for="plan in planBreakdown"
-            :key="plan.slug"
-            variant="subtle"
-            size="md"
-          >
-            {{ plan.label }} · {{ plan.count }}
-          </UBadge>
-          <span v-if="planBreakdown.length === 0" class="text-sm text-muted">Aucune offre</span>
-        </div>
+    <!-- Répartition : une ligne de texte suffit. -->
+    <p v-if="!loading && !loadError" class="text-[13px] tabular-nums text-ink-soft">
+      {{ stats.nurses }} infirmier{{ stats.nurses > 1 ? 's' : '' }} · {{ stats.labs }} laboratoire{{ stats.labs > 1 ? 's' : '' }}<template v-if="planBreakdown.length"> · {{ planBreakdown.map(p => `${p.label} ${p.count}`).join(' · ') }}</template>
+    </p>
+
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <ListSearchInput v-model="searchQuery" placeholder="Email ou offre" label="Rechercher un abonnement" class="w-full sm:max-w-md" />
+      <div class="grid grid-cols-2 gap-2 sm:flex">
+        <USelect v-model="roleFilter" :items="roleOptions" value-key="value" aria-label="Profil de l’abonné" class="min-w-0 sm:w-44" />
+        <USelect v-model="statusFilter" :items="statusOptions" value-key="value" aria-label="Statut de l’abonnement" class="min-w-0 sm:w-48" />
       </div>
     </div>
 
-    <!-- Filtres -->
-    <div
-      class="flex flex-col gap-2.5 rounded-xl border border-default bg-white p-3 dark:bg-gray-950 sm:flex-row sm:flex-wrap sm:items-center"
-    >
-      <UInput
-        v-model="searchQuery"
-        placeholder="Rechercher par email ou offre…"
-        aria-label="Rechercher un abonnement"
-        class="min-w-0 flex-1"
-        icon="i-lucide-search"
-        size="sm"
-        clearable
-        :ui="{ base: 'rounded-lg' }"
-      />
-      <div class="flex w-full shrink-0 flex-wrap gap-2 sm:w-auto sm:justify-end">
-        <USelect
-          v-model="roleFilter"
-          :items="roleOptions"
-          value-key="value"
-          placeholder="Profil"
-          aria-label="Profil de l’abonné"
-          size="sm"
-          class="min-w-[9.5rem] flex-1 sm:flex-none sm:min-w-[10.5rem]"
-        />
-        <USelect
-          v-model="statusFilter"
-          :items="statusOptions"
-          value-key="value"
-          placeholder="Statut"
-          aria-label="Statut de l’abonnement"
-          size="sm"
-          class="min-w-[9.5rem] flex-1 sm:flex-none sm:min-w-[10.5rem]"
-        />
-        <UButton
-          variant="outline"
-          size="sm"
-          class="w-full sm:w-auto"
-          @click="resetFilters"
-        >
-          Réinitialiser
-        </UButton>
-      </div>
-    </div>
+    <ListSkeleton v-if="loading" label="Chargement des abonnements" />
 
-    <!-- Chargement -->
-    <div v-if="loading" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-      <div
-        v-for="i in 6"
-        :key="i"
-        class="h-56 animate-pulse rounded-xl border border-gray-200/90 bg-white dark:border-gray-800 dark:bg-gray-950"
-      />
-    </div>
+    <UAlert v-else-if="loadError" color="error" variant="subtle" title="Impossible de charger les abonnements">
+      <template #actions><UButton color="neutral" variant="outline" @click="loadSubscriptions">Réessayer</UButton></template>
+    </UAlert>
 
-    <div v-else-if="loadError" role="alert" class="rounded-xl border border-default bg-default p-5 space-y-3">
-      <h2 class="font-semibold">Abonnements indisponibles</h2>
-      <p class="text-sm text-muted">Impossible de charger les abonnements. Réessayez pour retrouver les offres et les paiements à suivre.</p>
-      <UButton color="neutral" variant="outline" @click="loadSubscriptions">Réessayer</UButton>
-    </div>
-
-    <!-- Vide -->
-    <div
+    <UEmpty
       v-else-if="filteredSubscriptions.length === 0"
-      class="rounded-xl border border-default bg-white px-6 py-14 dark:bg-gray-950"
-    >
-      <UEmpty
-        icon="i-lucide-credit-card"
-        title="Aucun abonnement"
-        description="Aucun abonnement ne correspond à vos critères. Modifiez les filtres ou la recherche."
-        variant="naked"
-        :actions="[{ label: 'Réinitialiser les filtres', variant: 'outline', onClick: resetFilters }]"
-      />
-    </div>
+      icon="i-lucide-credit-card"
+      title="Aucun abonnement"
+      description="Aucun abonnement ne correspond à ces critères."
+      :actions="[{ label: 'Réinitialiser les filtres', color: 'neutral', variant: 'outline', onClick: resetFilters }]"
+    />
 
-    <!-- Cartes -->
     <template v-else>
-      <p class="text-sm text-muted">
+      <p class="text-[13px] tabular-nums text-ink-soft">
         {{ filteredSubscriptions.length }} abonnement{{ filteredSubscriptions.length > 1 ? 's' : '' }}
       </p>
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <article
-          v-for="sub in filteredSubscriptions"
-          :key="sub.id"
-          class="flex flex-col rounded-xl border border-gray-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-gray-800 dark:bg-gray-950"
-        >
-          <div class="flex flex-1 flex-col gap-4 p-5">
-            <div class="flex flex-wrap items-center gap-2">
-              <UBadge :color="roleColor(sub.role)" variant="soft" size="sm">
-                {{ roleLabel(sub.role) }}
-              </UBadge>
-              <UBadge :color="statusColor(sub.effective_status ?? sub.status)" variant="subtle" size="sm">
-                {{ statusLabel(sub.effective_status ?? sub.status) }}
-              </UBadge>
-              <UBadge v-if="sub.needs_resync" color="warning" variant="soft" size="sm">
-                Boutique à synchroniser
-              </UBadge>
-            </div>
-
-            <div>
-              <h2 class="truncate text-base font-semibold text-gray-900 dark:text-white">
-                {{ sub.email || 'Email inconnu' }}
-              </h2>
-              <p class="mt-1 text-sm text-gray-700 dark:text-gray-300">
-                {{ planLabel(sub.plan_slug) }}
-              </p>
-            </div>
-
-            <dl class="space-y-2.5 text-sm">
-              <div class="flex gap-2">
-                <dt class="w-32 shrink-0 text-muted">Paiement</dt>
-                <dd class="text-gray-800 dark:text-gray-200">{{ billingSourceLabel(sub.billing_source) }}</dd>
-              </div>
-              <div class="flex gap-2">
-                <dt class="w-32 shrink-0 text-muted">Fin d’essai</dt>
-                <dd class="text-gray-800 dark:text-gray-200">{{ formatTrialEnd(sub) }}</dd>
-              </div>
-              <div class="flex gap-2">
-                <dt class="w-32 shrink-0 text-muted">Fin de période</dt>
-                <dd class="text-gray-800 dark:text-gray-200">{{ formatDate(sub.current_period_end) }}</dd>
-              </div>
-              <div class="flex gap-2">
-                <dt class="w-32 shrink-0 text-muted">Dernière MAJ</dt>
-                <dd class="text-gray-800 dark:text-gray-200">{{ formatDate(sub.updated_at) }}</dd>
-              </div>
-            </dl>
+      <ul class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+        <li v-for="sub in filteredSubscriptions" :key="sub.id" class="flex items-center gap-3 px-4 py-3">
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ sub.email || 'Email inconnu' }}</p>
+            <p class="truncate text-[13px] text-ink-soft">{{ roleLabel(sub.role) }} · {{ planLabel(sub.plan_slug) }} · {{ billingSourceLabel(sub.billing_source) }}</p>
+            <p class="truncate text-[13px] tabular-nums text-ink-faint">{{ periodLine(sub) }}</p>
           </div>
-        </article>
-      </div>
+          <div class="flex shrink-0 flex-col items-end gap-1">
+            <UBadge v-if="statusAttention(sub.effective_status ?? sub.status)" :color="statusAttention(sub.effective_status ?? sub.status)!.color" variant="subtle" :label="statusAttention(sub.effective_status ?? sub.status)!.label" />
+            <UBadge v-if="sub.needs_resync" color="warning" variant="subtle" label="À synchroniser" />
+          </div>
+        </li>
+      </ul>
     </template>
   </AppPageShell>
 </template>
@@ -208,7 +65,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'dashboard', middleware: ['auth', 'role'], role: ['super_admin'] })
 
-useHead({ title: 'Abonnements – Admin Cary' })
+useHead({ title: 'Abonnements – Cary' })
 
 type SubscriptionRow = {
   id: string
@@ -263,12 +120,6 @@ function roleLabel(role: string) {
   return labels[role] || role
 }
 
-function roleColor(role: string) {
-  if (role === 'nurse') return 'info'
-  if (role === 'lab') return 'primary'
-  return 'neutral'
-}
-
 function planLabel(plan: string | null) {
   if (!plan) return 'Offre non renseignée'
   return PLAN_LABELS[plan] || plan
@@ -288,17 +139,27 @@ function statusLabel(status: string) {
   return labels[status] || status
 }
 
-function statusColor(status: string) {
-  if (status === 'active') return 'success'
-  if (status === 'trialing') return 'info'
-  if (status === 'canceled') return 'neutral'
-  if (status === 'past_due' || status === 'unpaid') return 'warning'
-  return 'warning'
+/** Pastille seulement pour ce qui demande l'attention : un abonnement actif reste silencieux. */
+function statusAttention(status: string): { label: string; color: 'warning' | 'info' | 'neutral' } | null {
+  if (status === 'active') return null
+  if (status === 'trialing') return { label: 'Essai gratuit', color: 'info' }
+  if (status === 'canceled' || status === 'paused' || status === 'incomplete_expired') return { label: statusLabel(status), color: 'neutral' }
+  return { label: statusLabel(status), color: 'warning' }
+}
+
+/** « Essai jusqu’au 12 janv. 2027 · mis à jour le 8 déc. 2026 » */
+function periodLine(sub: SubscriptionRow): string {
+  const parts: string[] = []
+  if (sub.is_trialing && sub.trial_ends_at) parts.push(`Essai jusqu’au ${formatDate(sub.trial_ends_at)}`)
+  else if (sub.current_period_end) parts.push(`Fin de période ${formatDate(sub.current_period_end)}`)
+  else if (sub.trial_ends_at) parts.push(`Essai terminé le ${formatDate(sub.trial_ends_at)}`)
+  if (sub.updated_at) parts.push(`mis à jour le ${formatDate(sub.updated_at)}`)
+  return parts.join(' · ') || '—'
 }
 
 function billingSourceLabel(source?: string) {
   const labels: Record<string, string> = {
-    stripe: 'Stripe (web)',
+    stripe: 'Carte bancaire (web)',
     apple: 'Apple App Store',
     google: 'Google Play',
   }
@@ -348,36 +209,10 @@ const stats = computed(() => {
 })
 
 const kpiCards = computed(() => [
-  {
-    key: 'total',
-    label: 'Total',
-    value: stats.value.total,
-    icon: 'i-lucide-credit-card',
-    hint: 'Tous statuts confondus',
-  },
-  {
-    key: 'active',
-    label: 'Actifs',
-    value: stats.value.active,
-    icon: 'i-lucide-badge-check',
-    hint: 'Abonnements payants en cours',
-  },
-  {
-    key: 'trialing',
-    label: 'En essai',
-    value: stats.value.trialing,
-    icon: 'i-lucide-hourglass',
-    hint: stats.value.needsResync > 0
-      ? `Essai gratuit · ${stats.value.needsResync} boutique(s) à synchroniser`
-      : 'Période d’essai gratuite',
-  },
-  {
-    key: 'attention',
-    label: 'À traiter',
-    value: stats.value.attention,
-    icon: 'i-lucide-triangle-alert',
-    hint: 'Paiements à régulariser ou boutique à synchroniser',
-  },
+  { key: 'total', label: 'Abonnements', value: stats.value.total },
+  { key: 'active', label: 'Actifs', value: stats.value.active },
+  { key: 'trialing', label: 'En essai', value: stats.value.trialing },
+  { key: 'attention', label: 'À traiter', value: stats.value.attention },
 ])
 
 const planBreakdown = computed(() => {

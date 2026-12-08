@@ -35,7 +35,7 @@
           </div>
           <div class="flex w-full min-w-0 flex-col gap-1.5 sm:w-auto">
             <AppointmentDetailContactPhoneRow :phone="appointment.assigned_nurse_phone" />
-            <a v-if="appointment.assigned_nurse_email" :href="`mailto:${appointment.assigned_nurse_email}`" class="text-xs text-primary hover:underline break-all">{{ appointment.assigned_nurse_email }}</a>
+            <a v-if="appointment.assigned_nurse_email" :href="`mailto:${appointment.assigned_nurse_email}`" class="break-all text-[13px] text-ink-soft underline-offset-2 hover:text-ink hover:underline">{{ appointment.assigned_nurse_email }}</a>
             <UButton
               v-if="appointment.assigned_nurse_public_slug"
               size="xs"
@@ -93,7 +93,7 @@
           </div>
           <div class="flex w-full min-w-0 flex-col gap-1.5 sm:w-auto">
             <AppointmentDetailContactPhoneRow :phone="appointment.assigned_lab_phone" />
-            <a v-if="appointment.assigned_lab_email" :href="`mailto:${appointment.assigned_lab_email}`" class="text-xs text-primary hover:underline break-all">{{ appointment.assigned_lab_email }}</a>
+            <a v-if="appointment.assigned_lab_email" :href="`mailto:${appointment.assigned_lab_email}`" class="break-all text-[13px] text-ink-soft underline-offset-2 hover:text-ink hover:underline">{{ appointment.assigned_lab_email }}</a>
             <p v-if="appointment.assigned_lab_address" class="text-xs text-muted">{{ appointment.assigned_lab_address }}</p>
             <UButton
               v-if="appointment.assigned_lab_public_slug"
@@ -211,7 +211,7 @@
                 Saisie par un infirmier
               </p>
               <AppointmentDetailContactPhoneRow :phone="appointment.creator_origin.phone" />
-              <a v-if="appointment.creator_origin.email" :href="`mailto:${appointment.creator_origin.email}`" class="text-xs text-primary hover:underline break-all">{{ appointment.creator_origin.email }}</a>
+              <a v-if="appointment.creator_origin.email" :href="`mailto:${appointment.creator_origin.email}`" class="break-all text-[13px] text-ink-soft underline-offset-2 hover:text-ink hover:underline">{{ appointment.creator_origin.email }}</a>
             </div>
             <div
               v-if="appointment.creator_origin.public_slug"
@@ -299,7 +299,7 @@
           </div>
           <div class="min-w-0 flex-1 space-y-3">
             <div>
-              <p class="text-[11px] font-semibold uppercase tracking-wide text-muted">
+              <p class="text-[13px] text-ink-soft">
                 {{ appointment.creator_origin.is_pharmacy ? 'Pharmacie' : 'Professionnel de santé' }}
               </p>
               <p class="text-sm font-medium text-gray-900 dark:text-white leading-snug mt-0.5">
@@ -333,7 +333,7 @@
               </div>
             </div>
             <AppointmentDetailContactPhoneRow :phone="appointment.creator_origin.phone" />
-            <a v-if="appointment.creator_origin.email" :href="`mailto:${appointment.creator_origin.email}`" class="text-xs text-primary hover:underline break-all">{{ appointment.creator_origin.email }}</a>
+            <a v-if="appointment.creator_origin.email" :href="`mailto:${appointment.creator_origin.email}`" class="break-all text-[13px] text-ink-soft underline-offset-2 hover:text-ink hover:underline">{{ appointment.creator_origin.email }}</a>
             <div class="flex flex-wrap gap-2 pt-1">
               <UButton
                 variant="outline"
@@ -398,7 +398,7 @@
           </div>
           <div class="min-w-0 flex-1 space-y-2">
             <div>
-              <p class="text-[11px] font-semibold uppercase tracking-wide text-muted">
+              <p class="text-[13px] text-ink-soft">
                 {{
                   appointment.creator_origin.role === 'subaccount'
                     ? 'Sous-compte laboratoire'
@@ -475,6 +475,6 @@ const kvRow =
   'grid grid-cols-1 gap-x-4 gap-y-1 px-4 py-3 sm:px-6 sm:grid-cols-[minmax(9.5rem,11rem)_minmax(0,1fr)] sm:items-start sm:py-2.5';
 const kvRowCenter =
   'grid grid-cols-1 gap-x-4 gap-y-1 px-4 py-3 sm:px-6 sm:grid-cols-[minmax(9.5rem,11rem)_minmax(0,1fr)] sm:items-center sm:py-2.5';
-const kvLabel = 'text-[11px] font-semibold uppercase tracking-wide text-muted shrink-0 pt-0.5';
-const kvLabelTight = 'text-[11px] font-semibold uppercase tracking-wide text-muted shrink-0';
+const kvLabel = 'text-[13px] text-ink-soft shrink-0 pt-0.5';
+const kvLabelTight = 'text-[13px] text-ink-soft shrink-0';
 </script>

@@ -12,7 +12,7 @@
     <UCard>
       <form class="space-y-8" @submit.prevent="submit">
         <section class="space-y-4">
-          <h2 class="text-base font-medium text-default">Informations générales</h2>
+          <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">Informations générales</h2>
           <UFormField label="Rôle" required help="Le rôle définit les menus accessibles. Infirmiers et laboratoires choisissent ensuite leurs soins.">
             <USelect v-model="form.role" :items="roleOptions" placeholder="Sélectionner un rôle" />
           </UFormField>
@@ -30,7 +30,7 @@
         </section>
 
         <section class="space-y-4 border-t border-default pt-6">
-          <h2 class="text-base font-medium text-default">Contact et accès</h2>
+          <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">Contact et accès</h2>
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <UFormField label="Email professionnel" required>
               <UInput v-model="form.email" type="email" icon="i-lucide-mail" placeholder="email@exemple.fr" autocomplete="off" />
@@ -42,7 +42,7 @@
         </section>
 
         <section v-if="showAddressBlock" class="space-y-4 border-t border-default pt-6">
-          <h2 class="text-base font-medium text-default">Adresse</h2>
+          <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">Adresse</h2>
           <AddressSelector
             v-model="form.address"
             label="Adresse"
@@ -53,7 +53,7 @@
         </section>
 
         <section v-if="roleStr === 'pro'" class="space-y-4 border-t border-default pt-6">
-          <h2 class="text-base font-medium text-default">Profession</h2>
+          <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">Profession</h2>
           <ProEmploiField v-model="form.emploi" />
           <UFormField label="Numéro RPPS">
             <UInput v-model="form.rpps" icon="i-lucide-id-card" placeholder="12345678901" maxlength="11" />
@@ -61,7 +61,7 @@
         </section>
 
         <section v-if="roleStr === 'subaccount' || roleStr === 'preleveur'" class="space-y-4 border-t border-default pt-6">
-          <h2 class="text-base font-medium text-default">Rattachement</h2>
+          <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">Rattachement</h2>
           <UFormField label="Laboratoire de rattachement">
             <USelectMenu
               v-model="form.lab_id"
@@ -75,7 +75,7 @@
         </section>
 
         <section v-if="roleStr === 'nurse' || roleStr === 'lab'" class="space-y-4 border-t border-default pt-6">
-          <h2 class="text-base font-medium text-default">Expertise et soins</h2>
+          <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">Expertise et soins</h2>
           <UFormField v-if="roleStr === 'nurse'" label="RPPS ou Adeli">
             <UInput v-model="form.rpps" icon="i-lucide-id-card" placeholder="9 chiffres (Adeli) ou 11 chiffres (RPPS)" maxlength="11" />
           </UFormField>

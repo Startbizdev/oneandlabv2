@@ -1,119 +1,56 @@
 <template>
   <AppPageShell class="space-y-6">
     <template #pageHeader>
-    <AppPageHeader :edge-bleed="false" 
-      title="Zones de couverture"
-      description="Consultez les secteurs d’intervention et ajustez leur périmètre sur la carte."
-    >
-      <template #actions>
-        <UButton color="primary" icon="i-lucide-plus" :on-click="openCreateModal">
-          Créer une zone
-        </UButton>
-      </template>
-    </AppPageHeader>
-  </template>
+      <AppPageHeader
+        :edge-bleed="false"
+        title="Zones de couverture"
+        description="Les secteurs d’intervention des infirmiers, ajustables sur la carte."
+      >
+        <template #actions>
+          <UButton color="primary" icon="i-lucide-plus" :on-click="openCreateModal">Créer une zone</UButton>
+        </template>
+      </AppPageHeader>
+    </template>
 
-    <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-      <USelect
-        v-model="roleFilter"
-        :items="roleOptions"
-        placeholder="Filtrer par rôle"
-        aria-label="Filtrer par rôle"
-        class="w-full sm:w-48"
-      />
-      <USelect
-        v-model="statusFilter"
-        :items="statusOptions"
-        placeholder="Filtrer par statut"
-        aria-label="Filtrer par statut"
-        class="w-full sm:w-48"
-      />
+    <div class="grid grid-cols-2 gap-2 sm:flex">
+      <USelect v-model="roleFilter" :items="roleOptions" aria-label="Filtrer par rôle" class="min-w-0 sm:w-48" />
+      <USelect v-model="statusFilter" :items="statusOptions" aria-label="Filtrer par statut" class="min-w-0 sm:w-48" />
     </div>
 
-    <UAlert v-if="zonesError" color="error" title="Secteurs indisponibles" :description="zonesError" :actions="[{ label: 'Réessayer', onClick: fetchZones }]" />
-    <div v-else class="space-y-3">
-      <div v-if="loading" class="space-y-3 sm:hidden" aria-label="Chargement des secteurs">
-        <USkeleton v-for="i in 3" :key="i" class="h-40 rounded-xl" />
-      </div>
-      <div v-else class="space-y-3 sm:hidden">
-        <article v-for="zone in filteredZones" :key="zone.id" class="rounded-xl border border-default bg-default p-4">
-          <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0">
-              <h2 class="break-words font-semibold">{{ getOwnerName(zone) }}</h2>
-              <p class="mt-1 text-sm text-muted">{{ getRoleLabel(zone.role) }}</p>
-            </div>
-            <UBadge :color="zone.is_active ? 'success' : 'neutral'" variant="soft" class="shrink-0">{{ zone.is_active ? 'Actif' : 'Inactif' }}</UBadge>
+    <UAlert v-if="zonesError" color="error" variant="subtle" title="Secteurs indisponibles" :description="zonesError">
+      <template #actions><UButton color="neutral" variant="outline" @click="fetchZones">Réessayer</UButton></template>
+    </UAlert>
+    <ListSkeleton v-else-if="loading" label="Chargement des secteurs" />
+    <UEmpty
+      v-else-if="!filteredZones.length"
+      icon="i-lucide-map"
+      title="Aucune zone"
+      description="Créez une zone pour un infirmier : une adresse et un périmètre."
+      :actions="[{ label: 'Créer une zone', icon: 'i-lucide-plus', onClick: openCreateModal }]"
+    />
+
+    <!-- Liste commune : qui, portée et adresse ; actions discrètes à droite (sous la ligne sur mobile). -->
+    <ul v-else class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+      <li v-for="zone in filteredZones" :key="zone.id" class="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
+        <div class="flex min-w-0 flex-1 items-center gap-3">
+          <span class="grid size-9 shrink-0 place-items-center rounded-full bg-mist dark:bg-gray-800" aria-hidden="true">
+            <UIcon name="i-lucide-map-pin" class="size-4 text-ink-soft" />
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-display text-[15px] font-bold" :class="zone.is_active ? 'text-ink dark:text-white' : 'text-ink-soft'">{{ getOwnerName(zone) }}</p>
+            <p class="truncate text-[13px] tabular-nums text-ink-soft">{{ getRoleLabel(zone.role) }} · {{ zone.radius_km }} km<template v-if="zone.owner_address_label"> · {{ zone.owner_address_label }}</template></p>
           </div>
-          <p class="mt-3 break-words text-sm text-muted">{{ zone.owner_address_label || 'Adresse non renseignée' }}</p>
-          <p class="mt-1 text-sm">Portée maximale : <strong class="font-medium">{{ zone.radius_km }} km</strong></p>
-          <div class="mt-4 flex flex-wrap gap-2">
-            <UButton variant="soft" icon="i-lucide-map" :disabled="!zone.center_lat" @click="openMapEditorFromRow(zone)">Secteur</UButton>
-            <UButton variant="outline" @click="editZone(zone)">Modifier</UButton>
-            <UButton variant="ghost" :color="zone.is_active ? 'error' : 'primary'" :loading="togglingId === zone.id" :disabled="!!togglingId" @click="toggleZone(zone)">{{ zone.is_active ? 'Désactiver' : 'Activer' }}</UButton>
-          </div>
-        </article>
-        <UEmpty v-if="!filteredZones.length" title="Aucun secteur trouvé" description="Ajustez les filtres ou créez un secteur." :actions="[{ label: 'Créer une zone', onClick: openCreateModal }]" />
-      </div>
-      <UTable class="hidden overflow-hidden rounded-xl border border-default/50 bg-default sm:block" :data="filteredZones" :columns="columns" :loading="loading">
-        <template #owner-cell="{ row }">
-          <span class="font-medium">{{ getOwnerName(row.original ?? row) }}</span>
-        </template>
-        <template #role-cell="{ row }">
-          <UBadge :color="resolveUiColor(getRoleColor((row.original ?? row).role))" variant="soft" size="xs">
-            {{ getRoleLabel((row.original ?? row).role) }}
-          </UBadge>
-        </template>
-        <template #address-cell="{ row }">
-          <span class="text-sm text-muted">{{ (row.original ?? row).owner_address_label || '—' }}</span>
-        </template>
-        <template #radius_km-cell="{ row }">
-          <span class="font-medium">{{ (row.original ?? row).radius_km }} km</span>
-        </template>
-        <template #is_active-cell="{ row }">
-          <UBadge :color="(row.original ?? row).is_active ? 'success' : 'neutral'" variant="soft" size="xs">
-            {{ (row.original ?? row).is_active ? 'Actif' : 'Inactif' }}
-          </UBadge>
-        </template>
-        <template #actions-cell="{ row }">
-          <div class="flex flex-wrap items-center gap-2">
-            <UButton
-              size="xs"
-              variant="soft"
-              color="primary"
-              leading-icon="i-lucide-map"
-              :disabled="!(row.original ?? row).center_lat"
-              :on-click="() => openMapEditorFromRow(row.original ?? row)"
-            >
-              Secteur
-            </UButton>
-            <UButton size="xs" variant="outline" leading-icon="i-lucide-pencil" :on-click="() => editZone(row.original ?? row)">
-              Modifier
-            </UButton>
-            <UButton
-              size="xs"
-              :color="(row.original ?? row).is_active ? 'error' : 'success'"
-              variant="outline"
-              :loading="togglingId === (row.original ?? row).id"
-              :disabled="!!togglingId"
-              :on-click="() => toggleZone(row.original ?? row)"
-            >
-              {{ (row.original ?? row).is_active ? 'Désactiver' : 'Activer' }}
-            </UButton>
-          </div>
-        </template>
-        <template #empty>
-          <div class="py-12">
-            <UEmpty
-              icon="i-lucide-map"
-              title="Aucune zone"
-              description="Aucune zone de couverture. Créez une zone pour un infirmier (adresse + polygone)."
-              :actions="[{ label: 'Créer une zone', variant: 'solid', onClick: openCreateModal }]"
-              variant="naked"
-            />
-          </div>
-        </template>
-      </UTable>
-    </div>
+          <UBadge v-if="!zone.is_active" color="neutral" variant="subtle" label="Inactif" class="shrink-0" />
+        </div>
+        <div class="flex shrink-0 items-center gap-1 pl-12 sm:pl-0">
+          <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-map" :disabled="!zone.center_lat" @click="openMapEditorFromRow(zone)">Secteur</UButton>
+          <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-pencil" @click="editZone(zone)">Modifier</UButton>
+          <UButton color="neutral" variant="ghost" size="sm" :loading="togglingId === zone.id" :disabled="!!togglingId" @click="toggleZone(zone)">
+            {{ zone.is_active ? 'Désactiver' : 'Activer' }}
+          </UButton>
+        </div>
+      </li>
+    </ul>
 
     <ClientOnly>
       <Teleport to="body">
@@ -283,12 +220,13 @@
 </template>
 
 <script setup lang="ts">
-import { resolveUiColor } from "~/utils/ui-appearance";
 definePageMeta({
   layout: 'dashboard',
   middleware: ['auth', 'role'],
   role: ['super_admin'],
 });
+
+useHead({ title: 'Zones de couverture – Cary' });
 
 import { coverageZoneSaveErrorMessage } from '@oneandlab/shared-api';
 import { apiErrorMessage, apiFetch } from '~/utils/api';
@@ -326,14 +264,14 @@ const selectedNurse = ref<{ id: string; label: string; email: string } | null>(n
 const selectedNurseProfile = ref<any>(null);
 
 const roleOptions = [
-  { label: 'Tous', value: 'all' },
+  { label: 'Tous les rôles', value: 'all' },
   { label: 'Infirmier', value: 'nurse' },
   { label: 'Laboratoire', value: 'lab' },
   { label: 'Sous-compte', value: 'subaccount' },
 ];
 
 const statusOptions = [
-  { label: 'Tous', value: 'all' },
+  { label: 'Tous les statuts', value: 'all' },
   { label: 'Actifs', value: 'active' },
   { label: 'Inactifs', value: 'inactive' },
 ];
@@ -347,15 +285,6 @@ const zoneForm = ref({
   is_active: true,
   address_label: '',
 });
-
-const columns = [
-  { id: 'owner', accessorKey: 'owner', header: 'Utilisateur' },
-  { id: 'role', accessorKey: 'role', header: 'Rôle' },
-  { id: 'address', accessorKey: 'owner_address_label', header: 'Adresse de départ' },
-  { id: 'radius_km', accessorKey: 'radius_km', header: 'Portée (km)' },
-  { id: 'is_active', accessorKey: 'is_active', header: 'Statut' },
-  { id: 'actions', accessorKey: 'actions', header: 'Actions' },
-];
 
 const nurseSelectItems = computed(() => {
   return nurses.value.map((u: any) => ({
@@ -647,15 +576,6 @@ const saveZone = async () => {
 };
 
 onBeforeUnmount(() => { ++profileRequest; });
-
-const getRoleColor = (role: string) => {
-  const colors: Record<string, string> = {
-    lab: 'primary',
-    subaccount: 'info',
-    nurse: 'success',
-  };
-  return colors[role] || 'neutral';
-};
 
 const getRoleLabel = (role: string) => {
   const labels: Record<string, string> = {

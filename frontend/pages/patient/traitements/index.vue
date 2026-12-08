@@ -2,7 +2,7 @@
   <PharmacyOrderListPage
     role-base="/patient/traitements"
     scope="patient"
-    title="Mes commandes pharmacie"
+    title="Commandes pharmacie"
     description="Commandez en pharmacie et suivez vos commandes."
     empty-description="Vos commandes pharmacie apparaîtront ici."
     show-new-button
@@ -11,8 +11,10 @@
 
 <script setup lang="ts">
 definePageMeta({
-  layout: 'dashboard',
+  layout: 'patient',
   middleware: ['auth', 'role'],
   role: 'patient',
 });
+
+useHead({ title: 'Commandes pharmacie – Cary' });
 </script>

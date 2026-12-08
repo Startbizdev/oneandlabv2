@@ -25,5 +25,5 @@ definePageMeta({
   role: ['super_admin'],
 });
 
-useHead({ title: 'Nouvelle commande pharmacie – Administration' });
+useHead({ title: 'Nouvelle commande pharmacie – Cary' });
 </script>

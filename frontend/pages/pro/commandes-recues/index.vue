@@ -16,5 +16,5 @@ definePageMeta({
   role: 'pro',
 });
 
-useHead({ title: 'Commandes reçues – Pharmacie' });
+useHead({ title: 'Commandes reçues – Cary' });
 </script>

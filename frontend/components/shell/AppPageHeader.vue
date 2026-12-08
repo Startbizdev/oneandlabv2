@@ -39,11 +39,14 @@ const props = withDefaults(
     actions?: HeaderAction[];
     compact?: boolean;
     edgeBleed?: boolean;
+    /** Fiche : actions sur une ligne, sans limite de largeur. */
+    wideActions?: boolean;
   }>(),
   {
     badgeColor: 'primary',
     compact: false,
     edgeBleed: true,
+    wideActions: false,
   }
 );
 
@@ -55,11 +58,12 @@ const passThroughTitle = computed(() => ({
   actions: props.actions,
   compact: props.compact,
   edgeBleed: props.edgeBleed,
+  wideActions: props.wideActions,
 }));
 
 const toolbarRowClass = computed(() => {
   const base =
-    'py-3 mb-6 border-b border-gray-200 bg-app-canvas/90 dark:bg-gray-900/60 dark:border-gray-800';
+    'py-3 mb-6 border-b border-line dark:border-gray-800';
   return props.edgeBleed
     ? `-mx-4 md:-mx-6 px-4 md:px-6 ${base}`
     : `px-4 md:px-6 ${base}`;

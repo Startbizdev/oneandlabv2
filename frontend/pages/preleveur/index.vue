@@ -3,9 +3,13 @@
     <template #pageHeader>
       <AppPageHeader
         :edge-bleed="false"
-        title="Mes rendez-vous"
-        description="Toutes vos prises de sang — rendez-vous du laboratoire qui vous concernent."
-      />
+        title="Rendez-vous"
+        description="Les prises de sang qui vous sont confiées."
+      >
+        <template #actions>
+          <UButton color="primary" icon="i-lucide-plus" to="/preleveur/appointments/new">Nouveau rendez-vous</UButton>
+        </template>
+      </AppPageHeader>
     </template>
 
     <AppointmentListPage
@@ -39,6 +43,6 @@ function pendingIncoming(appointment: { status?: string; created_by?: string | n
 }
 
 useHead({
-  title: 'Mes rendez-vous – Préleveur',
+  title: 'Rendez-vous – Cary',
 });
 </script>

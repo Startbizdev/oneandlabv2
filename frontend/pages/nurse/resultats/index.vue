@@ -14,4 +14,6 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: 'nurse',
 });
+
+useHead({ title: 'Résultats – Cary' });
 </script>

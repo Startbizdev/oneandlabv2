@@ -2,33 +2,32 @@
   <AppPageShell class="space-y-6">
     <template #pageHeader>
     <AppPageHeader :edge-bleed="false" 
-      title="Rendez-vous du laboratoire"
+      title="Rendez-vous"
       :description="assignedToSubtitle"
     >
       <template #actions>
         <UButton to="/lab/appointments/new" color="primary" icon="i-lucide-plus">
-          Créer un RDV
+          Nouveau rendez-vous
         </UButton>
       </template>
     </AppPageHeader>
   </template>
-    <!-- Tag pour supprimer le filtre RDV préleveur / sous-compte (avec nom) -->
-    <div v-if="hasFilterByAssignee" class="flex flex-wrap items-center gap-2">
+    <!-- Filtre actif (préleveur ou sous-compte) : une pastille qu'on retire d'un clic. -->
+    <div v-if="hasFilterByAssignee">
       <button
         type="button"
-        class="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
-        :class="filterByPreleveur ? 'bg-primary/10 text-primary hover:bg-primary/20' : 'bg-default text-muted hover:bg-default/80'"
+        class="inline-flex items-center gap-2 rounded-full bg-mist px-3 py-1.5 text-[13px] text-ink transition-colors hover:bg-[#eaefed] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900 dark:bg-gray-800 dark:text-white"
+        :aria-label="`Retirer le filtre ${filterByPreleveur ? 'préleveur' : 'sous-compte'}`"
         @click="clearAssigneeFilter"
       >
-        <UIcon :name="filterByPreleveur ? 'i-lucide-user-check' : 'i-lucide-user-cog'" class="w-4 h-4 shrink-0" />
-        <span>{{ filterByPreleveur ? 'RDV préleveur' : 'RDV sous-compte' }}<template v-if="assigneeLabel"> : {{ assigneeLabel }}</template></span>
-        <UIcon name="i-lucide-x" class="w-4 h-4 shrink-0 ml-0.5" />
+        <span>{{ filterByPreleveur ? 'Préleveur' : 'Sous-compte' }}<template v-if="assigneeLabel"> : {{ assigneeLabel }}</template></span>
+        <UIcon name="i-lucide-x" class="size-4 shrink-0" aria-hidden="true" />
       </button>
     </div>
     <AppointmentListPage
       base-path="/lab"
       hide-header
-      title="Rendez-vous du laboratoire"
+      title="Rendez-vous"
       :subtitle="assignedToSubtitle"
       :use-date-filter="false"
       :assigned-to-preleveur-id="(route.query.assigned_to as string) || ''"
@@ -66,9 +65,9 @@ const hasFilterByAssignee = computed(() => filterByPreleveur.value || filterBySu
 const assigneeLabel = ref<string>('');
 
 const assignedToSubtitle = computed(() => {
-  if (route.query.assigned_to) return 'RDV assignés à ce préleveur — prises de sang uniquement.';
-  if (route.query.assigned_lab_id) return 'RDV assignés à ce sous-compte — prises de sang uniquement.';
-  return 'Prises de sang uniquement — laboratoire et sous-comptes.';
+  if (route.query.assigned_to) return 'Les prises de sang confiées à ce préleveur.';
+  if (route.query.assigned_lab_id) return 'Les prises de sang confiées à ce sous-compte.';
+  return 'Les prises de sang du laboratoire et de ses sous-comptes.';
 });
 
 async function fetchAssigneeLabel() {
@@ -106,6 +105,6 @@ function clearAssigneeFilter() {
 }
 
 useHead({
-  title: 'Rendez-vous – Laboratoire',
+  title: 'Rendez-vous – Cary',
 });
 </script>

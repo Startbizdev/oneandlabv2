@@ -1,241 +1,87 @@
 <template>
-  <div class="min-h-screen bg-app-canvas pb-8 dark:bg-gray-950">
-    <div class="mx-auto max-w-6xl">
-      <!-- En-tête : sans carte -->
-      <div
-        role="banner"
-        class="mb-6 min-w-0 rounded-none border-0 bg-transparent p-0 shadow-none ring-0 sm:mb-8"
-      >
-        <div class="flex w-full min-w-0 flex-col gap-5 sm:flex-row sm:items-start sm:justify-between sm:gap-8">
-          <div class="min-w-0 sm:flex-1 sm:pr-2">
-            <h1 class="text-xl font-semibold tracking-tight text-gray-950 dark:text-white sm:text-2xl">
-              Bienvenue<template v-if="showPersonalizedPatientWelcome">{{ patientWelcomeName }}</template>&nbsp;👋
-            </h1>
-            <p class="mt-1.5 max-w-lg text-sm leading-relaxed text-gray-500 dark:text-gray-400 sm:mt-2">
-              Vos rendez-vous et vos prochaines étapes, réunis ici.
-            </p>
-            <!-- Illustration : mobile uniquement, sous le sous-titre -->
-            <div class="mt-4 block sm:hidden">
-              <img
-                src="/images/espacepatientimage.png"
-                alt=""
-                class="w-full rounded-2xl object-cover shadow-sm ring-1 ring-gray-200/70 dark:ring-gray-800/80"
-                width="1672"
-                height="941"
-                loading="lazy"
-                decoding="async"
+  <div class="mx-auto w-full max-w-6xl space-y-6 pt-2 pb-8 md:pt-0">
+    <AppPageHeader :title="welcomeTitle" description="Vos rendez-vous et vos prochaines étapes.">
+      <template #actions>
+        <UButton color="primary" icon="i-lucide-plus" to="/rendez-vous/nouveau">Nouveau rendez-vous</UButton>
+      </template>
+    </AppPageHeader>
+
+    <div v-if="listReady && !error" class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <SegmentedTabs v-model="listTab" label="Période" :options="periodTabs" />
+      <ListSearchInput
+        v-model="searchQuery"
+        placeholder="Soin, date, intervenant"
+        label="Rechercher un rendez-vous"
+        class="hidden w-full md:block md:max-w-xs"
+      />
+    </div>
+
+    <ListSkeleton v-if="loading" variant="cards" :count="6" label="Chargement de vos rendez-vous" />
+
+    <UAlert
+      v-else-if="error"
+      color="error"
+      variant="subtle"
+      title="Impossible de charger vos rendez-vous"
+      :description="error"
+      :actions="[{ label: 'Réessayer', color: 'neutral', variant: 'outline', onClick: () => { void refreshPatientAppointments() } }]"
+    />
+
+    <p v-else-if="displayRows.length === 0 && searchingAllPages" role="status" class="py-10 text-center text-[13px] text-ink-soft">
+      Recherche dans tous vos rendez-vous…
+    </p>
+
+    <UEmpty
+      v-else-if="displayRows.length === 0"
+      :icon="searchQuery.trim() ? 'i-lucide-search-x' : 'i-lucide-calendar'"
+      :title="emptyTitle"
+      :description="emptyDescription"
+      :actions="emptyActions"
+    />
+
+    <!-- Tuiles : même grille et même ordre de lecture que les listes des équipes. -->
+    <template v-else>
+      <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17.5rem),1fr))] gap-3" role="list">
+        <li v-for="row in displayRows" :key="row.kind === 'batch' ? row.key : row.appointment.id" class="min-w-0">
+          <NuxtLink
+            :to="rowHref(row)"
+            class="flex h-full min-w-0 flex-col rounded-[18px] bg-white p-4 ring-1 ring-line transition-shadow hover:ring-[#c9d3d0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900 dark:bg-gray-950 dark:ring-gray-800"
+          >
+            <PatientRdvListRow
+              v-if="row.kind === 'batch' && isBloodTestOnlyBatchRow(row)"
+              :appointment="mergeBloodBatchAppointmentsForListDisplay(sortedPatientBatchRow(row))"
+              :categories="careCategoriesList"
+            />
+            <PatientRdvListRow
+              v-else-if="row.kind === 'batch' && isNursingOnlyBatchRow(row)"
+              :appointment="mergeNursingBatchAppointmentsForListDisplay(sortedPatientBatchRow(row))"
+              :categories="careCategoriesList"
+            />
+            <div v-else-if="row.kind === 'batch'" class="flex flex-col divide-y divide-line">
+              <PatientRdvListRow
+                v-for="apt in sortedPatientBatchRow(row)"
+                :key="apt.id"
+                variant="batch"
+                class="py-3 first:pt-0 last:pb-0"
+                :appointment="apt"
+                :categories="careCategoriesList"
+                :blood-test-batch-peer-total="patientBloodBatchPeerTotal(row)"
+                :blood-test-batch-peer-index="patientBloodBatchPeerIndex(row, apt)"
+                :nursing-batch-peer-total="patientNursingBatchPeerTotal(row)"
+                :nursing-batch-peer-index="patientNursingBatchPeerIndex(row, apt)"
               />
             </div>
-          </div>
-          <NuxtLink
-            v-if="listReady && !error"
-            to="/rendez-vous/nouveau"
-            class="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:bg-primary-500 dark:hover:bg-primary-600 dark:focus:ring-offset-gray-900 sm:w-auto sm:self-start sm:whitespace-nowrap sm:py-2"
-          >
-            <UIcon name="i-lucide-calendar-plus" class="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span class="text-center sm:text-left">Nouveau rendez-vous</span>
+            <PatientRdvListRow v-else :appointment="row.appointment" :categories="careCategoriesList" />
           </NuxtLink>
-        </div>
-      </div>
+        </li>
+      </ul>
 
-      <!-- Filtres : sans encadré -->
-      <div
-        v-if="listReady && !error"
-        class="mb-7"
-      >
-        <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between sm:gap-7">
-          <div
-            class="flex w-full shrink-0 gap-8 sm:w-auto"
-            role="tablist"
-            aria-label="Filtrer les rendez-vous"
-          >
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="listTab === 'upcoming'"
-              class="inline-flex items-center gap-1.5 border-b-[3px] pb-1 text-left text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-950"
-              :class="
-                listTab === 'upcoming'
-                  ? 'border-b-primary-600 text-gray-950 dark:border-b-primary-500 dark:text-white'
-                  : 'border-b-transparent text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200'
-              "
-              @click="listTab = 'upcoming'"
-            >
-              <UIcon name="i-lucide-calendar-clock" class="h-3.5 w-3.5 shrink-0 opacity-80 sm:h-4 sm:w-4" aria-hidden="true" />
-              Prochains rendez-vous
-            </button>
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="listTab === 'past'"
-              class="inline-flex items-center gap-1.5 border-b-[3px] pb-1 text-left text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-950"
-              :class="
-                listTab === 'past'
-                  ? 'border-b-primary-600 text-gray-950 dark:border-b-primary-500 dark:text-white'
-                  : 'border-b-transparent text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200'
-              "
-              @click="listTab = 'past'"
-            >
-              <UIcon name="i-lucide-history" class="h-3.5 w-3.5 shrink-0 opacity-80 sm:h-4 sm:w-4" aria-hidden="true" />
-              Rendez-vous passés
-            </button>
-          </div>
-          <div class="hidden min-w-0 w-full md:block md:max-w-sm">
-            <PatientRdvListSearchField />
-          </div>
-        </div>
-      </div>
-
-      <!-- Chargement -->
-      <div v-if="loading" class="rounded-2xl border border-default bg-white px-6 py-16 text-center dark:bg-gray-900/70 sm:py-20">
-        <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 dark:bg-primary-950/40 dark:text-primary-300">
-          <UIcon name="i-lucide-loader-2" class="h-7 w-7 animate-spin" aria-hidden="true" />
-        </div>
-        <p class="text-sm font-medium text-gray-900 dark:text-white">Chargement de vos rendez-vous...</p>
-        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Nous préparons votre planning patient.</p>
-      </div>
-
-      <!-- Erreur -->
-      <div
-        v-else-if="error"
-        class="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 shadow-sm dark:border-red-900/50 dark:bg-red-950/30"
-      >
-        <div class="flex items-start gap-3">
-          <UIcon name="i-lucide-triangle-alert" class="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-300" />
-          <div>
-            <p class="text-sm font-semibold text-red-900 dark:text-red-100">Impossible de charger vos rendez-vous</p>
-            <p class="mt-1 text-sm text-red-800 dark:text-red-200">{{ error }}</p>
-            <UButton
-              class="mt-3"
-              color="neutral"
-              variant="soft"
-              size="sm"
-              icon="i-lucide-refresh-cw"
-              @click="refreshPatientAppointments()"
-            >
-              Réessayer
-            </UButton>
-          </div>
-        </div>
-      </div>
-
-      <!-- Recherche : chargement des pages suivantes avant de conclure « aucun résultat » -->
-      <p
-        v-else-if="displayRows.length === 0 && searchingAllPages"
-        class="py-10 text-center text-sm text-gray-500 dark:text-gray-400"
-      >
-        Recherche dans tous vos rendez-vous…
-      </p>
-
-      <!-- Liste vide (onglet ou recherche) -->
-      <section
-        v-else-if="displayRows.length === 0"
-        class="rounded-2xl border border-default bg-white p-8 text-center dark:bg-gray-900/70 sm:p-10"
-      >
-        <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500">
-          <UIcon name="i-lucide-search-x" class="h-7 w-7" aria-hidden="true" />
-        </div>
-        <h2 class="text-lg font-semibold text-gray-950 dark:text-white">
-          {{ listTab === 'upcoming' ? 'Aucun rendez-vous à venir' : 'Aucun rendez-vous passé' }}
-        </h2>
-        <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-500 dark:text-gray-400">
-          <template v-if="searchQuery.trim()">
-            Aucun résultat pour « {{ searchQuery.trim() }} ». Essayez d’autres mots ou effacez la recherche.
-          </template>
-          <template v-else-if="listTab === 'upcoming'">
-            Vous n’avez pas de rendez-vous à venir. L’historique se trouve sous « Rendez-vous passés », ou réservez un nouveau rendez-vous.
-          </template>
-          <template v-else>
-            Aucun rendez-vous dans l’historique pour l’instant.
-          </template>
-        </p>
-        <NuxtLink
-          v-if="!searchQuery.trim() && listTab === 'upcoming'"
-          to="/rendez-vous/nouveau"
-          class="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-primary-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:bg-primary-500 dark:hover:bg-primary-600 dark:focus:ring-offset-gray-900 transition-colors"
-        >
-          <UIcon name="i-lucide-plus" class="h-4 w-4 shrink-0" />
-          <span>Créer un rendez-vous</span>
-        </NuxtLink>
-        <UButton
-          v-if="searchQuery.trim()"
-          class="mt-5"
-          color="neutral"
-          variant="soft"
-          icon="i-lucide-x"
-          @click="($event) => { searchQuery = '' }"
-        >
-          Effacer la recherche
+      <div v-if="hasMore" class="flex justify-center">
+        <UButton color="neutral" variant="outline" :loading="loadingMore" :disabled="loadingMore || loading" @click="loadMore">
+          Voir plus
         </UButton>
-      </section>
-
-      <!-- Liste des rendez-vous : cartes alignées `AppointmentListCard` / `DashboardCardShell` (dashboard pro) -->
-      <template v-else>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" role="list">
-          <div
-            v-for="row in displayRows"
-            :key="row.kind === 'batch' ? row.key : row.appointment.id"
-            role="listitem"
-            class="min-h-0 h-full"
-          >
-            <DashboardCardShell class="h-full">
-              <NuxtLink
-                :to="rowHref(row)"
-                class="flex h-full min-h-0 flex-col gap-2 px-4 py-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset sm:gap-2.5 sm:px-5 sm:py-3"
-              >
-                <template v-if="row.kind === 'batch' && isBloodTestOnlyBatchRow(row)">
-                  <PatientRdvListRow
-                    variant="full"
-                    :appointment="mergeBloodBatchAppointmentsForListDisplay(sortedPatientBatchRow(row))"
-                    :categories="careCategoriesList"
-                  />
-                </template>
-                <template v-else-if="row.kind === 'batch' && isNursingOnlyBatchRow(row)">
-                  <PatientRdvListRow
-                    variant="full"
-                    :appointment="mergeNursingBatchAppointmentsForListDisplay(sortedPatientBatchRow(row))"
-                    :categories="careCategoriesList"
-                  />
-                </template>
-                <template v-else-if="row.kind === 'batch'">
-                  <div class="space-y-2">
-                    <PatientRdvListRow
-                      v-for="apt in sortedPatientBatchRow(row)"
-                      :key="apt.id"
-                      variant="batch"
-                      :appointment="apt"
-                      :categories="careCategoriesList"
-                      :blood-test-batch-peer-total="patientBloodBatchPeerTotal(row)"
-                      :blood-test-batch-peer-index="patientBloodBatchPeerIndex(row, apt)"
-                      :nursing-batch-peer-total="patientNursingBatchPeerTotal(row)"
-                      :nursing-batch-peer-index="patientNursingBatchPeerIndex(row, apt)"
-                    />
-                  </div>
-                </template>
-                <PatientRdvListRow v-else variant="full" :appointment="row.appointment" :categories="careCategoriesList" />
-              </NuxtLink>
-            </DashboardCardShell>
-          </div>
-        </div>
-
-        <div v-if="hasMore" class="mt-6 flex flex-col items-center gap-2">
-          <UButton
-            color="neutral"
-            variant="outline"
-            size="md"
-            :loading="loadingMore"
-            :disabled="loadingMore || loading"
-            icon="i-lucide-chevron-down"
-            @click="loadMore"
-          >
-            Voir plus
-          </UButton>
-          <p v-if="loadingMore" class="text-xs text-gray-500 dark:text-gray-400">
-            Chargement…
-          </p>
-        </div>
-      </template>
-    </div>
+      </div>
+    </template>
   </div>
 </template>
 
@@ -270,6 +116,8 @@ definePageMeta({
   role: 'patient',
 });
 
+useHead({ title: 'Accueil – Cary' });
+
 const route = useRoute();
 const { user } = useAuth();
 const {
@@ -301,10 +149,38 @@ async function loadPatientCareCategories() {
   }
 }
 
-const patientWelcomeName = computed(() => {
-  const raw = user.value?.first_name;
-  if (raw == null || String(raw).trim() === '') return '';
-  return `, ${capitalizeWords(String(raw).trim())}`;
+const welcomeTitle = computed(() => {
+  const raw = showPersonalizedPatientWelcome.value ? user.value?.first_name : null;
+  if (raw == null || String(raw).trim() === '') return 'Bonjour';
+  return `Bonjour, ${capitalizeWords(String(raw).trim())}`;
+});
+
+const periodTabs = [
+  { value: 'upcoming' as const, label: 'À venir' },
+  { value: 'past' as const, label: 'Passés' },
+];
+
+const emptyTitle = computed(() => {
+  if (searchQuery.value.trim()) return 'Aucun résultat';
+  return listTab.value === 'upcoming' ? 'Aucun rendez-vous à venir' : 'Aucun rendez-vous passé';
+});
+
+const emptyDescription = computed(() => {
+  const q = searchQuery.value.trim();
+  if (q) return `Rien ne correspond à « ${q} ». Essayez d’autres mots.`;
+  return listTab.value === 'upcoming'
+    ? 'Réservez un prélèvement ou un soin à domicile en quelques minutes.'
+    : 'Vos rendez-vous terminés apparaîtront ici.';
+});
+
+const emptyActions = computed(() => {
+  if (searchQuery.value.trim()) {
+    return [{ label: 'Effacer la recherche', color: 'neutral' as const, variant: 'outline' as const, onClick: () => { searchQuery.value = ''; } }];
+  }
+  if (listTab.value === 'upcoming') {
+    return [{ label: 'Nouveau rendez-vous', icon: 'i-lucide-plus', to: '/rendez-vous/nouveau' }];
+  }
+  return [];
 });
 
 const { searchQuery, filtersSectionActive } = usePatientRdvListSearch();

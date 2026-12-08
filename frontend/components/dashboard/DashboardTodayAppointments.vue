@@ -1,41 +1,32 @@
 <template>
-  <div class="rounded-xl border border-default bg-default overflow-hidden">
-    <div class="px-4 py-4 sm:px-5 border-b border-default/50 flex flex-wrap items-center justify-between gap-3">
-      <h2 class="text-lg font-semibold text-default">Aujourd'hui</h2>
-      <UButton
-        v-if="basePath"
-        variant="ghost"
-        size="sm"
-        :to="`${basePath}/appointments`"
-        trailing-icon="i-lucide-arrow-right"
-      >
-        Voir tout
-      </UButton>
+  <section aria-labelledby="dash-today-title" class="space-y-3">
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="dash-today-title" class="flex items-baseline gap-2 font-display text-[17px] font-bold text-ink dark:text-white">
+        Aujourd’hui
+        <span v-if="!loading && displayAppointments.length" class="text-[13px] font-normal tabular-nums text-ink-soft">{{ displayAppointments.length }} rendez-vous</span>
+      </h2>
+      <UButton v-if="basePath" variant="ghost" color="neutral" size="sm" :to="`${basePath}/appointments`" trailing-icon="i-lucide-arrow-right" label="Tout voir" />
     </div>
-    <div class="p-3 sm:p-4">
-      <div v-if="loading" class="flex justify-center py-12">
-        <UIcon name="i-lucide-loader-2" class="w-8 h-8 animate-spin text-primary" />
-      </div>
-      <template v-else-if="displayAppointments.length === 0">
-        <div class="text-center py-10">
-          <UIcon name="i-lucide-calendar" class="w-12 h-12 text-muted mx-auto mb-3" />
-          <p class="font-medium text-default">Aucun rendez-vous aujourd'hui</p>
-          <p class="text-sm text-muted mt-1">Les rendez-vous du jour apparaîtront ici.</p>
-        </div>
-      </template>
-      <div v-else class="grid grid-cols-1 gap-3 min-[1400px]:grid-cols-2">
-        <DashboardAppointmentCard
-          v-for="apt in displayAppointments"
-          :key="apt.id"
-          :appointment="apt"
-          :base-path="basePath"
-          :categories="categories"
-          :format-date-label="formatDateLabel"
-          :mask-sensitive="false"
-        />
-      </div>
+    <ListSkeleton v-if="loading" variant="cards" :count="3" label="Chargement des rendez-vous du jour" />
+    <UEmpty
+      v-else-if="displayAppointments.length === 0"
+      icon="i-lucide-calendar"
+      title="Aucun rendez-vous aujourd’hui"
+      description="Les rendez-vous du jour apparaîtront ici."
+      variant="naked"
+    />
+    <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17.5rem),1fr))] gap-3">
+      <DashboardAppointmentCard
+        v-for="apt in displayAppointments"
+        :key="apt.id"
+        :appointment="apt"
+        :base-path="basePath"
+        :categories="categories"
+        :format-date-label="formatDateLabel"
+        :mask-sensitive="false"
+      />
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup lang="ts">

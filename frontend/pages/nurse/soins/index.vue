@@ -1,222 +1,64 @@
 <template>
   <AppPageShell class="space-y-6">
     <template #pageHeader>
-    <AppPageHeader :edge-bleed="false" 
-      title="Plans de soins actifs"
-      description="Gérez vos soins récurrents sur plusieurs jours"
-    >
-      <template #actions>
-        <div class="flex items-center gap-2">
-          <div class="inline-flex rounded-xl border border-default bg-white dark:bg-gray-900 p-1">
-            <UButton
-              v-for="tab in dateTabs"
-              :key="tab.value"
-              :variant="dateFilter === tab.value ? 'solid' : 'ghost'"
-              :color="dateFilter === tab.value ? 'primary' : 'neutral'"
-              size="sm"
-              @click="() => { dateFilter = tab.value }" :aria-pressed="dateFilter === tab.value"
-              class="transition-all"
-            >
-              {{ tab.label }}
-            </UButton>
-          </div>
-        </div>
-      </template>
-    </AppPageHeader>
-  </template>
+      <AppPageHeader
+        :edge-bleed="false"
+        title="Plans de soins"
+        description="Vos soins répétés sur plusieurs jours, avec leur prochain passage."
+      />
+    </template>
 
-    <div v-if="loading" class="text-center py-12">
-      <UIcon name="i-lucide-loader-2" class="w-8 h-8 animate-spin mx-auto text-primary-500 mb-2" />
-      <p class="text-gray-500 dark:text-gray-400">Chargement des plans de soins...</p>
-    </div>
-    
-    <UAlert v-else-if="error" title="Impossible de charger les plans de soins" color="error" variant="soft"><template #actions><UButton color="neutral" variant="outline" @click="loadCarePlans">Réessayer</UButton></template></UAlert>
+    <SegmentedTabs v-model="dateFilter" label="Période" :options="dateTabs" />
+
+    <ListSkeleton v-if="loading" label="Chargement des plans de soins" />
+
+    <UAlert v-else-if="error" title="Impossible de charger les plans de soins" color="error" variant="subtle">
+      <template #actions><UButton color="neutral" variant="outline" @click="loadCarePlans">Réessayer</UButton></template>
+    </UAlert>
     <UEmpty
       v-else-if="recurringCaresByPatient.length === 0"
       icon="i-lucide-calendar-check"
-      title="Aucun plan de soins actif"
-      description="Vous n'avez pas de soins récurrents en cours. Les traitements sur plusieurs jours apparaîtront ici."
+      title="Aucun plan de soins"
+      description="Les traitements sur plusieurs jours apparaîtront ici."
     />
-    
-    <!-- Grille de cartes -->
-    <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-      <UCard 
-        v-for="care in recurringCaresByPatient" 
-        :key="care.id"
-        class="hover:shadow-lg transition-shadow duration-200 relative"
-        :ui="{
-          body: 'p-4',
-          footer: 'p-4 pt-3'
-        }"
-      >
-        <!-- Badge de statut en haut à droite -->
-        <div class="mb-4 flex justify-end">
-          <UBadge 
-            :color="getStatusColor(care.status)" 
-            variant="subtle"
+
+    <!-- Une ligne par plan : patient, soin et rythme, prochain passage, adresse ; « Terminer » à droite. -->
+    <section v-else aria-labelledby="care-plans-count" class="space-y-3">
+      <h2 id="care-plans-count" class="text-[13px] text-ink-soft">
+        {{ recurringCaresByPatient.length }} plan{{ recurringCaresByPatient.length > 1 ? 's' : '' }} de soins
+      </h2>
+      <ul class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+        <li v-for="care in recurringCaresByPatient" :key="care.id" class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 sm:pr-4">
+          <NuxtLink
+            :to="`/nurse/appointments/${care.id}`"
+            class="flex min-w-0 flex-1 flex-col gap-0.5 px-4 py-3 transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-900 sm:pr-0"
+          >
+            <span class="flex min-w-0 items-center gap-2">
+              <span class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ care.patient_name }}</span>
+              <UBadge v-if="care.status === 'inProgress'" color="info" variant="subtle" label="En cours" class="shrink-0" />
+            </span>
+            <span class="truncate text-[13px] text-ink dark:text-gray-200">
+              {{ [care.category_name || 'Soins infirmiers', getNursingDurationLabel(care.duration_days, care.custom_days), getFrequencyLabel(care.frequency)].filter(Boolean).join(' · ') }}
+            </span>
+            <span class="truncate text-[13px] text-ink-soft dark:text-gray-400">
+              Prochain passage : {{ formatNextVisit(care.scheduled_at) }}<template v-if="care.availability"> · {{ formatAvailability(care.availability) }}</template>
+            </span>
+            <span v-if="care.address" class="truncate text-[13px] text-ink-soft dark:text-gray-400" :title="care.address">{{ care.address }}</span>
+            <span v-if="care.notes" class="truncate text-[13px] text-warning-700 dark:text-amber-300" :title="care.notes">Note : {{ care.notes }}</span>
+          </NuxtLink>
+          <UButton
+            color="neutral"
+            variant="outline"
             size="sm"
-            :label="getStatusLabel(care.status)"
+            icon="i-lucide-check"
+            label="Terminer"
+            class="mb-3 ml-4 self-start sm:m-0 sm:self-center"
+            :loading="processingAppointments.has(care.id)"
+            @click="completeAppointment(care.id)"
           />
-        </div>
-
-        <div class="space-y-3 pt-1">
-          <!-- Patient -->
-          <div class="flex items-start gap-3">
-            <UIcon
-              name="i-lucide-user"
-              class="w-5 h-5 text-gray-400 dark:text-gray-500 mt-0.5 flex-shrink-0"
-            />
-            <div class="flex-1 min-w-0">
-              <p class="text-xs text-gray-500 dark:text-gray-400">Patient</p>
-              <p class="text-sm font-medium text-gray-900 dark:text-white">
-                {{ care.patient_name }}
-              </p>
-              <p v-if="care.patient_phone" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                {{ care.patient_phone }}
-              </p>
-            </div>
-          </div>
-
-          <!-- Type de soin -->
-          <div class="flex items-start gap-3">
-            <UIcon
-              name="i-lucide-stethoscope"
-              class="w-5 h-5 text-gray-400 dark:text-gray-500 mt-0.5 flex-shrink-0"
-            />
-            <div class="flex-1 min-w-0">
-              <p class="text-xs text-gray-500 dark:text-gray-400">Type de soin</p>
-              <p class="text-sm font-medium text-gray-900 dark:text-white">
-                {{ care.category_name || 'Soins infirmiers' }}
-              </p>
-            </div>
-          </div>
-
-          <!-- Durée -->
-          <div class="flex items-start gap-3">
-            <UIcon
-              name="i-lucide-calendar-days"
-              class="w-5 h-5 text-gray-400 dark:text-gray-500 mt-0.5 flex-shrink-0"
-            />
-            <div class="flex-1 min-w-0">
-              <p class="text-xs text-gray-500 dark:text-gray-400">Durée</p>
-              <p class="text-sm font-medium text-gray-900 dark:text-white">
-                {{ getNursingDurationLabel(care.duration_days, care.custom_days) }}
-              </p>
-            </div>
-          </div>
-
-          <!-- Fréquence -->
-          <div class="flex items-start gap-3">
-            <UIcon
-              name="i-lucide-repeat"
-              class="w-5 h-5 text-gray-400 dark:text-gray-500 mt-0.5 flex-shrink-0"
-            />
-            <div class="flex-1 min-w-0">
-              <p class="text-xs text-gray-500 dark:text-gray-400">Fréquence</p>
-              <p class="text-sm font-medium text-gray-900 dark:text-white">
-                {{ getFrequencyLabel(care.frequency) }}
-              </p>
-            </div>
-          </div>
-
-          <!-- Prochain passage -->
-          <div class="flex items-start gap-3">
-            <UIcon
-              name="i-lucide-clock"
-              class="w-5 h-5 text-gray-400 dark:text-gray-500 mt-0.5 flex-shrink-0"
-            />
-            <div class="flex-1 min-w-0">
-              <p class="text-xs text-gray-500 dark:text-gray-400">Prochain passage</p>
-              <p class="text-sm font-medium text-gray-900 dark:text-white">
-                {{ formatNextVisit(care.scheduled_at) }}
-              </p>
-            </div>
-          </div>
-
-          <!-- Adresse -->
-          <div class="flex items-start gap-3">
-            <UIcon
-              name="i-lucide-map-pin"
-              class="w-5 h-5 text-gray-400 dark:text-gray-500 mt-0.5 flex-shrink-0"
-            />
-            <div class="flex-1 min-w-0">
-              <p class="text-xs text-gray-500 dark:text-gray-400">Adresse</p>
-              <p class="text-sm font-medium text-gray-900 dark:text-white line-clamp-2">
-                {{ care.address }}
-              </p>
-            </div>
-          </div>
-
-          <!-- Disponibilités -->
-          <div v-if="care.availability" class="flex items-start gap-3">
-            <UIcon
-              name="i-lucide-clock"
-              class="w-5 h-5 text-gray-400 dark:text-gray-500 mt-0.5 flex-shrink-0"
-            />
-            <div class="flex-1 min-w-0">
-              <p class="text-xs text-gray-500 dark:text-gray-400">Disponibilités</p>
-              <p class="text-sm font-medium text-gray-900 dark:text-white">
-                {{ formatAvailability(care.availability) }}
-              </p>
-            </div>
-          </div>
-
-          <!-- En cours -->
-          <div v-if="care.status === 'inProgress' && care.started_at" class="flex items-start gap-3">
-            <UIcon
-              name="i-lucide-play-circle"
-              class="w-5 h-5 text-primary-500 mt-0.5 flex-shrink-0"
-            />
-            <div class="flex-1 min-w-0">
-              <p class="text-xs text-gray-500 dark:text-gray-400">Statut</p>
-              <p class="text-sm font-medium text-primary-600 dark:text-primary-400">
-                Démarré à {{ formatTime(care.started_at) }}
-              </p>
-            </div>
-          </div>
-
-          <!-- Notes -->
-          <div v-if="care.notes" class="flex items-start gap-3 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
-            <UIcon
-              name="i-lucide-alert-circle"
-              class="w-5 h-5 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0"
-            />
-            <div class="flex-1 min-w-0">
-              <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Notes</p>
-              <p class="text-sm text-amber-700 dark:text-amber-300 line-clamp-3">
-                {{ care.notes }}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Actions dans le footer -->
-        <template #footer>
-          <div class="flex gap-2">
-            <UButton
-              v-if="care.status === 'inProgress' || care.status === 'confirmed'"
-              color="success"
-              size="sm"
-              leading-icon="i-lucide-check-circle"
-              @click="completeAppointment(care.id)"
-              :loading="processingAppointments.has(care.id)"
-              block
-            >
-              Terminer
-            </UButton>
-            <UButton
-              variant="outline"
-              size="sm"
-              leading-icon="i-lucide-eye"
-              :to="`/nurse/appointments/${care.id}`"
-              block
-            >
-              Détails
-            </UButton>
-          </div>
-        </template>
-      </UCard>
-    </div>
+        </li>
+      </ul>
+    </section>
   </AppPageShell>
 </template>
 
@@ -226,6 +68,7 @@ definePageMeta({
   middleware: ['auth', 'role'],
   role: 'nurse',
 });
+useHead({ title: 'Plans de soins – Cary' });
 
 import { apiFetch } from '~/utils/api';
 import type { AppointmentFormData } from '~/types/appointments';
@@ -235,12 +78,12 @@ const { appointments, loading, error, fetchAppointments } = useAppointments();
 const toast = useAppToast();
 
 // Par défaut "À venir" : les plans de soins sont souvent programmés pour les jours à venir
-const dateFilter = ref('upcoming');
+const dateFilter = ref<'today' | 'upcoming' | 'past' | 'all'>('upcoming');
 const processingAppointments = ref(new Set<string>());
 
 // Options de filtres
-const dateTabs = [
-  { label: "Aujourd'hui", value: 'today' },
+const dateTabs: { label: string; value: 'today' | 'upcoming' | 'past' | 'all' }[] = [
+  { label: 'Aujourd’hui', value: 'today' },
   { label: 'À venir', value: 'upcoming' },
   { label: 'Passés', value: 'past' },
   { label: 'Tous', value: 'all' },
@@ -321,16 +164,6 @@ const recurringCaresByPatient = computed(() => {
 const loadCarePlans = () => fetchAppointments({ status: 'confirmed,inProgress', type: 'nursing', nurse_tab: 'soins' }, { allPages: true });
 onMounted(loadCarePlans);
 
-const formatDate = (date: string) => {
-  return new Date(date).toLocaleString('fr-FR', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
 
 const formatTime = (date: string) => {
   return new Date(date).toLocaleTimeString('fr-FR', {
@@ -379,35 +212,7 @@ const formatNextVisit = (date: string) => {
   });
 };
 
-const getStatusColor = (status: string): 'error' | 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'neutral' => {
-  const colors: Record<string, 'error' | 'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'neutral'> = {
-    pending: 'warning',
-    confirmed: 'info',
-    planned: 'info',
-    inProgress: 'primary',
-    completed: 'success',
-    canceled: 'error',
-    cancelled: 'error',
-    refused: 'error',
-    expired: 'neutral',
-  };
-  return colors[status] || 'neutral';
-};
 
-const getStatusLabel = (status: string) => {
-  const labels: Record<string, string> = {
-    pending: 'En attente',
-    confirmed: 'Confirmé',
-    planned: 'Planifié',
-    inProgress: 'En cours',
-    completed: 'Terminé',
-    canceled: 'Annulé',
-    cancelled: 'Annulé',
-    refused: 'Refusé',
-    expired: 'Expiré',
-  };
-  return labels[status] || status;
-};
 
 const getFrequencyLabel = (frequency: string) => {
   const labels: Record<string, string> = {
@@ -423,18 +228,7 @@ const getFrequencyLabel = (frequency: string) => {
   return labels[frequency] || frequency;
 };
 
-const formatDateOnly = (date: string) => {
-  return new Date(date).toLocaleDateString('fr-FR');
-};
 
-const getGenderLabel = (gender: string) => {
-  const labels: Record<string, string> = {
-    male: 'Homme',
-    female: 'Femme',
-    other: 'Autre',
-  };
-  return labels[gender] || gender;
-};
 
 const formatAvailability = (availability: string) => {
   try {

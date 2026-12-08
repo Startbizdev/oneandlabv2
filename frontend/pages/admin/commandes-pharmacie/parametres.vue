@@ -26,7 +26,7 @@
     <form v-else class="space-y-6" @submit.prevent="save">
       <UCard>
         <template #header>
-          <h2 class="text-base font-medium">Module</h2>
+          <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">Module</h2>
         </template>
         <div class="space-y-4">
           <label class="flex items-center justify-between gap-4">
@@ -47,7 +47,7 @@
       <UCard>
         <template #header>
           <div>
-            <h2 class="text-base font-medium">Métiers commandeurs (pro)</h2>
+            <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">Métiers commandeurs (pro)</h2>
             <p class="mt-1 text-xs text-muted">Cochez les professions autorisées à transmettre une ordonnance.</p>
           </div>
         </template>
@@ -69,7 +69,7 @@
       <UCard>
         <template #header>
           <div>
-            <h2 class="text-base font-medium">Métiers récepteurs (pharmacie)</h2>
+            <h2 class="font-display text-[15px] font-bold text-ink dark:text-white">Métiers récepteurs (pharmacie)</h2>
             <p class="mt-1 text-xs text-muted">Professions pouvant recevoir des commandes dans leur espace pro.</p>
           </div>
         </template>
@@ -107,7 +107,7 @@ definePageMeta({
   role: ['super_admin'],
 });
 
-useHead({ title: 'Paramètres commandes pharmacie – Administration' });
+useHead({ title: 'Paramètres commandes pharmacie – Cary' });
 
 const toast = useAppToast();
 const { fetchAdminConfig, saveAdminConfig } = usePharmacyModule();

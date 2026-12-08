@@ -16,6 +16,7 @@
   </template>
 
     <TeamMemberListPage
+      count-noun="sous-compte"
       :items="subaccounts"
       :loading="loading"
       search-placeholder="Rechercher par email, nom, raison sociale..."
@@ -36,15 +37,13 @@
         />
       </template>
       <template #cardActions="{ item }">
-        <UButton size="xs" variant="soft" icon="i-lucide-user" :to="`/profile?userId=${item.id}`">
+        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-user" :to="`/profile?userId=${item.id}`">
           Modifier
         </UButton>
-        <UButton size="xs" variant="soft" color="primary" icon="i-lucide-calendar" :to="`/lab/appointments?assigned_lab_id=${item.id}`">
+        <UButton size="xs" variant="ghost" color="neutral" icon="i-lucide-calendar" :to="`/lab/appointments?assigned_lab_id=${item.id}`">
           RDV
         </UButton>
-        <UButton size="xs" variant="soft" color="error" icon="i-lucide-trash-2" :on-click="() => confirmDelete(item)">
-          Supprimer
-        </UButton>
+        <UButton size="xs" variant="ghost" color="error" icon="i-lucide-trash-2" aria-label="Supprimer" title="Supprimer" :on-click="() => confirmDelete(item)" />
       </template>
     </TeamMemberListPage>
 
@@ -135,7 +134,7 @@ definePageMeta({
 });
 
 useHead({
-  title: 'Sous-comptes – Laboratoire',
+  title: 'Sous-comptes – Cary',
 });
 
 import TeamMemberListPage from '~/components/dashboard/TeamMemberListPage.vue';

@@ -32,10 +32,10 @@ const pharmacyId = computed(() => (isPharmacyId(route.query.pharmacy_id) ? route
 const utmQr = computed(() => (typeof route.query.utm_qr === 'string' && route.query.utm_qr.trim() ? route.query.utm_qr.trim() : undefined));
 
 definePageMeta({
-  layout: 'dashboard',
+  layout: 'patient',
   middleware: ['auth', 'role'],
   role: 'patient',
 });
 
-useHead({ title: 'Commander en pharmacie' });
+useHead({ title: 'Commander en pharmacie – Cary' });
 </script>

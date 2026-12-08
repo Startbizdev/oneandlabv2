@@ -1,145 +1,113 @@
 <template>
   <AppPageShell class="space-y-6">
     <template #pageHeader>
-      <AppPageHeader :edge-bleed="false" title="Ma tournée" :description="tourneeDescription">
+      <AppPageHeader :edge-bleed="false" title="Ma tournée" description="Vos prélèvements du jour, dans l’ordre de passage.">
         <template #actions>
-          <div class="flex flex-wrap items-center gap-2">
-            <UButton
-              color="neutral"
-              variant="outline"
-              size="sm"
-              icon="i-lucide-locate-fixed"
-              :loading="locating"
-              @click="refreshWithLocation"
-            >
-              Ma position
-            </UButton>
-            <UButton
-              color="neutral"
-              variant="outline"
-              size="sm"
-              icon="i-lucide-sliders-horizontal"
-              @click="($event) => { sortModalOpen = true }"
-            >
-              {{ sortModeLabel }}
-            </UButton>
-          </div>
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-locate-fixed"
+            :loading="locating"
+            aria-label="Partir de ma position"
+            :ui="{ label: 'max-sm:sr-only' }"
+            @click="refreshWithLocation"
+          >
+            Ma position
+          </UButton>
         </template>
       </AppPageHeader>
     </template>
 
-    <div
-      class="flex items-center justify-between gap-2 rounded-xl border border-default bg-white px-2 py-2 dark:bg-gray-900/50 sm:px-3"
-    >
+    <!-- Jour affiché : flèches et date, comme le calendrier. -->
+    <div class="flex items-center gap-1">
       <UButton
         color="neutral"
         variant="ghost"
-        size="sm"
-        class="shrink-0"
         icon="i-lucide-chevron-left"
         aria-label="Jour précédent"
         :disabled="loading || dayOffset <= TOURNEE_OFFSET_MIN"
         @click="onShiftDay(-1)"
       />
-      <p class="min-w-0 flex-1 truncate text-center text-sm font-semibold capitalize text-gray-900 dark:text-white">
-        {{ selectedDayNavLabel }}
-      </p>
       <UButton
         color="neutral"
         variant="ghost"
-        size="sm"
-        class="shrink-0"
         icon="i-lucide-chevron-right"
         aria-label="Jour suivant"
         :disabled="loading || dayOffset >= TOURNEE_OFFSET_MAX"
         @click="onShiftDay(1)"
       />
+      <h2 class="ml-1 truncate font-display text-[17px] font-bold text-ink first-letter:uppercase dark:text-white" aria-live="polite">{{ selectedDayLabel }}</h2>
+      <UButton v-if="dayOffset !== 0" variant="outline" size="sm" class="ml-2" :disabled="loading" @click="onShiftDay(-dayOffset)">Aujourd’hui</UButton>
     </div>
 
-    <div
-      v-if="tour && tour.stops.length > 0"
-      class="rounded-xl border border-primary-200/60 bg-primary-50/40 px-4 py-3 text-sm text-primary-900 dark:border-primary-900/40 dark:bg-primary-950/30 dark:text-primary-100"
+    <!-- Avancement : mêmes chiffres et barre encre que la tournée infirmière. -->
+    <section
+      v-if="tour && tour.stops.length > 0 && !loading"
+      aria-label="Avancement de la tournée"
+      class="flex flex-col gap-3 rounded-[18px] bg-mist p-4 sm:flex-row sm:items-center sm:gap-6 dark:bg-gray-900"
     >
-      <span class="font-semibold">{{ tour.stops.length }} arrêt{{ tour.stops.length > 1 ? 's' : '' }}</span>
-      <span v-if="tour.summary.estimated_km > 0">
-        · ~{{ tour.summary.estimated_km.toFixed(1) }} km estimés
-      </span>
-      <span v-if="tour.summary.done_stops > 0">
-        · {{ tour.summary.done_stops }} terminé{{ tour.summary.done_stops > 1 ? 's' : '' }}
-      </span>
-    </div>
+      <div class="min-w-0 flex-1">
+        <p class="font-display text-[17px] font-bold tabular-nums text-ink dark:text-white">
+          {{ doneCount }} sur {{ tour.stops.length }} prélèvement{{ tour.stops.length > 1 ? 's' : '' }}
+        </p>
+        <p v-if="tour.summary.estimated_km > 0" class="text-[13px] tabular-nums text-ink-soft">
+          Environ {{ formatKm(tour.summary.estimated_km) }} km sur la journée
+        </p>
+      </div>
+      <div
+        class="h-2 w-full overflow-hidden rounded-full bg-white sm:w-56 dark:bg-gray-800"
+        role="progressbar"
+        :aria-valuenow="progressPct"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        :aria-label="`${progressPct} % des prélèvements effectués`"
+      >
+        <div class="h-full rounded-full bg-ink transition-[width] duration-300 dark:bg-white" :style="{ width: `${progressPct}%` }" />
+      </div>
+    </section>
 
-    <div v-if="loading" class="flex flex-col items-center justify-center py-16">
-      <UIcon name="i-lucide-loader-2" class="mb-3 h-8 w-8 animate-spin text-primary-500" />
-      <p class="text-sm text-gray-500 dark:text-gray-400">Chargement de la tournée…</p>
-    </div>
+    <ListSkeleton v-if="loading" label="Chargement de la tournée" />
     <UEmpty
       v-else-if="!tour || tour.stops.length === 0"
       icon="i-lucide-calendar-off"
       :title="emptyTitle"
       :description="emptyDescription"
-      variant="naked"
-      class="py-10"
     />
-    <ul
-      v-else
-      class="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900/50"
-    >
-      <li v-for="(stop, index) in tour.stops" :key="stop.appointment_id">
-        <div
-          class="flex flex-wrap items-stretch gap-3 px-3 py-3.5 sm:px-4"
-          :class="tourneeRowClass(stop)"
-        >
-          <div
-            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold tabular-nums ring-1"
-            :class="tourneeStepBadgeClass(stop)"
-            :aria-label="`Étape ${stop.position}`"
+    <section v-else aria-labelledby="tournee-stops-title" class="space-y-3">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="tournee-stops-title" class="font-display text-[17px] font-bold text-ink dark:text-white">
+          Arrêts <span class="ml-1 text-[13px] font-normal text-ink-soft">{{ tour.stops.length }}</span>
+        </h2>
+        <UButton variant="ghost" color="neutral" size="sm" icon="i-lucide-arrow-down-up" @click="() => { sortModalOpen = true }">
+          {{ sortModeLabel }}
+        </UButton>
+      </div>
+      <ul class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+        <li v-for="(stop, index) in tour.stops" :key="stop.appointment_id" class="flex items-center gap-3 px-4 py-3">
+          <span
+            class="flex size-10 shrink-0 items-center justify-center rounded-full font-display text-[15px] font-bold tabular-nums"
+            :class="isDone(stop) ? 'bg-ink text-white' : 'bg-white text-ink ring-1 ring-line dark:bg-gray-900 dark:text-white'"
+            :aria-label="isDone(stop) ? `Étape ${stop.position}, effectuée` : `Étape ${stop.position}`"
           >
-            {{ stop.position }}
-          </div>
+            <UIcon v-if="isDone(stop)" name="i-lucide-check" class="size-5" aria-hidden="true" />
+            <template v-else>{{ stop.position }}</template>
+          </span>
           <NuxtLink
             :to="`/preleveur/appointments/${stop.appointment_id}`"
-            class="min-w-0 flex-1 space-y-1 transition-opacity hover:opacity-90"
+            class="min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900"
           >
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-sm font-semibold tabular-nums text-gray-900 dark:text-white">
-                {{ formatCreneau(stop) }}
-              </span>
-              <UBadge :color="tourneeStatusColor(stop.status)" variant="subtle" size="xs">
-                {{ tourneeStatusLabel(stop.status) }}
-              </UBadge>
-            </div>
-            <p class="truncate text-xs font-medium text-gray-700 dark:text-gray-300">
-              {{ stop.patient_name }}
-            </p>
-            <p v-if="stop.address_line" class="truncate text-xs text-gray-500 dark:text-gray-500">
-              {{ stop.address_line }}
-            </p>
+            <span class="block truncate font-display text-[15px] font-bold" :class="isDone(stop) ? 'text-ink-soft' : 'text-ink dark:text-white'">{{ stop.patient_name }}</span>
+            <span class="block truncate text-[13px] tabular-nums text-ink-soft">{{ stopTime(stop) }}<template v-if="stop.address_line"> · {{ stop.address_line }}</template></span>
             <TourStopRouteChip v-if="stop.position > 1" :stop="stop" class="mt-1" />
           </NuxtLink>
-          <div v-if="showManualReorder" class="flex shrink-0 flex-col gap-1 self-center">
-            <UButton
-              color="neutral"
-              variant="ghost"
-              size="xs"
-              icon="i-lucide-chevron-up"
-              :disabled="saving || index === 0"
-              aria-label="Monter"
-              @click="moveStop(index, -1)"
-            />
-            <UButton
-              color="neutral"
-              variant="ghost"
-              size="xs"
-              icon="i-lucide-chevron-down"
-              :disabled="saving || index >= tour.stops.length - 1"
-              aria-label="Descendre"
-              @click="moveStop(index, 1)"
-            />
+          <UBadge v-if="attention(stop.status)" :color="attention(stop.status)!.color" variant="subtle" :label="attention(stop.status)!.label" class="shrink-0" />
+          <div v-if="showManualReorder" class="flex shrink-0 flex-col">
+            <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-chevron-up" :disabled="saving || index === 0" aria-label="Monter" @click="moveStop(index, -1)" />
+            <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-chevron-down" :disabled="saving || index >= tour.stops.length - 1" aria-label="Descendre" @click="moveStop(index, 1)" />
           </div>
-        </div>
-      </li>
-    </ul>
+        </li>
+      </ul>
+    </section>
 
     <TourSortFilterModal
       v-model:open="sortModalOpen"
@@ -162,7 +130,7 @@ import TourSortFilterModal from '~/components/nurse/TourSortFilterModal.vue';
 import TourStopRouteChip from '~/components/nurse/TourStopRouteChip.vue';
 import { usePreleveurTourWeb } from '~/composables/usePreleveurTourWeb';
 import type { PreleveurTourStop } from '~/composables/usePreleveurTourWeb';
-import { isAppointmentSlotEndedForPreleveurTournee } from '~/utils/appointment-datetime-fr';
+import { formatSlotShortFr, isAppointmentSlotEndedForPreleveurTournee } from '~/utils/appointment-datetime-fr';
 
 const TOURNEE_OFFSET_MIN = -90;
 const TOURNEE_OFFSET_MAX = 90;
@@ -198,30 +166,11 @@ function baseDateForOffset(): Date {
   return d;
 }
 
-const tourneeDescription = computed(() => {
-  try {
-    return baseDateForOffset().toLocaleDateString('fr-FR', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  } catch {
-    return 'Tournée optimisée';
-  }
-});
-
-const selectedDayNavLabel = computed(() => {
-  try {
-    return baseDateForOffset().toLocaleDateString('fr-FR', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
-  } catch {
-    return '';
-  }
+const selectedDayLabel = computed(() => {
+  if (dayOffset.value === 0) return 'Aujourd’hui';
+  if (dayOffset.value === 1) return 'Demain';
+  if (dayOffset.value === -1) return 'Hier';
+  return baseDateForOffset().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 });
 
 const emptyTitle = computed(() =>
@@ -247,68 +196,39 @@ function tourneeCreneauTermine(stop: PreleveurTourStop): boolean {
   return isAppointmentSlotEndedForPreleveurTournee(stopAsRdv(stop));
 }
 
-function tourneeRowClass(stop: PreleveurTourStop) {
-  if (stop.status === 'completed' || tourneeCreneauTermine(stop)) {
-    return 'bg-emerald-50/95 dark:bg-emerald-950/40';
-  }
-  return '';
+function isDone(stop: PreleveurTourStop): boolean {
+  return stop.status === 'completed' || tourneeCreneauTermine(stop);
 }
 
-function tourneeStepBadgeClass(stop: PreleveurTourStop) {
-  if (stop.status === 'completed' || tourneeCreneauTermine(stop)) {
-    return 'bg-emerald-100 text-emerald-800 ring-emerald-300/80 dark:bg-emerald-900/50 dark:text-emerald-200 dark:ring-emerald-800/70';
-  }
-  return 'bg-primary-50 text-primary-700 ring-primary-200/80 dark:bg-primary-950/50 dark:text-primary-300 dark:ring-primary-800/60';
+const doneCount = computed(() => (tour.value?.stops ?? []).filter(isDone).length);
+const progressPct = computed(() => {
+  const total = tour.value?.stops.length ?? 0;
+  return total > 0 ? Math.round((doneCount.value / total) * 100) : 0;
+});
+
+function formatKm(km: number): string {
+  return km.toFixed(1).replace('.', ',');
 }
 
-function formatCreneau(stop: PreleveurTourStop) {
-  const iso = stop?.scheduled_at;
-  if (!iso) return '—';
-  try {
-    const d = new Date(iso);
-    const datePart = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-    const timePart = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    return `${datePart} · ${timePart}`;
-  } catch {
-    return '—';
-  }
+/** Créneau court commun (« 07:00–09:00 ») ; heure France transmise telle quelle par le serveur. */
+function stopTime(stop: PreleveurTourStop): string {
+  return formatSlotShortFr((stop as { availability?: unknown }).availability, stop.scheduled_at ?? null) || 'Horaire à définir';
 }
 
-function tourneeStatusLabel(status: string | undefined) {
-  const m: Record<string, string> = {
-    pending: 'En attente',
-    confirmed: 'Confirmé',
-    planned: 'Planifié',
-    inProgress: 'En cours',
-    completed: 'Terminé',
-    canceled: 'Annulé',
-    cancelled: 'Annulé',
-    expired: 'Expiré',
-    refused: 'Refusé',
+/** Pastille seulement pour ce qui demande l'attention (règle commune). */
+function attention(status: string | undefined): { label: string; color: 'warning' | 'info' | 'neutral' } | null {
+  const map: Record<string, { label: string; color: 'warning' | 'info' | 'neutral' }> = {
+    pending: { label: 'En attente', color: 'warning' },
+    inProgress: { label: 'En cours', color: 'info' },
+    canceled: { label: 'Annulé', color: 'neutral' },
+    cancelled: { label: 'Annulé', color: 'neutral' },
+    refused: { label: 'Refusé', color: 'neutral' },
+    expired: { label: 'Expiré', color: 'neutral' },
   };
-  return status ? (m[status] ?? status) : '—';
-}
-
-function tourneeStatusColor(status: string | undefined): 'neutral' | 'primary' | 'success' | 'warning' | 'error' | 'info' {
-  switch (status) {
-    case 'completed':
-      return 'success';
-    case 'canceled':
-    case 'cancelled':
-    case 'refused':
-    case 'expired':
-      return 'neutral';
-    case 'inProgress':
-      return 'primary';
-    case 'confirmed':
-    case 'planned':
-      return 'info';
-    default:
-      return 'warning';
-  }
+  return status ? (map[status] ?? null) : null;
 }
 
 useHead({
-  title: 'Ma tournée – Préleveur',
+  title: 'Ma tournée – Cary',
 });
 </script>
