@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../lib/Logger.php';
+require_once __DIR__ . '/../lib/NotificationPatientLabel.php';
 
 /**
  * Modèle Notification
@@ -43,6 +44,8 @@ class Notification
     public function create(string $userId, string $type, string $title, string $message, ?array $metadata = null): string
     {
         $id = $this->generateUUID();
+        // Nom de la personne soignée ajouté dans l'app (fonctionnalité 7) ; le journal garde le titre d'origine, sans nom.
+        $labelled = (new NotificationPatientLabel($this->db))->apply($userId, $type, $title, $message, $metadata);
         
         $stmt = $this->db->prepare('
             INSERT INTO notifications (
@@ -54,8 +57,8 @@ class Notification
             $id,
             $userId,
             $type,
-            $title,
-            $message,
+            $labelled['title'],
+            $labelled['message'],
             $metadata ? json_encode($metadata) : null,
         ]);
         

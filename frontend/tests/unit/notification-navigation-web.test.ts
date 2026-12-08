@@ -110,3 +110,13 @@ describe('webNotificationRoute — partages entre professionnels', () => {
     expect(webNotificationRoute(notif('opinion_request_received', {}), 'pro')).toBeNull();
   });
 });
+
+describe('webNotificationRoute — photos de soins côté patient', () => {
+  it('ouvre la galerie du rendez-vous concerné', () => {
+    const route = webNotificationRoute(notif('care_gallery_photo', { appointment_id: 'a1', photo_id: 'ph1' }), 'patient');
+    expect(route).not.toBeNull();
+    expect(JSON.stringify(route)).toContain('a1');
+    expect(JSON.stringify(route)).toContain('careGallery');
+    expect(webNotificationRoute(notif('care_gallery_comment', { appointment_id: 'a1' }), 'lab')).toBeNull();
+  });
+});

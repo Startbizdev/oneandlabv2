@@ -11,6 +11,7 @@ require_once __DIR__ . '/NotificationRecipientNotifier.php';
 require_once __DIR__ . '/NotificationAppointmentCanceledFlow.php';
 require_once __DIR__ . '/NotificationBatchConfirmedFlows.php';
 require_once __DIR__ . '/NotificationPreleveurPatientCron.php';
+require_once __DIR__ . '/NotificationPatientLabel.php';
 
 /**
  * Service de gestion des notifications
@@ -49,6 +50,13 @@ class NotificationService
         } catch (Exception $e) {
             $this->crypto = null;
         }
+    }
+
+    private ?NotificationPatientLabel $patientLabel = null;
+
+    private function patientLabel(): NotificationPatientLabel
+    {
+        return $this->patientLabel ??= new NotificationPatientLabel($this->db, $this->crypto);
     }
 
     private function recipientNotifier(): NotificationRecipientNotifier
@@ -168,23 +176,25 @@ class NotificationService
         ?array $data = null
     ): string {
         $id = $this->generateUUID();
-        
+        // Nom de la personne soignée dans l'app, initiales seulement dans le push (fonctionnalité 7).
+        $labelled = $this->patientLabel()->apply($userId, $type, $title, $message, $data);
+
         $stmt = $this->db->prepare('
             INSERT INTO notifications (id, user_id, type, title, message, data, created_at)
             VALUES (?, ?, ?, ?, ?, ?, NOW())
         ');
-        
+
         $stmt->execute([
             $id,
             $userId,
             $type,
-            $title,
-            $message,
+            $labelled['title'],
+            $labelled['message'],
             $data ? json_encode($data) : null,
         ]);
 
         // L'identifiant permet à l'appli de marquer la notification lue quand on touche le push.
-        $this->sendPushForNotification($userId, $type, $title, $message, array_merge($data ?? [], ['notification_id' => $id]));
+        $this->sendPushForNotification($userId, $type, $labelled['push_title'], $labelled['push_message'], array_merge($data ?? [], ['notification_id' => $id]));
         
         return $id;
     }

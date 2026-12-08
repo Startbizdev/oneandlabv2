@@ -195,7 +195,8 @@ export function resolveNotificationNavIntent(
     };
   }
 
-  if (type === 'care_gallery_photo' || type === 'care_gallery_comment') {
+  // Le patient est envoyé vers la galerie du rendez-vous plus bas ; les autres rôles n'ont pas de galerie.
+  if ((type === 'care_gallery_photo' || type === 'care_gallery_comment') && role !== 'patient') {
     return { kind: 'none' };
   }
 
