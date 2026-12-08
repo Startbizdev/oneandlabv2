@@ -25,7 +25,7 @@ test('users search: superseded responses cannot replace current results', async 
   });
   await page.goto('/admin/users');
   await expect(page.getByText('Initial Exemple', { exact: true }).first()).toBeVisible();
-  const search = page.getByPlaceholder('Nom, email, société…');
+  const search = page.getByLabel('Rechercher un utilisateur');
   await search.fill('Ancien');
   await expect.poll(() => oldStarted).toBe(true);
   await search.fill('Actuel');

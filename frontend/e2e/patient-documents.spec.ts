@@ -42,7 +42,7 @@ test('patient document library: upload dialog, authenticated upload and confirme
   );
   await expect(page.getByText('Résultats du laboratoire.pdf', { exact: true })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Supprimer', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Supprimer /, exact: false })).toHaveCount(0);
   await page.getByRole('button', { name: 'Ajouter un document', exact: true }).click();
   const upload = page.getByRole('dialog', { name: 'Ajouter un document', exact: true });
   await expect(upload).toBeVisible();
@@ -51,14 +51,14 @@ test('patient document library: upload dialog, authenticated upload and confirme
   await expect(upload).toBeHidden();
   await expect(page.getByText('Ordonnance.pdf', { exact: true })).toBeVisible();
   expect(posts).toBe(1);
-  await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
+  await page.getByRole('button', { name: /^Supprimer /, exact: false }).click();
   const confirmation = page.getByRole('dialog', { name: 'Supprimer ce document ?', exact: true });
   await expect(confirmation).toBeVisible();
   expect(deleted).toBe(false);
   await confirmation.getByRole('button', { name: 'Conserver', exact: true }).click();
   await expect(confirmation).toBeHidden();
   expect(deleted).toBe(false);
-  await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
+  await page.getByRole('button', { name: /^Supprimer /, exact: false }).click();
   await confirmation.getByRole('button', { name: 'Supprimer le document', exact: true }).click();
   await expect(confirmation).toBeHidden();
   await expect(page.getByText('Ordonnance.pdf', { exact: true })).toBeHidden();

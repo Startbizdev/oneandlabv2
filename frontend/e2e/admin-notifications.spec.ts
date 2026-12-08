@@ -38,15 +38,16 @@ for (const width of [360, 1440]) {
     failList = false;
     await page.getByRole('button', { name: 'Réessayer', exact: true }).click();
     await expect(page.getByRole('checkbox')).toBeChecked();
-    await expect(page.getByText('Confirmé', { exact: true })).toBeVisible();
-    await expect(page.getByText('Soins infirmiers · 8h00 - 10h00', { exact: true })).toBeVisible();
-    await page.getByRole('combobox', { name: "Type d'email", exact: true }).click();
-    await page.getByRole('option', { name: 'Nouvelle demande (pro/infirmier/labo)', exact: true }).click();
+    // Statut confirmé : pas de pastille (couleur réservée à ce qui demande l'attention).
+    await expect(page.getByText('Patient Exemple', { exact: true })).toBeVisible();
+    await expect(page.getByText('Soins infirmiers · 08:00–10:00', { exact: true })).toBeVisible();
+    await page.getByRole('combobox', { name: 'Type d’email', exact: true }).click();
+    await page.getByRole('option', { name: 'Nouvelle demande (professionnels)', exact: true }).click();
     await expect(page.getByText('Impossible de charger tous les destinataires. Votre sélection est conservée.', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Renvoyer', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Renvoyer l’email', exact: true })).toBeDisabled();
     failRecipients = false;
     await page.getByRole('button', { name: 'Recharger les destinataires', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Renvoyer', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Renvoyer l’email', exact: true })).toBeEnabled();
     expect(recipientPages.filter(value => value === 'nurse:2')).toHaveLength(2);
     expect(sends).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

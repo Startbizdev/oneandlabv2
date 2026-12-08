@@ -13,7 +13,7 @@ for (const width of [360, 1440]) {
       success: true, user, data: route.request().url().includes('/auth/me') ? user : [],
     } }));
     await page.goto('/nurse/appointments/new');
-    await page.getByRole('button', { name: 'Configurer et ajouter Prélèvement', exact: true }).click();
+    await page.getByRole('button', { name: 'Ajouter Prélèvement', exact: true }).click();
     await page.getByRole('button', { name: 'Continuer', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Choix du laboratoire' })).toBeVisible();
     await page.getByRole('button', { name: 'Continuer', exact: true }).click();

@@ -29,7 +29,7 @@ for (const width of [360, 1440]) {
     fail = false;
     await page.getByRole('button', { name: 'Réessayer', exact: true }).click();
     await expect(page.locator('article')).toHaveCount(5);
-    const attention = page.getByRole('button', { name: /À traiter/ });
+    const attention = page.getByRole('button', { name: /^À traiter/ });
     await expect(attention).toContainText('3');
     await attention.click();
     await expect(attention).toHaveAttribute('aria-pressed', 'true');

@@ -70,7 +70,7 @@ test('staff blood_test conserve et valide la préférence labo', async ({ page }
   }, user);
   await mockLabWizardApi(page, user);
   await page.goto('/admin/appointments/new');
-  await page.getByRole('button', { name: 'Configurer et ajouter Prélèvement fixture', exact: true }).click();
+  await page.getByRole('button', { name: 'Ajouter Prélèvement fixture', exact: true }).click();
   const validate = page.getByRole('button', { name: 'Valider et ajouter', exact: true });
   if (await validate.isVisible()) await validate.click();
   await page.getByRole('button', { name: 'Continuer', exact: true }).click();

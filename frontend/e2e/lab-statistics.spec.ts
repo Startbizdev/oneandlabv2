@@ -29,16 +29,15 @@ for (const width of [360, 1440]) {
     await page.getByRole('button', { name: 'Réessayer', exact: true }).click();
     await expect(page.getByText('Activité par équipe', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Louise Exemple', exact: true })).toBeVisible();
-    await expect(page.getByText('Adresse fictive, Paris', { exact: true })).toBeVisible();
-    await expect(page.getByText('Consigne fictive conservée', { exact: true })).toBeVisible();
-    await expect(page.getByText('9h00 - 10h00', { exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Voir le rendez-vous', exact: true })).toHaveAttribute('href', '/lab/appointments/fixture-appointment');
+    // Les derniers rendez-vous mènent à leur fiche, où se trouvent l'adresse et les consignes.
+    const recent = page.getByRole('region', { name: 'Derniers rendez-vous' }).getByRole('link', { name: /^Louise Exemple/ });
+    await expect(recent).toHaveAttribute('href', '/lab/appointments/fixture-appointment');
     await expect(page.getByText('0 min', { exact: true })).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(errors).toEqual([]);
     await page.screenshot({ path: `test-results/lab-statistics-${width}.png`, fullPage: true });
-    await page.getByRole('link', { name: 'Voir le rendez-vous', exact: true }).scrollIntoViewIfNeeded();
-    await expect(page.getByRole('link', { name: 'Voir le rendez-vous', exact: true })).toBeInViewport();
+    await recent.scrollIntoViewIfNeeded();
+    await expect(recent).toBeInViewport();
     await page.screenshot({ path: `test-results/lab-statistics-detail-${width}.png`, fullPage: true });
   });
 }

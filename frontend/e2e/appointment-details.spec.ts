@@ -31,7 +31,8 @@ for (const role of ['super_admin', 'lab', 'subaccount', 'pro', 'patient', 'nurse
       const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.goto(`/${role === 'super_admin' ? 'admin' : role}/appointments/fixture-appointment`);
-      await expect(page.getByRole('link', { name: 'Retour à la liste', exact: true })).toBeVisible();
+      // Sur téléphone, un lien de retour ; sur grand écran, le fil d'Ariane prend le relais.
+      if (width === 360) await expect(page.getByRole('link', { name: 'Retour aux rendez-vous', exact: true })).toBeVisible();
       await expect(page.getByText(role === 'patient' ? 'Soin de suivi' : /Louise/).first()).toBeVisible();
       await expect(page.getByText('Rendez-vous introuvable', { exact: true })).toBeHidden();
       if (role === 'lab' && width === 360) {
@@ -117,7 +118,7 @@ test('nurse creator can read the patient conversation and cancel the appointment
     (p, m) => m === 'GET' && p === '/api/appointments/fixture-appointment',
   );
   await expect(page.getByRole('heading', { name: 'Messages patient', exact: true })).toBeVisible();
-  await expect(page.getByText('Aucun message pour ce rendez-vous.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Aucun message pour l’instant', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Annuler le rendez-vous', exact: true }).click();
   await page.getByText('Choisir une raison', { exact: true }).click();
   await page.getByRole('option', { name: 'Demande du patient', exact: true }).click();

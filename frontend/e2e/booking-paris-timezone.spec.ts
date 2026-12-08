@@ -37,7 +37,7 @@ async function addCareAndReachDateStep(page: Page, admin: boolean, type: string)
     admin ? '/admin/appointments/new' : '/rendez-vous/nouveau',
     (p, m) => m === 'GET' && p === '/api/categories',
   );
-  const addCare = page.getByRole('button', { name: 'Configurer et ajouter Soin de test', exact: true });
+  const addCare = page.getByRole('button', { name: 'Ajouter Soin de test', exact: true });
   await expect(addCare).toBeVisible({ timeout: 20_000 });
   await addCare.click();
   const confirm = page.getByRole('button', { name: 'Valider et ajouter', exact: true });
@@ -47,7 +47,15 @@ async function addCareAndReachDateStep(page: Page, admin: boolean, type: string)
   const next = page.getByRole('button', { name: 'Continuer', exact: true });
   await next.click();
   if (type === 'blood_test') await next.click();
-  await expect(page.locator('.booking-date-carousel').first()).toBeVisible({ timeout: 15_000 });
+  // Le super admin choisit la date dans un calendrier (jours passés permis) ; le patient, dans le carrousel.
+  if (admin) await expect(page.getByRole('button', { name: 'Sélectionner une date', exact: true })).toBeVisible({ timeout: 15_000 });
+  else await expect(page.locator('.booking-date-carousel').first()).toBeVisible({ timeout: 15_000 });
+}
+
+/** Super admin : choisit un jour dans le calendrier déroulant. */
+async function pickAdminDate(page: Page, isoDay: string) {
+  await page.getByRole('button', { name: /Sélectionner une date|sept\. 2026/ }).first().click();
+  await page.locator(`[data-value="${isoDay}"]`).first().click();
 }
 
 for (const timezoneId of ['Europe/Paris', 'Asia/Dubai', 'America/New_York']) {
@@ -67,6 +75,20 @@ for (const timezoneId of ['Europe/Paris', 'Asia/Dubai', 'America/New_York']) {
         }
         await mockBookingTimezoneApi(page, type, user);
         await addCareAndReachDateStep(page, admin, type);
+        if (admin) {
+          await pickAdminDate(page, '2026-09-15');
+          await page.getByRole('radio', { name: 'Créneau horaire', exact: true }).click();
+          const sliders = page.getByRole('slider');
+          await expect(sliders.first()).toHaveAttribute('aria-valuemin', '15');
+          await expect(sliders.last()).toHaveAttribute('aria-valuemax', type === 'blood_test' ? '17' : '22');
+          await sliders.last().focus();
+          await sliders.last().press('End');
+          await expect(sliders.last()).toHaveAttribute('aria-valuenow', type === 'blood_test' ? '17' : '22');
+          await expect(page.getByText(/Horaires de Paris/)).toBeVisible();
+          await pickAdminDate(page, '2026-09-16');
+          await expect(sliders.first()).toHaveAttribute('aria-valuemin', '6');
+          return;
+        }
         const dates = page.locator('.booking-date-carousel').first();
         const available = dates.locator('[data-booking-date-scroller] > div:not([inert]) button:not([disabled])');
         await available.first().click();

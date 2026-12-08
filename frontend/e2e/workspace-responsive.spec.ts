@@ -90,7 +90,7 @@ for (const width of [360, 768, 1440]) {
     } }));
     await page.goto('/nurse/appointments/new');
     await waitForNuxtReady(page);
-    const add = page.getByRole('button', { name: 'Configurer et ajouter Prélèvement', exact: true });
+    const add = page.getByRole('button', { name: 'Ajouter Prélèvement', exact: true });
     await expect(add).toBeVisible();
     const filters = page.getByRole('group', { name: 'Filtrer par catégorie de soins' });
     await filters.getByRole('button', { name: 'Soins', exact: true }).click();

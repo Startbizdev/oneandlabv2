@@ -30,13 +30,13 @@ for (const failSecondPage of [false, true]) {
     });
     await page.goto('/admin/calendar');
     if (fail) {
-      await expect(page.getByText('Impossible de charger le calendrier')).toBeVisible();
+      await expect(page.getByText('Calendrier indisponible', { exact: true })).toBeVisible();
       await expect(page.locator('[data-appointment-id="fixture-page-1"]')).toBeHidden();
       fail = false;
       await page.getByRole('button', { name: 'Réessayer', exact: true }).click();
     }
     await expect(page.locator('[data-appointment-id="fixture-page-2"]')).toBeVisible();
-    await page.getByRole('button', { name: 'Suivant', exact: true }).click();
+    await page.getByRole('button', { name: 'Mois suivant', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'février 2026' })).toBeVisible();
     await expect.poll(() => ranges.includes('2026-02-01 00:00:00')).toBe(true);
     await expect(page.locator('[data-calendar-date="2026-02-16"] [data-appointment-id="fixture-page-2"]')).toBeVisible();
@@ -64,11 +64,11 @@ test('nurse: recurring care does not invent duration or frequency and completion
     return route.fulfill({ json: { success: true } });
   });
   await page.goto('/nurse/soins');
-  await expect(page.getByText('À préciser avec le professionnel', { exact: true })).toBeVisible();
+  await expect(page.getByText(/À préciser avec le professionnel/)).toBeVisible();
   await expect(page.getByText('Environ 1 semaine', { exact: true })).toBeHidden();
   await expect(page.getByText('Visite Unique', { exact: true })).toBeHidden();
   await page.getByRole('button', { name: 'Terminer', exact: true }).click();
-  await expect(page.getByText('Aucun plan de soins actif', { exact: true })).toBeVisible();
+  await expect(page.getByText('Aucun plan de soins', { exact: true })).toBeVisible();
   expect(requests.length).toBe(2);
   for (const params of requests) {
     expect(params.get('status')).toBe('confirmed,inProgress');
@@ -89,7 +89,7 @@ for (const failure of [false, true]) {
       return route.fulfill({ json: failure ? { success: false, error: 'Modification indisponible' } : { success: true } });
     });
     await page.goto('/admin/reviews');
-    await expect(page.getByRole('button', { name: 'Détails', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Camille Exemple/ })).toBeVisible();
     await page.getByRole('button', { name: 'Masquer', exact: true }).click();
     await expect.poll(() => submitted).toEqual({ is_visible: false });
     if (failure) {
@@ -107,7 +107,7 @@ test('admin: review details open inside an accessible dialog', async ({ page }) 
   await page.setViewportSize({ width: 360, height: 900 });
   await page.route('**/api/reviews', route => route.fulfill({ json: { success: true, data: [{ id: 'fixture-review', reviewer_name: 'Louise Exemple', reviewee_name: 'Camille Exemple', rating: 4, comment: 'Suivi clair et ponctuel.', is_visible: true, created_at: '2026-09-15 09:00:00' }] } }));
   await page.goto('/admin/reviews');
-  await page.getByRole('button', { name: 'Détails', exact: true }).click();
+  await page.getByRole('button', { name: /^Camille Exemple/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Détails de l’avis', exact: true });
   await expect(dialog.getByText('Louise Exemple', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
@@ -145,12 +145,12 @@ for (const role of ['nurse', 'lab', 'subaccount']) {
 test('subaccount: member calendar link retains the team filter', async ({ page }) => {
   await signIn(page, 'subaccount');
   await page.setViewportSize({ width: 360, height: 900 });
-  await page.route('**/api/users?role=preleveur', route => route.fulfill({ json: { success: true, data: [{ id: 'fixture-preleveur', first_name: 'Louise', last_name: 'Exemple', email: 'fixture@example.invalid', stats: { totalAppointments: 12, todayAppointments: 3 } }] } }));
+  await page.route('**/api/lab/preleveurs?**', route => route.fulfill({ json: { success: true, data: [{ id: 'fixture-preleveur', first_name: 'Louise', last_name: 'Exemple', email: 'fixture@example.invalid', stats: { totalAppointments: 12, todayAppointments: 3 } }] } }));
   await page.goto('/subaccount/preleveurs');
   await expect(page.getByRole('heading', { name: 'Louise Exemple' })).toBeVisible();
   await expect(page.getByText('12 rendez-vous · 3 aujourd’hui')).toBeVisible();
   const request = page.waitForRequest(request => request.url().includes('/appointments?') && new URL(request.url()).searchParams.get('filter_assigned_to') === 'fixture-preleveur');
-  await page.getByRole('link', { name: 'Voir le calendrier' }).click();
+  await page.getByRole('link', { name: /^Calendrier/ }).click();
   await request;
   await expect(page).toHaveURL(/\/subaccount\/calendar\?assigned_to=fixture-preleveur/);
 });

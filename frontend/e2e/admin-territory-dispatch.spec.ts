@@ -124,7 +124,7 @@ test('dispatch: late search cannot replace the current results', async ({ page }
   await expect.poll(() => oldStarted).toBe(true);
   await search.fill('Actuel');
   await expect(page.getByRole('heading', { name: 'Actuel Exemple' })).toBeVisible();
-  await expect(page.getByText('· 15h00 - 20h00', { exact: true })).toBeVisible();
+  await expect(page.getByText('Jeu. 1 oct. · 15:00–20:00', { exact: true })).toBeVisible();
   const oldResponse = page.waitForResponse(response => response.url().includes('search=Ancien'));
   releaseOld();
   await oldResponse;

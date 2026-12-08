@@ -8,7 +8,8 @@ async function setup(page: Page, admin: boolean, image = false) {
     localStorage.setItem('auth_user', JSON.stringify(user));
     localStorage.setItem('oneandlab:onboarding-completed', JSON.stringify({ super_admin: true }));
   }, user);
-  const category = { id: 'fixture-care', name: 'Soin personnalisé', type: 'blood_test', icon: image ? null : 'syringe', is_active: 1, options: [], image_url: '/api/fixture-care.svg' };
+  // Règle d'affichage : image téléversée, sinon illustration 3D du soin (le pictogramme ne sert plus qu'en secours).
+  const category = { id: 'fixture-care', name: 'Soin personnalisé', type: 'blood_test', icon: 'syringe', is_active: 1, options: [], image_url: image ? '/api/fixture-care.svg' : null };
   await page.route(apiRoutePattern(), route => {
     const url = new URL(route.request().url());
     const path = url.pathname;
@@ -22,12 +23,12 @@ async function setup(page: Page, admin: boolean, image = false) {
 for (const width of [360, 1440]) {
   for (const admin of [true, false]) {
     for (const image of [false, true]) {
-      test(`${admin ? 'admin' : 'patient'} selected care ${image ? 'image' : 'icon'} survives cart and calendar at ${width}px`, async ({ page }) => {
+      test(`${admin ? 'admin' : 'patient'} care ${image ? 'uploaded image' : '3D artwork'} survives cart and calendar at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 1000 });
         await setup(page, admin, image);
         await page.goto(admin ? '/admin/appointments/new' : '/rendez-vous/nouveau');
-        const visual = image ? 'img[src="/api/fixture-care.svg"]' : '[class*="syringe"]';
-        const add = page.getByRole('button', { name: 'Configurer et ajouter Soin personnalisé', exact: true });
+        const visual = image ? 'img[src="/api/fixture-care.svg"]' : 'img[src^="/images/care/"]';
+        const add = page.getByRole('button', { name: 'Ajouter Soin personnalisé', exact: true });
         await expect(add.locator('xpath=ancestor::li').locator(visual)).toBeVisible();
         await add.click();
         await page.getByRole('button', { name: 'Valider et ajouter', exact: true }).click();
@@ -41,13 +42,15 @@ for (const width of [360, 1440]) {
           const button = el.getBoundingClientRect();
           return { padding: parseFloat(getComputedStyle(dock).paddingRight), gap: bounds.right - button.right, left: bounds.left, right: bounds.right };
         });
-        expect(spacing.padding).toBeGreaterThanOrEqual(12);
-        expect(spacing.gap).toBeGreaterThanOrEqual(12);
+        // Bouton pilule logé dans le bandeau : même marge de 8 px tout autour.
+        expect(spacing.padding).toBeGreaterThanOrEqual(8);
+        expect(spacing.gap).toBeGreaterThanOrEqual(8);
         expect(spacing.left).toBeGreaterThanOrEqual(admin && width >= 768 ? 224 : 0);
         expect(spacing.right).toBeLessThanOrEqual(width);
         await next.click();
         await next.click();
-        await expect(page.locator('.booking-date-carousel').first()).toBeVisible();
+        // Le super admin choisit la date dans un calendrier déroulant ; le patient, dans le carrousel.
+        await expect(admin ? page.getByRole('button', { name: 'Sélectionner une date', exact: true }) : page.locator('.booking-date-carousel').first()).toBeVisible();
         await expect(page.locator(visual).filter({ visible: true }).first()).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         if (admin && !image) await page.screenshot({ path: `test-results/admin-booking-icons-${width}.png`, fullPage: true });
@@ -58,8 +61,9 @@ for (const width of [360, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await setup(page, true);
     await page.goto('/admin/categories');
-    await expect(page.locator('[class*="syringe"]').first()).toBeVisible();
-    await page.getByRole('button', { name: 'Modifier', exact: true }).click();
+    // La liste montre l'illustration du soin ; le pictogramme choisi reste visible dans l'éditeur.
+    await expect(page.getByRole('listitem').locator('img[src^="/images/care/"]').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Modifier Soin personnalisé', exact: true }).click();
     const dialog = page.getByRole('dialog').last();
     await expect(dialog.getByRole('heading', { name: 'Modifier le soin' })).toBeVisible();
     await expect(dialog.locator('[class*="syringe"]').first()).toBeVisible();
@@ -71,7 +75,10 @@ for (const width of [360, 1440]) {
     await expect(dialog.locator('[class*="bandage"]').first()).toBeVisible();
     await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     await expect(dialog).toBeHidden();
-    await expect(page.locator('[class*="bandage"]').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Modifier Soin personnalisé', exact: true }).click();
+    await expect(dialog.locator('[class*="bandage"]').first()).toBeVisible();
+    await dialog.getByRole('button', { name: 'Fermer', exact: true }).click();
+    await expect(dialog).toBeHidden();
     await page.getByRole('button', { name: 'Nouvelle catégorie', exact: true }).click();
     await expect(dialog.getByRole('heading', { name: 'Ajouter un soin' })).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Créer', exact: true })).toBeInViewport();
@@ -106,7 +113,7 @@ test('care without uploaded image or chosen icon shows its 3D artwork in the wiz
   });
   await page.setViewportSize({ width: 360, height: 900 });
   await page.goto('/rendez-vous/nouveau');
-  const add = page.getByRole('button', { name: 'Configurer et ajouter Vaccination', exact: true });
+  const add = page.getByRole('button', { name: 'Ajouter Vaccination', exact: true });
   await expectLoadedArtwork(add.locator('xpath=ancestor::li'), 'vaccination');
   await page.screenshot({ path: 'test-results/care-artwork-wizard-360.png', animations: 'disabled' });
   await page.goto('/profile');
@@ -114,7 +121,7 @@ test('care without uploaded image or chosen icon shows its 3D artwork in the wiz
   await page.getByRole('button', { name: /Vaccination/ }).screenshot({ path: 'test-results/care-artwork-nurse-settings.png', animations: 'disabled' });
 });
 
-test('nurse care preferences retain the admin icon when toggled', async ({ page }) => {
+test('nurse care preferences keep the care visual when toggled', async ({ page }) => {
   const user = { id: 'fixture-nurse', role: 'nurse', first_name: 'Camille', last_name: 'Exemple', email: 'fixture@example.invalid' };
   await page.addInitScript(user => {
     localStorage.setItem('auth_token', 'local-ui-fixture');
@@ -134,9 +141,10 @@ test('nurse care preferences retain the admin icon when toggled', async ({ page 
   await page.setViewportSize({ width: 360, height: 900 });
   await page.goto('/profile');
   const care = page.getByRole('button', { name: /Soin personnalisé/ });
-  await expect(care.locator('[class*="syringe"]')).toBeVisible();
+  const visual = care.locator('img[src^="/images/care/"]');
+  await expect(visual).toBeVisible();
   await care.click();
   await expect.poll(() => updates).toBe(1);
-  await expect(care.locator('[class*="syringe"]')).toBeVisible();
+  await expect(visual).toBeVisible();
   await expect(care.getByRole('switch')).toBeChecked();
 });

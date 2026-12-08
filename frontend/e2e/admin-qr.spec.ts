@@ -31,11 +31,11 @@ test('admin QR list retries, searches beyond the first 100 profiles and download
   await expect(page.getByRole('alert')).toContainText('La liste des QR codes est indisponible');
   unavailable = false;
   await page.getByRole('button', { name: 'Réessayer', exact: true }).click();
-  await page.getByPlaceholder('Rechercher par nom ou token…').fill('Dernier professionnel');
+  await page.getByLabel('Rechercher un QR code').fill('Dernier professionnel');
   await expect(page.getByText('Dernier professionnel', { exact: true })).toBeVisible();
   expect(offsets).toEqual([0, 100]);
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'QR brut', exact: true }).click();
+  await page.getByRole('button', { name: 'QR seul', exact: true }).click();
   expect((await download).suggestedFilename()).toBe('cary-qr-profile-100.png');
   expect(authorizedDownload).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

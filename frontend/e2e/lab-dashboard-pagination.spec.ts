@@ -33,7 +33,7 @@ for (const role of ['lab', 'subaccount']) {
     });
     await page.goto(`/${role}`);
     await expect(page.getByText('Dernière page Exemple', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Ouvrir la demande', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: /Demandes à traiter/ }).getByRole('button').first()).toBeVisible();
     expect(pages).toEqual([1, 2]);
   });
 }

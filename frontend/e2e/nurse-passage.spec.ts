@@ -103,7 +103,7 @@ for (const kind of ['series', 'appointment']) {
     expect(state.writes).toHaveLength(2);
     expect(kind === 'series' ? state.writes[1].notes : state.writes[1].form_data.notes).toBe('Note corrigée');
     if (kind === 'appointment') {
-      await page.getByRole('button', { name: 'Documents', exact: true }).click();
+      await page.getByRole('link', { name: /^Documents/ }).click();
       await expect(page.getByText('Ordonnance', { exact: true })).toBeVisible();
       // Types docs (+ slot générique éventuel)
       await expect.poll(async () => page.getByRole('button', { name: 'Ajouter', exact: true }).count()).toBeGreaterThanOrEqual(6);

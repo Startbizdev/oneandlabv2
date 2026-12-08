@@ -22,7 +22,7 @@ test('laboratory: current subscription opens management instead of a second chec
   });
   await page.goto('/lab/abonnement');
   await expect(page.getByRole('heading', { name: 'Votre abonnement', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Offres', exact: true }).click();
+  await page.getByRole('tab', { name: 'Offres', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Accéder à mon espace', exact: true })).toHaveAttribute('href', '/lab');
   await expect(page.getByText('Votre offre', { exact: true })).toHaveCount(1);
   await page.getByRole('button', { name: 'Gérer mon abonnement', exact: true }).last().click();
@@ -68,12 +68,12 @@ for (const role of ['nurse', 'lab']) {
     await page.goto(`/${role}/abonnement`);
     await expect(page.getByText('Impossible de vérifier votre abonnement', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Choisir Pro', exact: true })).toBeDisabled();
-    await page.getByRole('button', { name: 'Mon abonnement', exact: true }).click();
+    await page.getByRole('tab', { name: 'Mon abonnement', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Aucun abonnement actif', exact: true })).not.toBeVisible();
     fail = false;
     await page.getByRole('button', { name: 'Réessayer', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Votre abonnement', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Offres', exact: true }).click();
+    await page.getByRole('tab', { name: 'Offres', exact: true }).click();
     await page.getByRole('button', { name: 'Gérer mon abonnement', exact: true }).last().click();
     await expect(page.getByRole('heading', { name: 'Votre abonnement', exact: true })).toBeVisible();
     expect(checkouts).toBe(0);

@@ -2,8 +2,8 @@ import { test, expect } from './fixtures/test';
 import { apiRoutePattern } from './helpers/api-route';
 
 for (const fixture of [
-  { used: 0, plan: 'discovery', success: true, visible: false },
-  { used: 7, plan: 'discovery', success: true, visible: false },
+  { used: 0, plan: 'discovery', success: true, visible: true },
+  { used: 7, plan: 'discovery', success: true, visible: true },
   { used: 8, plan: 'discovery', success: true, visible: true },
   { used: 10, plan: 'discovery', success: true, visible: true },
   { used: 12, plan: 'nurse_pro', success: true, visible: false },
@@ -30,10 +30,12 @@ for (const fixture of [
     });
     await page.goto('/nurse/appointments');
     await expect.poll(() => loaded).toBe(true);
-    const banner = page.getByRole('complementary', { name: 'Votre offre', exact: true });
+    // L'offre vit en bas du menu latéral ; sur téléphone, on ouvre le menu pour la voir.
+    await page.getByRole('button', { name: 'Ouvrir le menu', exact: true }).click();
+    const banner = page.getByRole('group', { name: 'Votre offre', exact: true });
     if (fixture.visible) {
-      await expect(banner).toContainText(`${fixture.used}/10 rendez-vous acceptés`);
-      await expect(banner.getByRole('link', { name: 'Comparer les offres' })).toHaveAttribute('href', '/nurse/abonnement');
+      await expect(banner).toContainText(`${fixture.used} sur 10 rendez-vous ce mois-ci`);
+      await expect(banner.getByRole('link', { name: 'Voir les offres' })).toHaveAttribute('href', '/nurse/abonnement');
     } else {
       await expect(banner).toHaveCount(0);
     }

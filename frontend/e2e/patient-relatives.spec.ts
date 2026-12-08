@@ -37,12 +37,11 @@ for (const width of [360, 1440]) {
       '/patient/relatives',
       (p, m) => m === 'GET' && p === '/api/patient-relatives',
     );
-    await expect(page.getByText('Impossible de charger vos proches', { exact: true })).toBeVisible();
+    await expect(page.getByText('Proches indisponibles', { exact: true })).toBeVisible();
     await expect(page.getByText('Aucun proche enregistré', { exact: true })).toHaveCount(0);
     listFails = false;
     await page.getByRole('button', { name: 'Réessayer', exact: true }).click();
-    await page.getByRole('button', { name: 'Actions pour Alice Exemple', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Modifier', exact: true }).click();
+    await page.getByRole('button', { name: 'Modifier Alice Exemple', exact: true }).click();
     await expect(page.getByText('Dossier du proche indisponible', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Enregistrer', exact: true })).toBeDisabled();
     detailFails = false;
@@ -57,8 +56,7 @@ for (const width of [360, 1440]) {
     await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Alicia Exemple', exact: true })).toBeVisible();
     expect(writes[1].body.email).toBeNull();
-    await page.getByRole('button', { name: 'Actions pour Alicia Exemple', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Modifier', exact: true }).click();
+    await page.getByRole('button', { name: 'Modifier Alicia Exemple', exact: true }).click();
     await expect(firstName).toHaveValue('Alicia');
     await page.getByRole('button', { name: 'Annuler', exact: true }).click();
     await page.getByRole('button', { name: 'Ajouter un proche', exact: true }).click();
@@ -75,8 +73,7 @@ for (const width of [360, 1440]) {
     saveFails = false;
     await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Béatrice Exemple', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Actions pour Alicia Exemple', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Supprimer', exact: true }).click();
+    await page.getByRole('button', { name: 'Supprimer Alicia Exemple', exact: true }).click();
     const deletion = page.getByRole('dialog').getByRole('button', { name: 'Supprimer', exact: true });
     saveFails = true;
     await deletion.click();
@@ -88,7 +85,7 @@ for (const width of [360, 1440]) {
     expect(writes.map(write => write.method)).toEqual(['PUT', 'PUT', 'POST', 'POST', 'DELETE', 'DELETE']);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `test-results/patient-relatives-${width}.png`, fullPage: true });
-    await page.getByRole('button', { name: 'Prendre un rendez-vous', exact: true }).last().click();
+    await page.getByRole('button', { name: 'Prendre rendez-vous', exact: true }).last().click();
     await expect(page).toHaveURL(/relative_id=relative-b/);
   });
 }

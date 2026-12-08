@@ -24,11 +24,11 @@ for (const timezoneId of ['Asia/Dubai', 'America/Los_Angeles']) {
           return route.fulfill({ json: { success: true, user, data, pagination: { total: 2, page: 1, pages: 1, limit: 250 } } });
         });
         await page.goto('/admin/calendar');
-        await page.getByRole('button', { name: 'Liste', exact: true }).click();
+        await page.getByRole('tab', { name: 'Liste', exact: true }).click();
         await expect(page.getByText('Finmois Exemple', { exact: true }).filter({ visible: true }).first()).toBeVisible();
         await expect(page.getByText(/23:45/).filter({ visible: true }).first()).toBeVisible();
         await expect(page.getByText('Novembre Exemple', { exact: true }).filter({ visible: true })).toHaveCount(0);
-        await page.getByRole('button', { name: 'Suivant', exact: true }).click();
+        await page.getByRole('button', { name: 'Mois suivant', exact: true }).click();
         await expect(page.getByText('Novembre Exemple', { exact: true }).filter({ visible: true }).first()).toBeVisible();
         await expect(page.getByText(/00:15/).filter({ visible: true }).first()).toBeVisible();
         await expect(page.getByText('Adresse fictive, Paris', { exact: true }).filter({ visible: true }).first()).toBeVisible();

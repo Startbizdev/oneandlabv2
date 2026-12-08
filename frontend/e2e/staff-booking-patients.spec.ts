@@ -148,7 +148,7 @@ for (const role of ['super_admin', 'lab', 'subaccount', 'pro']) {
     await page.goto(`/${role === 'super_admin' ? 'admin' : role}/appointments/new`);
     await expect(page.locator('main')).not.toContainText('Chargement du formulaire', { timeout: 90_000 });
     const catalogueError = page.getByText('Catalogue de soins indisponible', { exact: true });
-    const catalogueReady = page.getByRole('button', { name: /Configurer et ajouter Prélèvement/ });
+    const catalogueReady = page.getByRole('button', { name: /Ajouter Prélèvement/ });
     await expect(catalogueError.or(catalogueReady)).toBeVisible({ timeout: 30_000 });
     catalogFails = false;
     if (await catalogueError.isVisible().catch(() => false)) {
@@ -158,8 +158,15 @@ for (const role of ['super_admin', 'lab', 'subaccount', 'pro']) {
     await catalogueReady.click();
     await advanceWizardPastLabBrandStep(page);
     await page.getByRole('button', { name: 'Continuer', exact: true }).click();
-    const dates = page.locator('.booking-date-carousel [data-booking-date-scroller] > div:not([inert]) button:not([disabled])');
-    await dates.nth(1).click();
+    if (role === 'super_admin') {
+      // Le super admin choisit la date dans un calendrier déroulant (jours passés permis).
+      const tomorrow = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(Date.now() + 86_400_000));
+      await page.getByRole('button', { name: 'Sélectionner une date', exact: true }).click();
+      await page.locator(`[data-value="${tomorrow}"]`).first().click();
+    } else {
+      const dates = page.locator('.booking-date-carousel [data-booking-date-scroller] > div:not([inert]) button:not([disabled])');
+      await dates.nth(1).click();
+    }
     await page.getByRole('radio', { name: 'Toute la journée', exact: true }).click();
     await page.getByRole('button', { name: 'Continuer', exact: true }).click();
     // Document step remains optional for this synthetic care.
@@ -252,7 +259,7 @@ for (const role of ['lab', 'subaccount']) {
       return route.fulfill({ json: { success: true, data: [] } });
     });
     await page.goto(`/${role}/patients`);
-    await expect(page.getByText('Impossible de charger vos patients', { exact: true })).toBeVisible();
+    await expect(page.getByText('Patients indisponibles', { exact: true })).toBeVisible();
     await expect(page.getByText('Aucun patient trouvé', { exact: true })).toHaveCount(0);
     failed = false;
     await page.getByRole('button', { name: 'Réessayer', exact: true }).click();
@@ -353,7 +360,7 @@ test('nurse: existing documents copy 403 still keeps the created appointment wit
   });
 
   await page.goto('/nurse/appointments/new');
-  await page.getByRole('button', { name: 'Configurer et ajouter Prélèvement', exact: true }).click();
+  await page.getByRole('button', { name: 'Ajouter Prélèvement', exact: true }).click();
   await page.getByRole('button', { name: 'Continuer', exact: true }).click();
   await page.getByRole('button', { name: 'Continuer', exact: true }).click();
   const dates = page.locator('.booking-date-carousel [data-booking-date-scroller] > div:not([inert]) button:not([disabled])');
@@ -469,7 +476,7 @@ async function nurseBloodBookingThroughConfirm(page: import('@playwright/test').
   });
   await page.setViewportSize({ width: 360, height: 900 });
   await page.goto('/nurse/appointments/new');
-  await page.getByRole('button', { name: 'Configurer et ajouter Prélèvement', exact: true }).click();
+  await page.getByRole('button', { name: 'Ajouter Prélèvement', exact: true }).click();
   await page.getByRole('button', { name: 'Continuer', exact: true }).click();
   await page.getByRole('button', { name: 'Continuer', exact: true }).click();
   const dates = page.locator('.booking-date-carousel [data-booking-date-scroller] > div:not([inert]) button:not([disabled])');
