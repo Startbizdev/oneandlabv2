@@ -10,8 +10,20 @@
     <template v-else>
       <p class="text-lg font-medium">Lien personnel créé</p>
       <p class="text-sm text-ink-soft">Envoyez-le à {{ recipient }}. Il est valable 7 jours et s’ouvre après connexion.</p>
-      <slot name="send" :url="url" />
-      <UButton variant="outline" icon="i-lucide-copy" :label="copied ? 'Lien copié' : 'Copier le lien'" @click="copy" />
+      <div class="mx-auto flex max-w-sm flex-col gap-2">
+        <UButton
+          v-if="result.whatsapp"
+          :to="result.whatsapp.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          icon="i-simple-icons-whatsapp"
+          label="Envoyer par WhatsApp"
+          size="lg"
+          block
+        />
+        <UButton variant="outline" icon="i-lucide-copy" :label="copied ? 'Lien copié' : 'Copier le lien'" block @click="copy" />
+        <p class="text-xs text-ink-soft">WhatsApp n’est pas installé ? Copiez le lien et envoyez-le par SMS ou e-mail.</p>
+      </div>
     </template>
     <div>
       <UButton :to="`/partages/${result.share.id}`" variant="link" :label="kind === 'opinion' ? 'Voir la demande' : 'Voir le partage'" />
@@ -20,11 +32,11 @@
 </template>
 
 <script setup lang="ts">
-import type { PatientShareSummary } from '@oneandlab/shared-constants';
+import type { PatientShareCreated } from '@oneandlab/shared-constants';
 import { recipientName } from '~/utils/patient-share';
 
 const props = defineProps<{
-  result: { share: PatientShareSummary; token: string | null; path: string | null };
+  result: PatientShareCreated;
   kind: 'record' | 'opinion';
 }>();
 

@@ -1,12 +1,12 @@
-import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
-import { Check, Copy } from 'lucide-react-native';
+import { Check, Copy, Send } from 'lucide-react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { getWebAppBase } from '@/config/env';
+import { useToast } from '@/providers/ToastProvider';
 import { AppText, iconSize, ICON_STROKE_WIDTH, radius, spacing, useStyles, type Theme } from '@/theme';
 import { useAppColors } from '@/theme/use-app-colors';
 import type { CreatedShare } from '../api/opinion-request.service';
@@ -15,18 +15,26 @@ import { shareRecipientName } from '../utils/share-labels';
 type Props = {
   result: CreatedShare;
   kind: 'record' | 'opinion';
-  /** Bouton d'envoi (WhatsApp) sous le lien. */
-  renderSend?: (url: string) => ReactNode;
 };
 
 /** Confirmation après création : notification dans Cary, ou lien personnel à transmettre. */
-export function PatientShareSentCard({ result, kind, renderSend }: Props) {
+export function PatientShareSentCard({ result, kind }: Props) {
   const styles = useStyles(buildStyles);
   const c = useAppColors();
   const router = useRouter();
   const [copied, setCopied] = useState(false);
+  const { show: toast } = useToast();
   const recipient = shareRecipientName(result.share);
   const url = result.path ? `${getWebAppBase()}${result.path}` : '';
+
+  // wa.me ouvre WhatsApp s'il est installé, sinon la page web de WhatsApp ; en dernier recours, copier le lien.
+  const openWhatsapp = async (waUrl: string) => {
+    try {
+      await Linking.openURL(waUrl);
+    } catch {
+      toast('WhatsApp indisponible : copiez le lien et envoyez-le par SMS.', { type: 'error' });
+    }
+  };
 
   const copy = async () => {
     if (!url) return;
@@ -53,7 +61,15 @@ export function PatientShareSentCard({ result, kind, renderSend }: Props) {
             <AppText variant="secondary" style={styles.center}>
               Envoyez-le à {recipient}. Il est valable 7 jours et s’ouvre après connexion.
             </AppText>
-            {url ? renderSend?.(url) : null}
+            {result.whatsapp ? (
+              <Button
+                title="Envoyer par WhatsApp"
+                fullWidth
+                size="lg"
+                leftIcon={<Send size={iconSize.sm} color={c.onPrimary} strokeWidth={ICON_STROKE_WIDTH} />}
+                onPress={() => void openWhatsapp(result.whatsapp?.url ?? '')}
+              />
+            ) : null}
             <Button
               title={copied ? 'Lien copié' : 'Copier le lien'}
               variant="outline"
@@ -61,6 +77,9 @@ export function PatientShareSentCard({ result, kind, renderSend }: Props) {
               leftIcon={<Copy size={iconSize.sm} color={c.textPrimary} strokeWidth={ICON_STROKE_WIDTH} />}
               onPress={() => void copy()}
             />
+            <AppText variant="caption" style={styles.center}>
+              WhatsApp n’est pas installé ? Copiez le lien et envoyez-le par SMS.
+            </AppText>
           </>
         )}
         <Button

@@ -57,7 +57,7 @@ final class PatientShareService
     /**
      * @param array<string, mixed> $user
      * @param array<string, mixed> $input appointment_id, kind, opinion_request_id, recipient{first_name,last_name,profession,phone}, recipient_profile_id, patient_informed
-     * @return array{share: array<string, mixed>, token: ?string, path: ?string}
+     * @return array{share: array<string, mixed>, token: ?string, path: ?string, whatsapp: ?array{text: string, url: string}}
      */
     public function create(array $user, array $input): array
     {
@@ -135,11 +135,51 @@ final class PatientShareService
             (new PatientShareNotifier($this->db, $this))->notifyRecipient($row);
         }
 
+        $path = $token !== null ? self::publicPath($kind, $token) : null;
+
         return [
             'share' => $this->summary($row),
             'token' => $token,
-            'path' => $token !== null ? self::publicPath($kind, $token) : null,
+            'path' => $path,
+            'whatsapp' => $path !== null ? $this->whatsappInvite($kind, $sharerId, $appointment, $opinionId, $profession, $first, $last, $phone, $path) : null,
         ];
+    }
+
+    /**
+     * Message pré-rempli et lien wa.me, rendus une seule fois à la création (le jeton n'est pas conservé en clair).
+     *
+     * @param array<string, mixed> $appointment
+     * @return array{text: string, url: string}
+     */
+    private function whatsappInvite(
+        string $kind,
+        string $sharerId,
+        array $appointment,
+        ?string $opinionId,
+        string $profession,
+        string $first,
+        string $last,
+        string $phone,
+        string $path,
+    ): array {
+        require_once __DIR__ . '/PatientShareMessage.php';
+        $salutation = PatientShareProfiles::salutation($profession, $first, $last);
+        $sharer = $this->profiles->sharerLabel($sharerId);
+        $url = PatientShareMessage::webBase() . $path;
+        if ($kind === 'opinion' && $opinionId !== null) {
+            require_once __DIR__ . '/OpinionRequestService.php';
+            $summary = (new OpinionRequestService($this->db, $this))->summaryLine($opinionId);
+            $text = PatientShareMessage::opinion($salutation, $sharer, PatientShareProfiles::PROFESSIONS[$profession], $summary, $url);
+        } else {
+            $person = $this->profiles->beneficiary($appointment);
+            $text = PatientShareMessage::record($salutation, $sharer, [
+                'first_name' => $person['first_name'],
+                'age' => $person['age'],
+                'sector' => $person['sector'],
+            ], $url);
+        }
+
+        return ['text' => $text, 'url' => PatientShareMessage::whatsappUrl($phone, $text)];
     }
 
     /**

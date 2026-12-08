@@ -146,13 +146,38 @@ final class OpinionRequestServiceTest extends TestCase
             $notif = $this->db()->prepare("SELECT title, message FROM notifications WHERE user_id = ? AND type = 'opinion_request_received' ORDER BY created_at DESC LIMIT 1");
             $notif->execute([TestFixtures::PRO]);
             $row = $notif->fetch(PDO::FETCH_ASSOC);
-            $this->assertSame('Demande d’avis urgente', $row['title']);
-            $this->assertStringContainsString('Plaie / cicatrisation', $row['message']);
+            $this->assertSame('Nouvelle demande d’avis · Urgent', $row['title']);
+            $this->assertStringContainsString('— Motif : Plaie / cicatrisation', $row['message']);
+            $this->assertStringNotContainsString('photo', $row['message'], 'aucune photo jointe');
             $this->assertStringNotContainsString('Robert', $row['message']);
             $this->assertSame('Robert', $this->content($this->shares()->openById(self::PRO, (string) $created['share']['id']), self::PRO)['opinion']['patient']['first_name']);
         } finally {
             $this->db()->prepare('UPDATE profiles SET phone_digits_hash = NULL WHERE id = ?')->execute([TestFixtures::PRO]);
         }
+    }
+
+    public function testWhatsappOpinionMessageHasNoPatientNameNorMedicalDetail(): void
+    {
+        $requestId = $this->opinions()->create(self::NURSE, $this->request([
+            'reason' => 'other',
+            'reason_detail' => 'Escarre sacrée de Robert Durand',
+            'urgency' => '48h',
+        ]))['id'];
+        $this->opinions()->addRequestPhoto(self::NURSE, $requestId, $this->upload());
+        $created = $this->shares()->create(self::NURSE, $this->shareInput($requestId, ['profession' => 'medecin_specialiste', 'last_name' => 'Martin']));
+
+        $text = (string) $created['whatsapp']['text'];
+        $this->assertStringStartsWith("Bonjour Docteur Martin,\n", $text);
+        $this->assertStringContainsString('Spécialité : Médecin spécialiste.', $text);
+        $this->assertStringContainsString('Motif : Autre.', $text);
+        $this->assertStringContainsString('Urgence : À traiter sous 48 h.', $text);
+        $this->assertStringContainsString('Photo jointe : Oui (visible après connexion).', $text);
+        $this->assertStringContainsString('/p/avis/' . $created['token'], $text);
+        foreach (['Robert', 'Durand', 'Escarre', 'talon', 'ans', 'Marseille'] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $text, 'pas de donnée patient ni médicale : ' . $forbidden);
+        }
+        $this->assertStringStartsWith('https://wa.me/33612345678?text=', (string) $created['whatsapp']['url']);
+        $this->assertSame($text, rawurldecode(substr((string) $created['whatsapp']['url'], strlen('https://wa.me/33612345678?text='))));
     }
 
     /** @return array{0: string, 1: array<string, mixed>, 2: string} demande, ligne patient_shares, jeton du lien */

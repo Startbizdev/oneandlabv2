@@ -25,10 +25,16 @@ final class PatientShareNotifier
         $sharer = $this->shares->profiles()->sharerLabel((string) $share['sharer_id']);
         if ($share['kind'] === 'opinion') {
             $line = (new OpinionRequestService($this->db, $this->shares))->summaryLine((string) $share['opinion_request_id']);
-            $title = $line['urgency'] === 'urgent' ? 'Demande d’avis urgente' : 'Demande d’avis';
-            $message = $sharer . ' sollicite votre avis'
-                . ($line['reason_label'] !== '' ? ' : ' . $line['reason_label'] : '')
-                . ($line['urgency'] === '48h' ? ' (réponse souhaitée sous 48 h)' : '') . '.';
+            // « Nouvelle demande d'avis · Sous 48 h » — « Shany A., infirmière — Motif : Plaie — 1 photo jointe »
+            $title = 'Nouvelle demande d’avis · ' . $line['urgency_label'];
+            $parts = [$sharer];
+            if ($line['reason_label'] !== '') {
+                $parts[] = 'Motif : ' . $line['reason_label'];
+            }
+            if ($line['photo_count'] > 0) {
+                $parts[] = $line['photo_count'] . ($line['photo_count'] > 1 ? ' photos jointes' : ' photo jointe');
+            }
+            $message = implode(' — ', $parts);
             $type = 'opinion_request_received';
         } else {
             $title = 'Fiche patient partagée';

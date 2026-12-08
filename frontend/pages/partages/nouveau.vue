@@ -49,7 +49,7 @@
 </template>
 
 <script setup lang="ts">
-import { OPINION_PHOTO_MAX, OPINION_REASONS, OPINION_URGENCIES, type PatientShareSummary } from '@oneandlab/shared-constants';
+import { OPINION_PHOTO_MAX, OPINION_REASONS, OPINION_URGENCIES, type PatientShareCreated } from '@oneandlab/shared-constants';
 import { apiFetch } from '~/utils/api';
 import type { ShareRecipientForm } from '~/components/patient-share/PatientShareRecipientFields.vue';
 
@@ -73,7 +73,7 @@ const patientInformed = ref(false);
 const sending = ref(false);
 const error = ref<string | null>(null);
 const appointmentLabel = ref('');
-const result = ref<{ share: PatientShareSummary; token: string | null; path: string | null } | null>(null);
+const result = ref<PatientShareCreated | null>(null);
 /** Demande déjà créée : un nouvel essai ne la duplique pas et ne renvoie que les photos manquantes. */
 let created: { id: string; uploaded: number } | null = null;
 
@@ -137,7 +137,7 @@ async function submit() {
         },
       },
     });
-    result.value = res.data as typeof result.value;
+    result.value = res.data as PatientShareCreated;
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Envoi impossible. Réessayez.';
   } finally {

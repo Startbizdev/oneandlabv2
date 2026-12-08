@@ -242,11 +242,14 @@ final class OpinionRequestService
         $photos = $this->db->prepare("SELECT COUNT(*) FROM opinion_request_photos WHERE opinion_request_id = ? AND side = 'request'");
         $photos->execute([$requestId]);
 
+        $count = (int) $photos->fetchColumn();
+
         return [
             'reason_label' => self::REASONS[(string) ($request['reason'] ?? '')] ?? '',
             'urgency' => (string) ($request['urgency'] ?? 'none'),
             'urgency_label' => self::URGENCIES[(string) ($request['urgency'] ?? 'none')] ?? '',
-            'has_photo' => (int) $photos->fetchColumn() > 0,
+            'has_photo' => $count > 0,
+            'photo_count' => $count,
         ];
     }
 

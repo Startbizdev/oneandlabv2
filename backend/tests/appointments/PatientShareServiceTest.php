@@ -66,6 +66,38 @@ final class PatientShareServiceTest extends TestCase
         $this->assertSame(['state' => 'invalid'], $this->service()->publicView(str_repeat('x', 43)));
     }
 
+    public function testWhatsappRecordMessageGivesFirstNameAgeSectorOnly(): void
+    {
+        $created = $this->service()->create(self::NURSE, $this->input(['profession' => 'infirmier', 'first_name' => 'Julie']));
+        $text = (string) $created['whatsapp']['text'];
+        $this->assertStringStartsWith("Bonjour Julie,\n", $text, 'prénom pour un non-médecin');
+        $this->assertStringContainsString(', souhaite partager avec vous la fiche d’un patient via Cary.', $text);
+        $this->assertStringContainsString('Patient : Robert, 72 ans.', $text);
+        $this->assertStringContainsString('Secteur : Marseille 3e.', $text);
+        $this->assertStringContainsString('/p/fiche/' . $created['token'], $text);
+        foreach (['Durand', 'Bouès', '12 Rue', '13003'] as $forbidden) {
+            $this->assertStringNotContainsString($forbidden, $text, 'ni nom ni adresse : ' . $forbidden);
+        }
+        $this->assertStringStartsWith('https://wa.me/33612345678?text=', (string) $created['whatsapp']['url']);
+
+        $stored = $this->db()->prepare('SELECT recipient_phone_encrypted FROM patient_shares WHERE id = ?');
+        $stored->execute([$created['share']['id']]);
+        $this->assertStringNotContainsString('0612345678', (string) $stored->fetchColumn(), 'numéro stocké chiffré');
+    }
+
+    public function testInAppShareHasNoWhatsappMessage(): void
+    {
+        $hash = UserIdentityLookup::patientPhoneDigitsHash('0611223344');
+        $this->db()->prepare('UPDATE profiles SET phone_digits_hash = ? WHERE id = ?')->execute([$hash, TestFixtures::PRO]);
+        try {
+            $created = $this->service()->create(self::NURSE, ['recipient_profile_id' => TestFixtures::PRO] + $this->input(['phone' => '0611223344']));
+            $this->assertSame('in_app', $created['share']['channel']);
+            $this->assertNull($created['whatsapp']);
+        } finally {
+            $this->db()->prepare('UPDATE profiles SET phone_digits_hash = NULL WHERE id = ?')->execute([TestFixtures::PRO]);
+        }
+    }
+
     public function testFirstProClaimsLinkReopensItAndOthersAreRefused(): void
     {
         $service = $this->service();

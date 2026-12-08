@@ -1,5 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
-import type { PatientShareContent, PatientShareSummary } from '@oneandlab/shared-constants';
+import type { PatientShareContent, PatientShareCreated } from '@oneandlab/shared-constants';
 import { api } from '@/api/client';
 import { getApiBase } from '@/config/env';
 import { getAuthToken } from '@/lib/auth-token';
@@ -28,11 +28,7 @@ export type ShareRecipientInput = {
   phone: string;
 };
 
-export type CreatedShare = {
-  share: PatientShareSummary;
-  token: string | null;
-  path: string | null;
-};
+export type CreatedShare = PatientShareCreated;
 
 /** Professionnel inscrit sur Cary avec ce numéro (signature « Prénom N., profession »). */
 export type RecipientLookup = { id: string; label: string } | null;

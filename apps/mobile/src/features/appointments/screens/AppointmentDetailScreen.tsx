@@ -52,7 +52,7 @@ import { SettingsSection } from '@/components/ui/SettingsSection';
 import type { SettingsRowProps } from '@/components/ui/SettingsRow';
 import { StackChromeScreen } from '@/navigation/StackChromeScreen';
 import { spacing, useStyles } from '@/theme';
-import { FilePenLine, HeartPulse, MessageCircle, MessageCircleQuestion } from 'lucide-react-native';
+import { FilePenLine, HeartPulse, MessageCircle, MessageCircleQuestion, Share2 } from 'lucide-react-native';
 
 const PATIENT_SHARE_ROLES = new Set(['nurse', 'pro', 'preleveur']);
 
@@ -273,6 +273,16 @@ export function AppointmentDetailScreen({ role }: Props) {
               router.push({
                 pathname: '/profile/partages/nouveau',
                 params: { appointment: String(primary.id), kind: 'opinion' },
+              }),
+          },
+          {
+            icon: Share2,
+            label: 'Partager la fiche patient',
+            description: 'Lecture seule : identité, âge, adresse, soins en cours',
+            onPress: () =>
+              router.push({
+                pathname: '/profile/partages/nouveau',
+                params: { appointment: String(primary.id), kind: 'record' },
               }),
           },
         ]

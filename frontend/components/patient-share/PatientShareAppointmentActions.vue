@@ -10,6 +10,16 @@
       class="justify-center"
       label="Demander un avis"
     />
+    <UButton
+      :to="{ path: '/partages/nouveau', query: { appointment: appointmentId, kind: 'record' } }"
+      color="neutral"
+      variant="outline"
+      size="md"
+      leading-icon="i-lucide-share-2"
+      block
+      class="justify-center"
+      label="Partager la fiche patient"
+    />
   </div>
 </template>
 

@@ -141,3 +141,11 @@ export interface PatientSharePublicView {
   sharer?: string;
   salutation?: string;
 }
+
+/** Réponse à la création d'un partage. `whatsapp` : message pré-rempli et lien wa.me, rendus une seule fois. */
+export interface PatientShareCreated {
+  share: PatientShareSummary;
+  token: string | null;
+  path: string | null;
+  whatsapp: { text: string; url: string } | null;
+}
