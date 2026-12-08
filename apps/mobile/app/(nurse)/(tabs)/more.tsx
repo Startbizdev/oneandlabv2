@@ -6,6 +6,7 @@ import {
   FlaskConical,
   Pill,
   QrCode,
+  Send,
   Share2,
   Sparkles,
   Star,
@@ -50,6 +51,7 @@ export default function NurseMore() {
             title: 'Professionnel',
             items: [
               { icon: Share2, label: 'Partager mon profil', onPress: () => void sharePublicProfile() },
+              { icon: Send, label: 'Partages patients', onPress: () => nav('/profile/partages') },
               { icon: QrCode, label: 'QR code', onPress: () => nav('/(nurse)/qr-code') },
               { icon: Star, label: 'Mes avis', onPress: () => nav('/(nurse)/reviews') },
               { icon: CreditCard, label: 'Abonnement', onPress: () => nav('/(nurse)/abonnement') },

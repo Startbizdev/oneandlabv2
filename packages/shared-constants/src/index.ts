@@ -53,3 +53,4 @@ export * from './pending-offer-expiry';
 export * from './patient-absence';
 export * from './patient-creation';
 export * from './pharmacy-order-status';
+export * from './patient-share';

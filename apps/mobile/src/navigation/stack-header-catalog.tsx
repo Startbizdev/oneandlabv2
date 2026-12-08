@@ -72,6 +72,8 @@ export const STACK_HEADER_CATALOG: Record<string, StackHeaderCatalogEntry> = {
   'health-record/wizard': { title: 'Compléter mon carnet' },
   'pharmacy-settings': { title: 'Réglages de l’officine' },
   'care-origins': { title: 'Mes donneurs de soins' },
+  'partages/index': { title: 'Partages' },
+  'partages/[id]': { title: 'Partage' },
   'delete-account': { title: 'Supprimer mon compte' },
   merci: { title: 'Confirmation' },
 };

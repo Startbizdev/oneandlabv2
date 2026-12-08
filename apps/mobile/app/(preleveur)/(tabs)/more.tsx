@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Sparkles } from 'lucide-react-native';
+import { Send, Sparkles } from 'lucide-react-native';
 import { RoleMoreTabScreen } from '@/features/profile/screens/RoleMoreTabScreen';
 import { TabScreenFrame } from '@/components/navigation/TabScreenFrame';
 
@@ -20,6 +20,7 @@ export default function PreleveurMore() {
                 label: 'Assistant Cary',
                 onPress: () => router.push('/(preleveur)/ai'),
               },
+              { icon: Send, label: 'Partages patients', onPress: () => router.push('/profile/partages') },
             ],
           },
         ]}

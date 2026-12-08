@@ -51,3 +51,7 @@ export function pharmacyLinkHref(pharmacyId: string, utmQr: string | null): Href
 export function sharedRdvLinkHref(token: string): Href {
   return `/p/rdv/${encodeURIComponent(token)}` as Href;
 }
+
+export function patientShareLinkHref(kind: 'record' | 'opinion', token: string): Href {
+  return `/p/${kind === 'opinion' ? 'avis' : 'fiche'}/${encodeURIComponent(token)}` as Href;
+}

@@ -43,6 +43,8 @@ $keepIf = [
     'EXISTS (SELECT 1 FROM appointment_nursing_items x WHERE x.appointment_id = a.id AND x.done_at IS NOT NULL)',
     "EXISTS (SELECT 1 FROM nurse_tour_stops x WHERE x.appointment_id = a.id AND x.visit_status <> 'todo')",
     'EXISTS (SELECT 1 FROM appointments m WHERE m.merged_into_appointment_id = a.id)',
+    'EXISTS (SELECT 1 FROM patient_shares x WHERE x.appointment_id = a.id)',
+    'EXISTS (SELECT 1 FROM opinion_requests x WHERE x.appointment_id = a.id)',
 ];
 
 $series = $db->query("

@@ -632,6 +632,7 @@ const breadcrumbItems = computed(() => {
     "/nurse/prescriptions": { label: "Ordonnances", icon: "i-lucide-file-pen-line" },
     "/nurse/commandes-pharmacie": { label: "Commandes pharmacie", icon: "i-lucide-pill" },
     "/nurse/reviews": { label: "Mes avis", icon: "i-lucide-star" },
+    "/partages": { label: "Partages patients", icon: "i-lucide-share-2" },
     "/nurse/abonnement": { label: "Abonnement", icon: "i-lucide-credit-card" },
     
     // Routes admin
@@ -1232,6 +1233,16 @@ const navigationItems = computed(() => {
       const insertAt = profileIdx >= 0 ? profileIdx : primary.length;
       primary.splice(insertAt, 0, ...pharmacyItems);
     }
+  }
+
+  if (role === 'nurse' || role === 'pro' || role === 'preleveur') {
+    const profileIdx = primary.findIndex((item) => item.to === '/profile');
+    primary.splice(profileIdx >= 0 ? profileIdx : primary.length, 0, {
+      label: 'Partages',
+      icon: 'i-lucide-share-2',
+      to: '/partages',
+      active: active('/partages'),
+    });
   }
 
   return [primary, secondary];

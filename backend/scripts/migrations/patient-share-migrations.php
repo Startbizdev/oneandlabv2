@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/lab-network-migrations.php';
+
+/**
+ * Migrations 139 (partages, journal, demandes d'avis) et 140 (journal en ajout seul), idempotentes.
+ * Appelées par scripts/deploy-database-safety.php.
+ */
+function applyMigration139PatientShares(PDO $pdo, string $migrationsDir): string
+{
+    $tables = ['patient_shares', 'patient_share_events', 'opinion_requests', 'opinion_request_photos'];
+    $in = implode(',', array_fill(0, count($tables), '?'));
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ($in)");
+    $stmt->execute($tables);
+    if ((int) $stmt->fetchColumn() === count($tables)) {
+        return 'Migration 139 verified: patient share tables present.';
+    }
+    $pdo->exec(readMigrationSql($migrationsDir, '139_patient_shares.sql'));
+
+    return 'Migration 139 applied: patient shares, share journal, opinion requests.';
+}
+
+function applyMigration140PatientShareEventsAppendOnly(PDO $pdo, string $migrationsDir): string
+{
+    $count = (int) $pdo->query("
+        SELECT COUNT(*) FROM information_schema.TRIGGERS
+        WHERE TRIGGER_SCHEMA = DATABASE()
+          AND TRIGGER_NAME IN ('patient_share_events_no_update', 'patient_share_events_no_delete')
+    ")->fetchColumn();
+    if ($count === 2) {
+        return 'Migration 140 verified: share journal is append-only.';
+    }
+    try {
+        $pdo->exec(readMigrationSql($migrationsDir, '140_patient_share_events_append_only.sql'));
+    } catch (PDOException $e) {
+        throw new RuntimeException('Migration 140 : création des déclencheurs refusée (' . $e->getMessage() . '). À appliquer avec un compte administrateur MySQL.', 0, $e);
+    }
+
+    return 'Migration 140 applied: share journal is append-only.';
+}

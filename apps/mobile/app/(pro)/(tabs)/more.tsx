@@ -6,6 +6,7 @@ import {
   Inbox,
   Pill,
   QrCode,
+  Send,
   Share2,
   ShoppingBag,
   Sparkles,
@@ -70,6 +71,7 @@ export default function ProMore() {
   const professional: SettingsRowProps[] = [
     { icon: Share2, label: 'Partager mon profil', onPress: () => void sharePublicProfile() },
     { icon: QrCode, label: 'QR code', onPress: () => nav('/(pro)/qr-code') },
+    { icon: Send, label: 'Partages patients', onPress: () => nav('/profile/partages') },
   ];
   if (isOwnPharmacy) {
     professional.push({

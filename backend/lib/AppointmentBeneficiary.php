@@ -25,7 +25,7 @@ final class AppointmentBeneficiary
             $stmt = $db->prepare('SELECT birth_date_encrypted, birth_date_dek, gender_encrypted, gender_dek FROM patient_relatives WHERE id = ? AND patient_id = ?');
             $stmt->execute([$relativeId, $patientId]);
         } else {
-            $stmt = $db->prepare('SELECT birth_date_encrypted, birth_date_dek, gender_encrypted, gender_dek FROM users WHERE id = ?');
+            $stmt = $db->prepare('SELECT birth_date_encrypted, birth_date_dek, gender_encrypted, gender_dek FROM profiles WHERE id = ?');
             $stmt->execute([$patientId]);
         }
         $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
