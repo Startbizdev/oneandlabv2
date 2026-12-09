@@ -113,7 +113,7 @@ export function PatientServiceTiles() {
   );
 }
 
-/** Cercle de la tuile ; l'icône 3D le remplit presque entièrement. */
+/** Cercle de la tuile ; l'icône 3D y est centrée avec une marge régulière. */
 const TILE = 68;
 const ITEM = 84;
 const GAP = spacing[1];
@@ -136,7 +136,8 @@ function buildStyles({ colors: c }: Theme) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    image: { width: TILE, height: TILE },
+    // Même marge intérieure pour toutes les icônes : elles restent dans le cercle.
+    image: { width: TILE - spacing[5], height: TILE - spacing[5] },
     label: { color: c.textPrimary, textAlign: 'center', fontWeight: '600' },
   } as const;
 }
