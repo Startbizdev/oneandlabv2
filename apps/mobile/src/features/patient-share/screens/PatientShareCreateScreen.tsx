@@ -33,7 +33,7 @@ import {
 import { patientSharesQueryKey, searchShareRecipients } from '../api/patient-share.service';
 import { PatientShareSentCard } from '../components/PatientShareSentCard';
 import { ShareToggleRow as ToggleRow } from '../components/ShareToggleRow';
-import { shareFormReady, shareFormSubmitLabel } from '../utils/share-form';
+import { shareFormInformedLabel, shareFormMissing, shareFormSubmitLabel } from '../utils/share-form';
 
 /** Depuis un rendez-vous (`appointmentId`) ou depuis la fiche patient (`patientId` = dossier). */
 type Props = { appointmentId: string; patientId?: string; kind: 'record' | 'opinion' };
@@ -106,17 +106,19 @@ export function PatientShareCreateScreen({ appointmentId, patientId = '', kind }
 
   const fromSearch = mode === 'search' && picked !== null;
   const recipientProfileId = fromSearch ? picked.id : match && useInApp ? match.id : null;
-  const ready =
-    (mode === 'search' ? picked !== null : true) &&
-    shareFormReady({
-      kind,
-      pickedRecipientId: mode === 'search' ? (picked?.id ?? null) : null,
-      recipient,
-      message,
-      reason,
-      reasonDetail,
-      patientInformed,
-    });
+  // Le bouton reste actif : un envoi incomplet dit ce qui manque au lieu d'un bouton grisé muet.
+  const missing = shareFormMissing({
+    kind,
+    searchMode: mode === 'search',
+    pickedRecipientId: mode === 'search' ? (picked?.id ?? null) : null,
+    recipient,
+    message,
+    reason,
+    reasonDetail,
+    patientInformed,
+  });
+  const [attempted, setAttempted] = useState(false);
+  const shownMissing = attempted ? missing : [];
 
   const setPhone = (phone: string) => {
     setRecipient((r) => ({ ...r, phone }));
@@ -162,7 +164,15 @@ export function PatientShareCreateScreen({ appointmentId, patientId = '', kind }
   };
 
   const submit = async () => {
-    if (!ready || sending) return;
+    if (sending) return;
+    if (missing.length > 0) {
+      setAttempted(true);
+      setError(null);
+      toast(missing.length === 1 ? missing[0].label : `Il manque ${missing.length} éléments : voir en bas du formulaire.`, {
+        type: 'error',
+      });
+      return;
+    }
     setSending(true);
     setError(null);
     try {
@@ -198,7 +208,6 @@ export function PatientShareCreateScreen({ appointmentId, patientId = '', kind }
       saveTitle={shareFormSubmitLabel(kind, recipientProfileId !== null)}
       onSave={() => void submit()}
       saving={sending}
-      saveDisabled={!ready}
     >
       <View style={styles.stack}>
         <View style={styles.intro}>
@@ -385,7 +394,24 @@ export function PatientShareCreateScreen({ appointmentId, patientId = '', kind }
           </View>
         </Card>
 
-        <ToggleRow label="Le patient est informé de ce partage" value={patientInformed} onChange={setPatientInformed} />
+        <View style={styles.informed}>
+          <ToggleRow label={shareFormInformedLabel(kind)} value={patientInformed} onChange={setPatientInformed} />
+          <AppText variant="caption" style={styles.informedHint}>
+            Obligatoire : une phrase à l’oral suffit.
+          </AppText>
+        </View>
+        {shownMissing.length > 0 ? (
+          <View style={styles.missing} accessibilityRole="alert" accessibilityLiveRegion="polite">
+            <AppText variant="secondary" style={styles.missingTitle}>
+              Pour envoyer :
+            </AppText>
+            {shownMissing.map((m) => (
+              <AppText key={m.field} variant="secondary" style={styles.error}>
+                • {m.label}
+              </AppText>
+            ))}
+          </View>
+        ) : null}
         {error ? (
           <AppText variant="secondary" style={styles.error}>
             {error}
@@ -407,6 +433,10 @@ function buildStyles({ colors: c }: Theme) {
     remove: { minWidth: MIN_TOUCH_TARGET, minHeight: MIN_TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
     match: { gap: spacing[2], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.primaryLight },
     error: { color: c.error, paddingHorizontal: spacing[1] },
+    informed: { gap: spacing[0.5] },
+    informedHint: { color: c.textTertiary, paddingHorizontal: spacing[1] },
+    missing: { gap: spacing[1], padding: spacing[3], borderRadius: radius.md, backgroundColor: c.errorLight },
+    missingTitle: { color: c.textPrimary, fontWeight: '600' },
     results: { gap: spacing[1] },
     result: { gap: spacing[0.5], paddingVertical: spacing[2], paddingHorizontal: spacing[3], borderRadius: radius.md, minHeight: MIN_TOUCH_TARGET },
     resultPressed: { backgroundColor: c.surfaceAlt },

@@ -4,7 +4,7 @@ import { ApiRequestError } from '@/lib/errors/api-request-error';
 import * as cache from '../utils/share-cache';
 import { shareClosedReason } from '../api/patient-share.service';
 import { opinionStatus, personShortName, shareDateLine, shareRecipientLine, shareRecipientName } from '../utils/share-labels';
-import { shareFormReady, shareFormSubmitLabel } from '../utils/share-form';
+import { shareFormMissing, shareFormReady, shareFormSubmitLabel } from '../utils/share-form';
 import { sharedPatientFileId } from '../utils/share-navigation';
 import { patientShareLinkHref, pendingPatientShareToken } from '@/features/navigation/store/pending-deep-link-store';
 
@@ -107,7 +107,17 @@ describe('formulaire de demande d’avis', () => {
     expect(shareFormReady({ ...base, kind: 'record', message: '' })).toBe(true);
   });
 
-  it('nomme le bouton selon le canal', () => {
+  it('dit ce qui manque, dans l’ordre du formulaire', () => {
+    expect(shareFormMissing(base)).toEqual([]);
+    const empty = { first_name: '', last_name: '', profession: '', phone: '' };
+    const all = shareFormMissing({ ...base, message: '', patientInformed: false, searchMode: true, recipient: empty });
+    expect(all.map((m) => m.field)).toEqual(['message', 'recipient', 'patientInformed']);
+    expect(all[1].label).toContain('touchez son nom');
+    const phone = shareFormMissing({ ...base, recipient: { ...base.recipient, profession: '', phone: '06' } });
+    expect(phone).toEqual([{ field: 'recipient', label: 'Complétez le destinataire : profession, téléphone.' }]);
+  });
+
+    it('nomme le bouton selon le canal', () => {
     expect(shareFormSubmitLabel('opinion', true)).toBe('Envoyer dans Cary');
     expect(shareFormSubmitLabel('opinion', false)).toBe('Créer la demande');
     expect(shareFormSubmitLabel('record', false)).toBe('Créer le lien de partage');

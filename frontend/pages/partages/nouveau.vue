@@ -23,10 +23,10 @@
               <USelect v-model="opinion.urgency" :items="urgencyItems" value-key="value" class="w-full" />
             </UFormField>
           </div>
-          <UFormField v-if="opinion.reason === 'other'" label="Précisez le motif" required>
+          <UFormField v-if="opinion.reason === 'other'" label="Précisez le motif" required :error="missingError('reasonDetail')">
             <UInput v-model="opinion.reason_detail" :maxlength="200" class="w-full" />
           </UFormField>
-          <UFormField label="Message" required hint="10 caractères au moins">
+          <UFormField label="Message" required hint="10 caractères au moins" :error="missingError('message')">
             <UTextarea v-model="opinion.message" :rows="4" :maxlength="2000" class="w-full" placeholder="Décrivez la situation et votre question." />
           </UFormField>
           <UFormField :label="`Photos (${OPINION_PHOTO_MAX} au plus)`">
@@ -55,11 +55,28 @@
           </div>
           <PatientShareRecipientSearch v-if="mode === 'search'" v-model="picked" />
           <PatientShareRecipientFields v-else v-model="recipient" />
+          <p v-if="missingError('recipient')" class="text-sm text-error">{{ missingError('recipient') }}</p>
         </section>
 
-        <UCheckbox v-model="patientInformed" required label="Le patient est informé de ce partage" />
+        <div
+          class="rounded-xl border p-4"
+          :class="missingError('patientInformed') ? 'border-error bg-error/5' : 'border-gray-100 bg-white dark:border-gray-800 dark:bg-gray-900'"
+        >
+          <UCheckbox
+            v-model="patientInformed"
+            :label="isOpinion ? 'J’ai informé le patient de cette demande d’avis' : 'J’ai informé le patient de ce partage'"
+            description="Obligatoire : une phrase à l’oral suffit."
+          />
+        </div>
+        <UAlert v-if="shownMissing.length" color="error" variant="subtle" title="Pour envoyer :" role="alert">
+          <template #description>
+            <ul class="list-disc space-y-0.5 pl-4">
+              <li v-for="m in shownMissing" :key="m.field">{{ m.label }}</li>
+            </ul>
+          </template>
+        </UAlert>
         <UAlert v-if="error" color="error" variant="subtle" :title="error" />
-        <UButton type="submit" size="lg" block :loading="sending" :disabled="!canSubmit" :label="submitLabel" />
+        <UButton type="submit" size="lg" block :loading="sending" :label="submitLabel" />
       </form>
     </template>
 
@@ -115,21 +132,34 @@ const result = ref<PatientShareCreated | null>(null);
 /** Demande déjà créée : un nouvel essai ne la duplique pas et ne renvoie que les photos manquantes. */
 let created: { id: string; uploaded: number } | null = null;
 
-const recipientReady = computed(() =>
-  mode.value === 'search'
-    ? picked.value !== null
-    : recipient.value.first_name.trim() !== '' &&
-      recipient.value.last_name.trim() !== '' &&
-      recipient.value.profession !== '' &&
-      recipient.value.phone.replace(/\D/g, '').length >= 10,
-);
-const canSubmit = computed(
-  () =>
-    patientInformed.value &&
-    recipientReady.value &&
-    (!isOpinion.value || opinion.message.trim().length >= 10) &&
-    (!isOpinion.value || opinion.reason !== 'other' || opinion.reason_detail.trim() !== ''),
-);
+type MissingField = 'reasonDetail' | 'message' | 'recipient' | 'patientInformed';
+/** Ce qui manque avant l'envoi : le bouton reste actif et dit quoi compléter, plutôt que d'être grisé sans explication. */
+const missing = computed(() => {
+  const list: { field: MissingField; label: string }[] = [];
+  if (isOpinion.value) {
+    if (opinion.reason === 'other' && opinion.reason_detail.trim() === '') list.push({ field: 'reasonDetail', label: 'Précisez le motif.' });
+    if (opinion.message.trim().length < 10) list.push({ field: 'message', label: 'Écrivez votre message (10 caractères au moins).' });
+  }
+  if (mode.value === 'search') {
+    if (!picked.value) list.push({ field: 'recipient', label: 'Choisissez le destinataire : cliquez sur son nom dans les résultats.' });
+  } else {
+    const r = recipient.value;
+    const absent = [
+      r.first_name.trim() === '' ? 'prénom' : '',
+      r.last_name.trim() === '' ? 'nom' : '',
+      r.profession === '' ? 'profession' : '',
+      r.phone.replace(/\D/g, '').length < 10 ? 'téléphone' : '',
+    ].filter(Boolean);
+    if (absent.length) list.push({ field: 'recipient', label: `Complétez le destinataire : ${absent.join(', ')}.` });
+  }
+  if (!patientInformed.value) list.push({ field: 'patientInformed', label: 'Cochez « J’ai informé le patient ».' });
+  return list;
+});
+const attempted = ref(false);
+const shownMissing = computed(() => (attempted.value ? missing.value : []));
+function missingError(field: MissingField): string | undefined {
+  return shownMissing.value.find((m) => m.field === field)?.label;
+}
 const submitLabel = computed(() => {
   if (mode.value === 'search' || recipient.value.recipient_profile_id) return 'Envoyer dans Cary';
   return isOpinion.value ? 'Créer la demande' : 'Créer le lien de partage';
@@ -160,7 +190,10 @@ async function createOpinion(): Promise<string> {
 }
 
 async function submit() {
-  if (!canSubmit.value) return;
+  if (missing.value.length) {
+    attempted.value = true;
+    return;
+  }
   sending.value = true;
   error.value = null;
   try {
