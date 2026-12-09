@@ -35,6 +35,25 @@ final class PatientShareProfiles
         return in_array($profession, ['medecin', 'medecin_specialiste'], true);
     }
 
+    /** Profession d'un compte (rôle + emploi déclaré à l'inscription) → clé de PROFESSIONS. */
+    public static function professionKeyFor(string $role, string $emploi): string
+    {
+        if ($role === 'nurse') {
+            return str_contains(mb_strtolower($emploi), 'ipa') ? 'ipa' : 'infirmier';
+        }
+        $e = mb_strtolower(trim($emploi));
+
+        return match (true) {
+            str_contains($e, 'spécialiste') || str_contains($e, 'specialiste') => 'medecin_specialiste',
+            str_starts_with($e, 'médecin') || str_starts_with($e, 'medecin') => 'medecin',
+            str_contains($e, 'ipa') => 'ipa',
+            str_contains($e, 'kiné') || str_contains($e, 'kine') => 'kine',
+            str_contains($e, 'pharmacien') => 'pharmacien',
+            str_contains($e, 'sage-femme') || str_contains($e, 'sage femme') => 'sage_femme',
+            default => 'autre',
+        };
+    }
+
     /** « Bonjour Docteur Martin » pour un médecin, « Bonjour Julie » pour les autres. */
     public static function salutation(string $profession, string $firstName, string $lastName): string
     {

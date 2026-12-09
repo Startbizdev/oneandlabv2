@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { openMedicalDocument } from '@/lib/downloads/download-medical-document';
-import { queryKeys } from '@/lib/query-keys';
 import { useAuthStore } from '@/store/auth-store';
 import { useToast } from '@/providers/ToastProvider';
 import { handleApiError } from '@/lib/errors/handle-api-error';
@@ -20,8 +19,9 @@ import { StackChromeScreen } from '@/navigation/StackChromeScreen';
 import { useSceneBottomInset } from '@/navigation/use-scene-bottom-inset';
 import { ScreenKeyboardAvoidingView } from '@/components/navigation/ScreenFrame';
 import {
-  postAppointmentConversationAttachment,
-  postAppointmentConversationMessage,
+  postConversationAttachment,
+  postConversationMessage,
+  type ConversationThread,
 } from '../detail/api/conversation.service';
 import {
   ATTACHMENT_PLACEHOLDER_BODY,
@@ -34,13 +34,13 @@ import {
   withConversationDaySeparators,
 } from '../detail/components/conversation/ConversationDaySeparator';
 import { useLeaveConversation } from '../detail/hooks/use-leave-conversation';
-import { useAppointmentConversationQuery } from '../detail/hooks/use-appointment-conversation-query';
+import { conversationQueryKey, useConversationQuery } from '../detail/hooks/use-appointment-conversation-query';
 import {
   isConversationMessage,
   mergeConversationMessages,
   withConversationMessage,
 } from '../detail/utils/conversation-thread';
-import { ICON_STROKE_WIDTH, MIN_TOUCH_TARGET, radius, spacing, iconSize, useStyles, type Theme } from '@/theme';
+import { AppText, ICON_STROKE_WIDTH, MIN_TOUCH_TARGET, radius, spacing, iconSize, useStyles, type Theme } from '@/theme';
 
 type OutboxMessage = {
   localId: string;
@@ -59,13 +59,41 @@ type SendPayload = {
   localId?: string;
 };
 
-export function AppointmentConversationScreen() {
+/** Position d'un message dans une série du même auteur (même jour) : nom au début, heure à la fin. */
+function threadGroupPosition(
+  items: ReadonlyArray<{ kind: string; message?: unknown }>,
+  index: number,
+  userId: string | undefined,
+): { first: boolean; last: boolean } {
+  const authorAt = (i: number): string | null => {
+    const item = items[i] as { kind: string; message?: { source: string; message: { author_id?: string | null } } } | undefined;
+    if (!item || item.kind === 'day' || !item.message) return null;
+    return item.message.source === 'outbox' ? String(userId ?? '') : String(item.message.message.author_id ?? '');
+  };
+  const me = authorAt(index);
+  return { first: authorAt(index - 1) !== me, last: authorAt(index + 1) !== me };
+}
+
+type Props = {
+  /**
+   * Discussion d'un partage de fiche ou d'une demande d'avis entre deux professionnels :
+   * même écran que la messagerie d'un rendez-vous, fil distinct que le patient ne voit pas.
+   */
+  share?: { id: string; title?: string; onLeave: () => void };
+};
+
+export function AppointmentConversationScreen({ share }: Props = {}) {
   const { id, messageId, fromNotification } = useLocalSearchParams<{
     id: string;
     messageId?: string;
     fromNotification?: string;
   }>();
-  const appointmentId = String(id ?? '');
+  const appointmentId = share ? '' : String(id ?? '');
+  const shareId = share?.id;
+  const thread = useMemo<ConversationThread>(
+    () => (shareId !== undefined ? { kind: 'share', id: shareId } : { kind: 'appointment', id: appointmentId }),
+    [appointmentId, shareId],
+  );
   const c = useAppColors();
   const styles = useStyles(buildStyles);
   const userId = useAuthStore((s) => s.user?.id);
@@ -78,17 +106,18 @@ export function AppointmentConversationScreen() {
   const [confirmed, setConfirmed] = useState<AppointmentConversationMessage[]>([]);
   const [openingDocumentId, setOpeningDocumentId] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
-  const leaveConversation = useLeaveConversation(appointmentId, userRole, fromNotification);
+  const leaveAppointment = useLeaveConversation(appointmentId, userRole, fromNotification);
+  const leaveConversation = share?.onLeave ?? leaveAppointment;
   const { footerPadding } = useSceneBottomInset();
 
-  const conversationKey = queryKeys.appointments.conversation(appointmentId);
-  const { data, error, isLoading, refetch, pullRefresh } = useAppointmentConversationQuery(appointmentId);
+  const conversationKey = conversationQueryKey(thread);
+  const { data, error, isLoading, refetch, pullRefresh } = useConversationQuery(thread);
 
   const sendMutation = useMutation({
     mutationFn: async (payload: SendPayload) => {
       const response = payload.file
-        ? await postAppointmentConversationAttachment(appointmentId, payload.file, payload.body)
-        : await postAppointmentConversationMessage(appointmentId, payload.body);
+        ? await postConversationAttachment(thread, payload.file, payload.body)
+        : await postConversationMessage(thread, payload.body);
       if (!response.success) throw new Error(response.error ?? 'Le message n’a pas été envoyé.');
       return response;
     },
@@ -170,9 +199,10 @@ export function AppointmentConversationScreen() {
   }, [messages, outbox]);
 
   const title = useMemo(() => {
+    if (share) return share.title;
     if (userRole !== 'patient') return undefined;
     return messages.find((message) => message.author_id !== userId)?.author_name?.trim() || undefined;
-  }, [messages, userId, userRole]);
+  }, [messages, share, userId, userRole]);
 
   const threadLength = threadItems.length;
   useEffect(() => {
@@ -203,7 +233,7 @@ export function AppointmentConversationScreen() {
       ) : !data && error ? (
         <View style={styles.errorState}>
           <ErrorState error={error} title="Messages indisponibles" onRetry={() => void refetch()} />
-          <Button title="Retour au rendez-vous" variant="ghost" onPress={leaveConversation} />
+          <Button title={share ? 'Retour' : 'Retour au rendez-vous'} variant="ghost" onPress={leaveConversation} />
         </View>
       ) : (
         <ScrollView
@@ -222,11 +252,18 @@ export function AppointmentConversationScreen() {
             <EmptyState
               illustration="messages"
               title="Aucun message"
-              description={canPost ? 'Écrivez un message ou joignez une photo.' : undefined}
+              description={
+                canPost
+                  ? 'Écrivez un message ou joignez une photo.'
+                  : share
+                    ? 'Discussion fermée.'
+                    : undefined
+              }
             />
           ) : null}
-          {threadItems.map((item) => {
+          {threadItems.map((item, index) => {
             if (item.kind === 'day') return <ConversationDaySeparator key={item.key} label={item.label} />;
+            const group = threadGroupPosition(threadItems, index, userId);
             const entry = item.message;
             if (entry.source === 'outbox') {
               const pending = entry.message;
@@ -237,6 +274,8 @@ export function AppointmentConversationScreen() {
                   body={pending.body}
                   time=""
                   mine
+                  firstOfGroup={group.first}
+                  lastOfGroup={group.last}
                   status={pending.status}
                   onRetry={() => sendText(pending.body, pending.localId)}
                   onDiscard={() => setOutbox((prev) => prev.filter((m) => m.localId !== pending.localId))}
@@ -251,6 +290,8 @@ export function AppointmentConversationScreen() {
                 body={msg.body}
                 time={appointmentTimeFrance(msg.created_at)}
                 mine={msg.author_id === userId}
+                firstOfGroup={group.first}
+                lastOfGroup={group.last}
                 attachment={conversationAttachmentLink(msg)}
                 openingDocumentId={openingDocumentId}
                 onOpenAttachment={(link) => void openAttachment(link)}
@@ -259,6 +300,11 @@ export function AppointmentConversationScreen() {
           })}
         </ScrollView>
       )}
+      {share && data && !canPost && threadLength ? (
+        <View style={[styles.composer, { paddingBottom: Math.max(footerPadding, spacing[3]) }]}>
+          <AppText variant="caption">Discussion fermée : plus aucun message ne peut être envoyé.</AppText>
+        </View>
+      ) : null}
       {canPost ? (
         <View style={[styles.composer, { paddingBottom: Math.max(footerPadding, spacing[3]) }]}>
           <Row style={styles.composerBar}>
@@ -289,7 +335,8 @@ function buildStyles({ colors: c, text }: Theme) {
     root: { flex: 1, minWidth: 0, backgroundColor: c.background },
     loader: { marginTop: spacing[8] },
     errorState: { paddingHorizontal: spacing[4], gap: spacing[2] },
-    list: { padding: spacing[4], gap: spacing[3], paddingBottom: spacing[24] },
+    // Fil ancré en bas, au-dessus de la saisie, comme une messagerie.
+    list: { flexGrow: 1, justifyContent: 'flex-end' as const, padding: spacing[4], gap: spacing[2], paddingBottom: spacing[6] },
     listEmpty: { flexGrow: 1, minWidth: 0, justifyContent: 'center' as const },
     composer: {
       borderTopWidth: StyleSheet.hairlineWidth,

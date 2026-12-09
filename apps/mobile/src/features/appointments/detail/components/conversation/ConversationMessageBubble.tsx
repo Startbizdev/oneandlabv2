@@ -50,6 +50,10 @@ interface Props {
   onOpenAttachment?: (link: ConversationAttachmentLink) => void;
   onRetry?: () => void;
   onDiscard?: () => void;
+  /** Première bulle d'une série du même auteur : nom affiché au-dessus. */
+  firstOfGroup?: boolean;
+  /** Dernière bulle d'une série : heure affichée dessous. */
+  lastOfGroup?: boolean;
 }
 
 export function ConversationMessageBubble({
@@ -63,26 +67,31 @@ export function ConversationMessageBubble({
   onOpenAttachment,
   onRetry,
   onDiscard,
+  firstOfGroup = true,
+  lastOfGroup = true,
 }: Props) {
   const c = useAppColors();
   const styles = useStyles(buildStyles);
   const showBody = body && body !== ATTACHMENT_PLACEHOLDER_BODY;
 
   return (
-    <View style={[styles.wrap, mine ? styles.wrapMine : styles.wrapOther]}>
+    <View style={[styles.wrap, mine ? styles.wrapMine : styles.wrapOther, !firstOfGroup && styles.wrapGrouped]}>
+      {!mine && firstOfGroup ? <AppText style={styles.author}>{authorName}</AppText> : null}
       <View
         style={[
           styles.bubble,
           mine ? styles.bubbleMine : styles.bubbleOther,
+          mine && lastOfGroup && styles.tailMine,
+          !mine && lastOfGroup && styles.tailOther,
           status === 'failed' && styles.bubbleFailed,
         ]}
       >
-        {!mine ? <AppText style={styles.author}>{authorName}</AppText> : null}
-        {showBody ? <AppText style={styles.body}>{body}</AppText> : null}
+        {showBody ? <AppText style={[styles.body, mine && styles.bodyMine]}>{body}</AppText> : null}
         {attachment ? (
           <Button
             title={attachment.label}
-            variant="outline"
+            // Bouton clair dans une bulle sombre (mes messages), contour sinon.
+            variant={mine ? 'muted' : 'outline'}
             size="sm"
             loading={openingDocumentId === attachment.documentId}
             disabled={openingDocumentId !== null}
@@ -115,32 +124,38 @@ export function ConversationMessageBubble({
             </Pressable>
           ) : null}
         </Row>
-      ) : (
+      ) : status === 'sending' || lastOfGroup ? (
         <AppText style={[styles.time, styles.meta]}>
           {status === 'sending' ? 'Envoi…' : time}
         </AppText>
-      )}
+      ) : null}
     </View>
   );
 }
 
 function buildStyles({ colors: c, fontSize }: Theme) {
   return {
-    wrap: { maxWidth: '88%' as const, gap: spacing[1] },
+    wrap: { maxWidth: '85%' as const, gap: spacing[1], marginTop: spacing[2] },
+    wrapGrouped: { marginTop: -spacing[2] },
     wrapMine: { alignSelf: 'flex-end' as const, alignItems: 'flex-end' as const },
     wrapOther: { alignSelf: 'flex-start' as const, alignItems: 'flex-start' as const },
+    // Même langage que le web : mes messages en encre, ceux des autres en blanc, coin « queue » sur la dernière bulle.
     bubble: {
       borderWidth: 1,
-      borderColor: c.border,
-      borderRadius: radius.lg,
-      padding: spacing[3],
+      borderColor: 'transparent',
+      borderRadius: radius.xl,
+      paddingHorizontal: spacing[3.5],
+      paddingVertical: spacing[2.5],
       gap: spacing[2],
     },
-    bubbleMine: { backgroundColor: c.primaryLight },
-    bubbleOther: { backgroundColor: c.surface },
+    bubbleMine: { backgroundColor: c.textPrimary },
+    bubbleOther: { backgroundColor: c.surface, borderColor: c.borderLight },
+    tailMine: { borderBottomRightRadius: radius.sm },
+    tailOther: { borderBottomLeftRadius: radius.sm },
     bubbleFailed: { borderColor: c.error },
-    author: { ...font.medium, fontSize: fontSize.xs, color: c.textSecondary },
+    author: { ...font.semiBold, fontSize: fontSize.xs, color: c.textSecondary, paddingHorizontal: spacing[1] },
     body: { ...font.regular, fontSize: fontSize.base, color: c.textPrimary },
+    bodyMine: { color: c.textInverse },
     meta: { paddingHorizontal: spacing[1] },
     time: { ...font.regular, fontSize: fontSize.xs, color: c.textTertiary },
     failedText: { ...font.medium, fontSize: fontSize.xs, color: c.error },

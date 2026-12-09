@@ -6,8 +6,8 @@ require_once __DIR__ . '/../NotificationService.php';
 require_once __DIR__ . '/OpinionRequestService.php';
 
 /**
- * Notification dans Cary au destinataire inscrit d'un partage. Aucune donnée patient dans le texte
- * (il part aussi en push) : le contenu s'ouvre après connexion.
+ * Notifications du partage. Fiche : prénom, âge et secteur du patient seulement (le texte part aussi en push) ;
+ * demande d'avis : aucune donnée patient. Le reste s'ouvre après connexion.
  */
 final class PatientShareNotifier
 {
@@ -37,14 +37,42 @@ final class PatientShareNotifier
             $message = implode(' — ', $parts);
             $type = 'opinion_request_received';
         } else {
-            $title = 'Fiche patient partagée';
-            $message = $sharer . ' vous a partagé la fiche d’un patient.';
+            // Avant connexion : prénom, âge et secteur seulement (jamais le nom, aucune donnée médicale).
+            $person = $this->shares->profiles()->beneficiary($this->shares->subjectOfShare($share));
+            $who = $person['first_name'] !== '' ? $person['first_name'] : 'un patient';
+            if ($person['age'] !== null) {
+                $who .= ', ' . $person['age'] . ' ans';
+            }
+            if ($person['sector'] !== '') {
+                $who .= ' (' . $person['sector'] . ')';
+            }
+            $title = 'Patient partagé avec vous';
+            $message = $sharer . ' vous a partagé la fiche de ' . $who . '. Il est ajouté à vos patients.';
             $type = 'patient_share_received';
         }
         try {
             (new NotificationService())->createNotification($recipientId, $type, $title, $message, ['share_id' => (string) $share['id']]);
         } catch (Throwable $e) {
             error_log('[patient-share] notification destinataire : ' . $e->getMessage());
+        }
+    }
+
+    /** @param array<string, mixed> $share ligne patient_shares */
+    public function notifySharerDeclined(array $share): void
+    {
+        $recipientId = (string) ($share['recipient_profile_id'] ?? '');
+        $who = $recipientId !== '' ? $this->shares->profiles()->sharerLabel($recipientId) : 'Le destinataire';
+        $what = $share['kind'] === 'opinion' ? 'votre demande d’avis' : 'le partage de la fiche';
+        try {
+            (new NotificationService())->createNotification(
+                (string) $share['sharer_id'],
+                'patient_share_declined',
+                'Partage refusé',
+                $who . ' a refusé ' . $what . '.',
+                ['share_id' => (string) $share['id']]
+            );
+        } catch (Throwable $e) {
+            error_log('[patient-share] notification refus : ' . $e->getMessage());
         }
     }
 }

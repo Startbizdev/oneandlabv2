@@ -1,3 +1,4 @@
+import type { PatientFileShares } from '@oneandlab/shared-constants';
 import { api } from '@/api/client';
 import { uploadMedicalDocument, type UploadedMedicalDocument } from '@/lib/uploads/upload-file';
 import { fetchAppointmentsPaginated } from '@/features/appointments/api/appointments.service';
@@ -16,6 +17,8 @@ export type PatientProfile = {
   profile_image_url?: string | null;
   address?: Record<string, unknown>;
   created_by?: string;
+  /** Partages de la fiche entre professionnels (reçu, envoyés, accès limité du destinataire). */
+  patient_share?: PatientFileShares;
 };
 
 export type PatientDocumentRow = {

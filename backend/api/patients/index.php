@@ -76,7 +76,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     
     // Récupérer les patients
     $result = $userModel->getAll($filters, $page, $limit, $user['user_id'], $user['role']);
-    
+    // Patients reçus par un partage de fiche : « partagé par Shany A., infirmière ».
+    if (in_array($actorRole, ['pro', 'nurse'], true) && is_array($result['data'] ?? null)) {
+        try {
+            require_once __DIR__ . '/../../lib/patient-share/PatientShareService.php';
+            $config = require __DIR__ . '/../../config/database.php';
+            $sharePdo = new PDO(
+                sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $config['host'], $config['port'], $config['database'], $config['charset']),
+                $config['username'],
+                $config['password'],
+                $config['options'] ?? []
+            );
+            $shareService = new PatientShareService($sharePdo);
+            $result['data'] = $shareService->followUp()->decorateList($user, $result['data'], $shareService->profiles());
+        } catch (Throwable $e) {
+            error_log('[patient-share] liste patients : ' . $e->getMessage());
+        }
+    }
+
     echo json_encode([
         'success' => true,
         'data' => $result['data'],

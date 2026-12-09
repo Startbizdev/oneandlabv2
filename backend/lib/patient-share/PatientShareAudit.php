@@ -10,7 +10,10 @@ require_once __DIR__ . '/../Logger.php';
  */
 final class PatientShareAudit
 {
-    public const EVENTS = ['created', 'link_viewed', 'opened', 'refused', 'revoked', 'opinion_answered', 'signup_linked'];
+    public const EVENTS = [
+        'created', 'link_viewed', 'opened', 'refused', 'revoked', 'opinion_answered', 'signup_linked',
+        'added_to_list', 'viewed', 'declined', 'opinion_closed',
+    ];
 
     public function __construct(private PDO $db)
     {

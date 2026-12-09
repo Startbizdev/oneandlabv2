@@ -177,7 +177,10 @@ final class ClinicalVitalService
             throw HttpStatusException::forbidden('Accès réservé aux professionnels de santé');
         }
         $userModel = new User();
-        if (!PatientDossierAccess::canAccess($this->db, $userModel, $viewer, $patientId)) {
+        require_once __DIR__ . '/../patient-share/PatientShareFollowUp.php';
+        // Patient reçu par un partage de fiche : carnet de santé et constantes masqués.
+        if (!PatientDossierAccess::canAccess($this->db, $userModel, $viewer, $patientId)
+            || PatientShareFollowUp::isRestrictedViewer($this->db, $viewer, $patientId)) {
             throw HttpStatusException::forbidden('Accès carnet refusé');
         }
     }

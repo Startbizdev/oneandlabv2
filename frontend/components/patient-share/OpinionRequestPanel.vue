@@ -28,28 +28,16 @@
       <p class="mt-3 text-xs text-ink-soft">{{ opinion.answer.answered_by }} · {{ shareDate(opinion.answer.answered_at) }}</p>
     </section>
 
-    <form v-else-if="opinion.can_answer" class="space-y-3 rounded-xl border border-gray-100 bg-white p-4 dark:border-gray-800 dark:bg-gray-900" @submit.prevent="submit">
-      <UFormField label="Votre avis" required>
-        <UTextarea v-model="answerText" :rows="4" :maxlength="2000" class="w-full" placeholder="Votre réponse est transmise une seule fois au demandeur." />
-      </UFormField>
-      <UFormField label="Photo (facultative)">
-        <input ref="fileInput" type="file" accept="image/*" class="block w-full text-sm" @change="onFile" />
-      </UFormField>
-      <UAlert v-if="error" color="error" variant="subtle" :title="error" />
-      <UButton type="submit" :loading="sending" :disabled="answerText.trim().length < 2" label="Envoyer ma réponse" block />
-    </form>
-    <p v-else-if="!isSharer" class="text-sm text-ink-soft">Cette demande n’attend plus de réponse.</p>
-    <p v-else class="text-sm text-ink-soft">En attente de réponse.</p>
+    <p class="text-sm text-ink-soft">{{ opinionStatusLine(opinion, isSharer) }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { OpinionRequestView, PatientShareContent } from '@oneandlab/shared-constants';
-import { apiFetch } from '~/utils/api';
-import { shareDate } from '~/utils/patient-share';
+import type { OpinionRequestView } from '@oneandlab/shared-constants';
+import { opinionStatusLine, shareDate } from '~/utils/patient-share';
 
-const props = defineProps<{ opinion: OpinionRequestView; shareId: string; isSharer: boolean }>();
-const emit = defineEmits<{ answered: [content: PatientShareContent] }>();
+/** Demande d'avis : motif, message, photos, patient (identité réduite) ; la réponse se fait dans la discussion. */
+const props = defineProps<{ opinion: OpinionRequestView; isSharer: boolean }>();
 
 const requestPhotos = computed(() => props.opinion.photos.filter((p) => p.side === 'request'));
 const answerPhotos = computed(() => props.opinion.photos.filter((p) => p.side === 'answer'));
@@ -64,29 +52,4 @@ const patientDetails = computed(() =>
     .filter(Boolean)
     .join(' · '),
 );
-
-const answerText = ref('');
-const photo = ref<File | null>(null);
-const sending = ref(false);
-const error = ref<string | null>(null);
-
-function onFile(event: Event) {
-  photo.value = (event.target as HTMLInputElement).files?.[0] ?? null;
-}
-
-async function submit() {
-  sending.value = true;
-  error.value = null;
-  try {
-    const body = new FormData();
-    body.append('text', answerText.value.trim());
-    if (photo.value) body.append('photo', photo.value);
-    const res = await apiFetch(`/shares/${encodeURIComponent(props.shareId)}/answer`, { method: 'POST', body });
-    emit('answered', res.data as PatientShareContent);
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Réponse non envoyée. Réessayez.';
-  } finally {
-    sending.value = false;
-  }
-}
 </script>

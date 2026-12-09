@@ -1,5 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
-import type { PatientShareContent, PatientShareCreated } from '@oneandlab/shared-constants';
+import type { PatientShareCreated } from '@oneandlab/shared-constants';
 import { api } from '@/api/client';
 import { getApiBase } from '@/config/env';
 import { getAuthToken } from '@/lib/auth-token';
@@ -12,8 +12,10 @@ function unwrap<T>(res: { success: boolean; data?: T; error?: string }, fallback
   return res.data;
 }
 
+/** Depuis un rendez-vous (`appointment_id`) ou depuis la fiche patient (`patient_id` = dossier). */
 export type OpinionRequestInput = {
-  appointment_id: string;
+  appointment_id?: string;
+  patient_id?: string;
   reason: string;
   reason_detail?: string;
   urgency: string;
@@ -47,13 +49,19 @@ export async function addOpinionRequestPhoto(requestId: string, photo: CarePhoto
   unwrap(await api.postForm<unknown>(`/opinion-requests/${encodeURIComponent(requestId)}/photos`, fd), 'Photo non envoyée');
 }
 
+/**
+ * `recipient_source` : `search` (professionnel choisi dans la recherche, identité tirée de son compte)
+ * ou `phone` (saisie manuelle + numéro, lien WhatsApp si non inscrit).
+ */
 export async function createPatientShare(body: {
   kind: 'record' | 'opinion';
   appointment_id?: string;
+  patient_id?: string;
   opinion_request_id?: string;
   patient_informed: boolean;
+  recipient_source: 'search' | 'phone';
   recipient_profile_id: string | null;
-  recipient: ShareRecipientInput;
+  recipient?: ShareRecipientInput;
 }): Promise<CreatedShare> {
   return unwrap(await api.post<CreatedShare>('/shares', body), 'Partage non créé');
 }
@@ -62,20 +70,6 @@ export async function createPatientShare(body: {
 export async function lookupShareRecipient(phone: string): Promise<RecipientLookup> {
   const res = await api.post<RecipientLookup>('/shares/lookup', { phone });
   return res.success ? (res.data ?? null) : null;
-}
-
-export async function answerOpinionRequest(
-  shareId: string,
-  text: string,
-  photo: CarePhotoPickResult | null,
-): Promise<PatientShareContent> {
-  const fd = new FormData();
-  fd.append('text', text);
-  if (photo) fd.append('photo', photoPart(photo));
-  return unwrap(
-    await api.postForm<PatientShareContent>(`/shares/${encodeURIComponent(shareId)}/answer`, fd),
-    'Réponse non envoyée',
-  );
 }
 
 /** Photo seulement (pas de PDF) : appareil photo ou galerie. */

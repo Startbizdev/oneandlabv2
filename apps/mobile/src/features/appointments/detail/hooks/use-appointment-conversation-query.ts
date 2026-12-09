@@ -5,25 +5,33 @@ import { focusedRefetchInterval } from '@/lib/focused-refetch-interval';
 import { useAppActive } from '@/lib/hooks/use-app-active';
 import { useManualRefresh } from '@/lib/hooks/use-manual-refresh';
 import { queryKeys } from '@/lib/query-keys';
-import { fetchAppointmentConversation } from '../api/conversation.service';
+import { fetchConversation, type ConversationThread } from '../api/conversation.service';
 
 const POLL_MS = 15_000;
 
+/** Clé de cache d'un fil : celle d'un RDV reste inchangée (invalidée par les notifications). */
+export function conversationQueryKey(thread: ConversationThread) {
+  return thread.kind === 'share'
+    ? (['patient-shares', thread.id, 'conversation'] as const)
+    : queryKeys.appointments.conversation(thread.id);
+}
+
 /**
- * Fil d'un rendez-vous toujours relu : à l'ouverture (pas de cache de 2 min), au retour sur l'écran,
+ * Fil toujours relu : à l'ouverture (pas de cache de 2 min), au retour sur l'écran,
  * au retour au premier plan, toutes les 15 s quand l'écran est visible et au tirer-pour-actualiser.
  */
-export function useAppointmentConversationQuery(appointmentId: string) {
+export function useConversationQuery(thread: ConversationThread) {
   const focused = useIsFocused();
   const appActive = useAppActive();
+  const threadId = thread.id;
   const query = useQuery({
-    queryKey: queryKeys.appointments.conversation(appointmentId),
+    queryKey: conversationQueryKey(thread),
     queryFn: async () => {
-      const res = await fetchAppointmentConversation(appointmentId);
+      const res = await fetchConversation(thread);
       if (!res.success || !res.data) throw new Error(res.error ?? 'Chargement impossible');
       return res.data;
     },
-    enabled: !!appointmentId,
+    enabled: !!threadId,
     staleTime: 0,
     refetchOnMount: 'always',
     refetchInterval: focusedRefetchInterval(POLL_MS, focused, appActive),
@@ -35,17 +43,21 @@ export function useAppointmentConversationQuery(appointmentId: string) {
 
   useFocusEffect(
     useCallback(() => {
-      if (appointmentId) void refresh();
-    }, [appointmentId, refresh]),
+      if (threadId) void refresh();
+    }, [threadId, refresh]),
   );
 
   const wasActive = useRef(appActive);
   useEffect(() => {
-    if (appActive && !wasActive.current && focused && appointmentId) void refresh();
+    if (appActive && !wasActive.current && focused && threadId) void refresh();
     wasActive.current = appActive;
-  }, [appActive, appointmentId, focused, refresh]);
+  }, [appActive, threadId, focused, refresh]);
 
   const pullRefresh = useManualRefresh(refresh);
 
   return { ...query, pullRefresh };
+}
+
+export function useAppointmentConversationQuery(appointmentId: string) {
+  return useConversationQuery({ kind: 'appointment', id: appointmentId });
 }

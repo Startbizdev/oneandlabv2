@@ -1,4 +1,5 @@
 import type { Href } from 'expo-router';
+import { patientShareDiscussionHref, patientShareHref } from '@/features/patient-share/utils/share-navigation';
 import type { AppNotification } from '../api/notifications.service';
 import { resolveNotificationNavIntent, type PharmacyOrderNotificationSide } from '@oneandlab/shared-utils';
 import {
@@ -182,7 +183,11 @@ export function resolveNotificationNavigation(
       if (r !== 'nurse') return null;
       return nurseTourHref(intent.date);
     case 'patient_share':
-      return { pathname: '/profile/partages/[id]', params: { id: intent.shareId } } as Href;
+      if (intent.conversation) return patientShareDiscussionHref(intent.shareId);
+      return patientShareHref(intent.shareId);
+    // Pas d'écran d'administration sur mobile : la validation se fait sur le web.
+    case 'admin_registrations':
+      return null;
     case 'none':
       return null;
   }

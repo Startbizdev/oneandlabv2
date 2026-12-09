@@ -97,6 +97,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             exit;
         }
 
+        // Fiche patient vue par un professionnel : partages reçus (« partagé par … ») ou envoyés, accès limité,
+        // et consultation tracée dans le journal du partage.
+        if (($userData['role'] ?? '') === 'patient' && in_array($user['role'], ['pro', 'nurse'], true)) {
+            require_once __DIR__ . '/../../lib/patient-share/PatientShareService.php';
+            $shareDb = (static function (): PDO {
+                $config = require __DIR__ . '/../../config/database.php';
+
+                return new PDO(
+                    sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $config['host'], $config['port'], $config['database'], $config['charset']),
+                    $config['username'],
+                    $config['password'],
+                    $config['options'] ?? []
+                );
+            })();
+            if (PatientShareFollowUp::available($shareDb)) {
+                $shareService = new PatientShareService($shareDb);
+                $userData['patient_share'] = $shareService->followUp()->forPatientFile($user, (string) $id, $shareService->profiles());
+                $shareService->followUp()->recordView($user, (string) $id);
+            }
+        }
+
         // Logger la consultation de données sensibles (HDS)
         require_once __DIR__ . '/../../lib/Logger.php';
         $logger = new Logger();
@@ -154,6 +175,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     }
     if (!$canEdit && in_array($user['role'], ['pro', 'nurse', 'subaccount', 'preleveur'], true)) {
         $canEdit = $userModel->canStaffEditPatientProfile($user['user_id'], $user['role'], $id);
+    }
+    // Patient reçu par un partage de fiche : la fiche se consulte, seul le soignant qui le suivait la modifie.
+    if ($canEdit && $id !== $user['user_id'] && in_array($user['role'], ['pro', 'nurse'], true)) {
+        require_once __DIR__ . '/../../lib/patient-share/PatientShareFollowUp.php';
+        $config = require __DIR__ . '/../../config/database.php';
+        $sharePdo = new PDO(
+            sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $config['host'], $config['port'], $config['database'], $config['charset']),
+            $config['username'],
+            $config['password'],
+            $config['options'] ?? []
+        );
+        if (PatientShareFollowUp::isRestricted($sharePdo, (string) $user['user_id'], (string) $id)) {
+            http_response_code(403);
+            echo json_encode([
+                'success' => false,
+                'error' => 'Fiche partagée : seul le soignant qui suit ce patient peut la modifier.',
+                'code' => 'SHARED_PATIENT_READ_ONLY',
+            ]);
+            exit;
+        }
     }
     if (!$canEdit) {
         http_response_code(403);

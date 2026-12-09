@@ -126,54 +126,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $medicalDocumentId = null;
 
     if (isset($_FILES['file']) && $_FILES['file']['error'] === UPLOAD_ERR_OK) {
-        $file = $_FILES['file'];
-        if ($file['size'] > ONEANDLAB_MAX_UPLOAD_BYTES) {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'error' => 'Fichier trop volumineux (max 25 Mo)']);
+        try {
+            $medicalDocumentId = AppointmentConversation::storeAttachment($db, $crypto, $_FILES['file'], (string) $user['user_id'], (string) $appointmentId);
+        } catch (InvalidArgumentException $e) {
+            http_response_code($e->getCode() ?: 400);
+            echo json_encode(['success' => false, 'error' => $e->getMessage()]);
             exit;
         }
-        $finfo = finfo_open(FILEINFO_MIME_TYPE);
-        $mimeType = finfo_file($finfo, $file['tmp_name']);
-        finfo_close($finfo);
-        $allowed = ['image/jpeg', 'image/png', 'image/jpg', 'application/pdf', 'image/webp'];
-        if (!in_array($mimeType, $allowed, true)) {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'error' => 'Formats acceptés : JPG, PNG, PDF, WEBP']);
-            exit;
-        }
-        $fileContent = file_get_contents($file['tmp_name']);
-        if ($fileContent === false) {
-            http_response_code(500);
-            echo json_encode(['success' => false, 'error' => 'Lecture fichier impossible']);
-            exit;
-        }
-        $encryptedData = $crypto->encryptFile($fileContent);
-        $encryptedBytes = base64_decode($encryptedData['encrypted'], true);
-        if ($encryptedBytes === false) {
-            http_response_code(500);
-            echo json_encode(['success' => false, 'error' => 'Chiffrement du fichier impossible']);
-            exit;
-        }
-        $docId = AppointmentConversation::newUuid();
-        $fileName = UploadMimeTypes::safeFilename((string) $file['name'], $mimeType);
-        $relativePath = MedicalDocumentsInternal::storeBytes($docId, $fileName, $encryptedBytes);
-        $insDoc = $db->prepare('
-            INSERT INTO medical_documents (
-                id, appointment_id, uploaded_by, file_name, file_path,
-                file_size, mime_type, document_type, encrypted, file_dek, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, \'conversation_attachment\', 1, ?, NOW())
-        ');
-        $insDoc->execute([
-            $docId,
-            $appointmentId,
-            $user['user_id'],
-            $fileName,
-            $relativePath,
-            $file['size'],
-            $mimeType,
-            $encryptedData['dek'],
-        ]);
-        $medicalDocumentId = $docId;
         $body = trim((string) ($_POST['body'] ?? ''));
         if ($body === '') {
             $body = '[Pièce jointe]';

@@ -8,17 +8,19 @@ require_once __DIR__ . '/../fixtures/SkipsWithoutPdo.php';
 require_once __DIR__ . '/../TestDatabase.php';
 require_once __DIR__ . '/../fixtures/TestFixtures.php';
 require_once __DIR__ . '/../fixtures/RestoresPatientIdentity.php';
+require_once __DIR__ . '/../fixtures/CreatesTemporaryPro.php';
 require_once __DIR__ . '/../../lib/patient-share/PatientShareService.php';
 require_once __DIR__ . '/../../lib/patient-share/PatientShareContent.php';
 
 /**
  * Lien de partage personnel : jeton haché, 7 jours, révocable, réouvrable par son destinataire,
- * refusé à tout autre compte ; la page publique ne montre aucune donnée patient.
+ * refusé à tout autre compte ; la page publique ne montre aucune donnée patient. Un préleveur ne reçoit pas de partage.
  */
 final class PatientShareServiceTest extends TestCase
 {
     use SkipsWithoutPdo;
     use RestoresPatientIdentity;
+    use CreatesTemporaryPro;
 
     private const NURSE = ['user_id' => TestFixtures::NURSE, 'role' => 'nurse'];
     private const PRO = ['user_id' => TestFixtures::PRO, 'role' => 'pro'];
@@ -33,7 +35,9 @@ final class PatientShareServiceTest extends TestCase
         if ($this->db !== null && $this->appointmentId !== null) {
             $this->db->prepare('DELETE FROM patient_shares WHERE appointment_id = ?')->execute([$this->appointmentId]);
             $this->db->prepare('DELETE FROM appointments WHERE id = ?')->execute([$this->appointmentId]);
+            $this->db->prepare("DELETE FROM patient_professional_access WHERE patient_id = ? AND source = 'patient_share'")->execute([TestFixtures::PATIENT_A]);
         }
+        $this->deleteTemporaryPros($this->db);
         $this->db = null;
         $this->appointmentId = null;
         parent::tearDown();
@@ -111,8 +115,10 @@ final class PatientShareServiceTest extends TestCase
 
         $again = $service->openByToken(self::PRO, $token);
         $this->assertNotNull($again['first_opened_at'], 'lien réouvrable par son destinataire');
-        $this->assertRefused('SHARE_OTHER_RECIPIENT', fn () => $service->openByToken(self::OTHER, $token));
-        $this->assertSame('opened', PatientShareService::state($service->load((string) $share['id'])));
+        $otherPro = ['user_id' => $this->createTemporaryPro($this->db(), 'pro', 'Claire', 'Benoit', 'Médecin généraliste'), 'role' => 'pro'];
+        $this->assertRefused('SHARE_OTHER_RECIPIENT', fn () => $service->openByToken($otherPro, $token));
+        $this->assertRefused('FORBIDDEN', fn () => $service->openByToken(self::OTHER, $token), 'un préleveur ne reçoit pas de partage');
+        $this->assertSame('active', PatientShareService::state($service->load((string) $share['id'])));
     }
 
     public function testRevokedAndExpiredLinksAreClosed(): void
@@ -150,27 +156,29 @@ final class PatientShareServiceTest extends TestCase
         $service->publicView((string) $created['token']);
         $service->publicView((string) $created['token']); // rechargement : une seule trace
         $service->openByToken(self::PRO, (string) $created['token']);
+        $otherPro = ['user_id' => $this->createTemporaryPro($this->db(), 'pro', 'Claire', 'Benoit', 'Médecin généraliste'), 'role' => 'pro'];
         try {
-            $service->openByToken(self::OTHER, (string) $created['token']);
+            $service->openByToken($otherPro, (string) $created['token']);
         } catch (HttpStatusException) {
         }
         $service->revoke(self::NURSE, $shareId);
 
         $journal = $service->journal(self::NURSE, $shareId);
-        $this->assertSame(['created', 'link_viewed', 'opened', 'refused', 'revoked'], array_column($journal['events'], 'event'));
+        $this->assertSame(['created', 'link_viewed', 'opened', 'added_to_list', 'refused', 'revoked'], array_column($journal['events'], 'event'));
         $this->assertNull($journal['events'][1]['actor'], 'lien affiché sans connexion : aucun acteur');
         $this->assertStringStartsWith('Pierre M.', (string) $journal['events'][2]['actor']);
         $this->assertTrue($journal['events'][0]['is_sharer']);
         $this->assertArrayNotHasKey('patient', $journal['share'], 'le journal ne porte pas l\'identité du patient');
 
         $admin = $service->journal(['user_id' => TestFixtures::ADMIN, 'role' => 'super_admin'], $shareId);
-        $this->assertCount(5, $admin['events']);
-        $this->assertRefused('NOT_FOUND', fn () => $service->journal(self::PRO, $shareId), 'le destinataire ne voit pas le journal');
+        $this->assertCount(6, $admin['events']);
+        $this->assertCount(6, $service->journal(self::PRO, $shareId)['events'], 'le destinataire voit l\'historique du partage');
+        $this->assertRefused('NOT_FOUND', fn () => $service->journal($otherPro, $shareId), 'un autre professionnel ne le voit pas');
 
         $mirrored = $this->db()->prepare("SELECT action FROM access_logs WHERE resource_type = 'patient_share' AND resource_id = ? ORDER BY id");
         $mirrored->execute([$shareId]);
         $this->assertSame(
-            ['patient_share_created', 'patient_share_link_viewed', 'patient_share_opened', 'patient_share_refused', 'patient_share_revoked'],
+            ['patient_share_created', 'patient_share_link_viewed', 'patient_share_opened', 'patient_share_added_to_list', 'patient_share_refused', 'patient_share_revoked'],
             $mirrored->fetchAll(PDO::FETCH_COLUMN),
             'chaque événement est recopié dans le journal d\'accès HDS'
         );

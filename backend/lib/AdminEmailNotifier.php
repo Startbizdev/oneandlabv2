@@ -88,12 +88,16 @@ class AdminEmailNotifier
         );
     }
 
-    public static function registrationRequestSubmitted(string $requestId, string $role, array $data): void
+    public static function registrationRequestSubmitted(string $requestId, string $role, array $data, ?string $invitedViaShare = null): void
     {
         $email = new Email();
         $roleLabel = self::registrationRoleLabel($role);
         $name = trim(($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''));
-        $lines = [
+        $lines = [];
+        if ($invitedViaShare !== null) {
+            $lines['Origine'] = $invitedViaShare;
+        }
+        $lines += [
             'Profil demandé' => $roleLabel,
             'Nom' => $name !== '' ? $name : '—',
             'Email' => (string) ($data['email'] ?? ''),
@@ -115,7 +119,7 @@ class AdminEmailNotifier
             . $email->staffDetailBox($lines);
 
         self::queue(
-            '[Cary Admin] Demande d\'inscription ' . $roleLabel . ' — ' . ($name !== '' ? $name : 'Nouveau'),
+            '[Cary Admin] ' . ($invitedViaShare !== null ? 'Invité via un partage · ' : '') . 'Demande d\'inscription ' . $roleLabel . ' — ' . ($name !== '' ? $name : 'Nouveau'),
             'Demande d\'inscription à valider',
             $inner,
             '/admin/inscriptions',

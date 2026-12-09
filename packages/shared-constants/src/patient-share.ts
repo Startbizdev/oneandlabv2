@@ -37,23 +37,33 @@ export const OPINION_URGENCIES = [
 
 export type OpinionUrgency = (typeof OPINION_URGENCIES)[number]['value'];
 
-export type PatientShareState = 'pending' | 'opened' | 'expired' | 'revoked';
+/**
+ * `active` : le destinataire a le patient dans sa liste (compte inscrit, lien ouvert ou inscription validée).
+ * `declined` : le destinataire a refusé le partage.
+ */
+export type PatientShareState = 'pending' | 'opened' | 'active' | 'expired' | 'revoked' | 'declined';
 
 export const PATIENT_SHARE_STATE_LABELS: Record<PatientShareState, string> = {
   pending: 'En attente',
   opened: 'Ouvert',
+  active: 'Actif',
   expired: 'Expiré',
   revoked: 'Révoqué',
+  declined: 'Refusé',
 };
 
 export const PATIENT_SHARE_EVENT_LABELS: Record<string, string> = {
   created: 'Partage créé',
   link_viewed: 'Lien affiché (sans connexion)',
-  opened: 'Consulté',
+  opened: 'Partage ouvert',
   refused: 'Accès refusé à un autre compte',
   revoked: 'Partage révoqué',
   opinion_answered: 'Réponse à la demande d’avis',
   signup_linked: 'Rattaché au compte créé (inscription validée)',
+  added_to_list: 'Patient ajouté à la liste du destinataire',
+  viewed: 'Fiche consultée',
+  declined: 'Partage refusé par le destinataire',
+  opinion_closed: 'Demande d’avis close',
 };
 
 export const OPINION_PHOTO_MAX = 3;
@@ -75,16 +85,31 @@ export interface PatientShareSummary {
   kind: 'record' | 'opinion';
   channel: 'whatsapp' | 'in_app';
   state: PatientShareState;
-  appointment_id: string;
+  /** Null pour un partage fait depuis la fiche patient (sans rendez-vous). */
+  appointment_id: string | null;
+  /** Dossier patient partagé (titulaire ou proche) : `/patients/{id}` côté destinataire. */
+  patient_dossier_id: string | null;
   opinion_request_id: string | null;
-  recipient: { first_name: string; last_name: string; profession: string; profession_label: string; registered: boolean };
+  recipient: {
+    first_name: string;
+    last_name: string;
+    profession: string;
+    profession_label: string;
+    registered: boolean;
+    /** « Prénom N., profession » du compte destinataire (listes du partageur). */
+    label?: string;
+  };
   created_at: string;
   expires_at: string;
   revoked_at: string | null;
   first_opened_at: string | null;
   last_opened_at: string | null;
+  linked_at: string | null;
+  declined_at: string | null;
   /** Demande d'avis : date de la réponse, null tant qu'elle attend. */
   answered_at?: string | null;
+  /** Demande d'avis close par le demandeur (discussion en lecture seule). */
+  closed_at?: string | null;
   patient?: { first_name: string; last_name: string };
 }
 
@@ -109,8 +134,13 @@ export interface OpinionRequestView {
   created_at: string;
   patient: { first_name: string; last_name: string | null; age: number | null; gender: string | null; sector: string };
   photos: { id: string; side: 'request' | 'answer' }[];
+  /** Réponse écrite avec l'ancien formulaire (avant la discussion) ; null sinon. */
   answer: { text: string; answered_at: string; answered_by: string } | null;
+  answered_at: string | null;
+  closed_at: string | null;
   can_answer: boolean;
+  /** Demandeur : peut clore la demande. */
+  can_close: boolean;
 }
 
 export interface PatientShareContent {
@@ -118,8 +148,30 @@ export interface PatientShareContent {
   kind: 'record' | 'opinion';
   sharer: string;
   is_sharer: boolean;
+  patient_dossier_id: string | null;
+  /** Destinataire d'un partage actif : peut le refuser. */
+  can_decline: boolean;
+  /** Accès à la discussion entre les deux professionnels. */
+  can_chat: boolean;
   record?: PatientShareRecord;
   opinion?: OpinionRequestView;
+}
+
+/** Partage vu depuis la fiche patient (`patient_share` dans GET /users/{id}). */
+export interface PatientFileShares {
+  received: { share_id: string; shared_by: string; since: string }[];
+  sent: { share_id: string; shared_with: string; since: string; last_viewed_at?: string | null }[];
+  /** Destinataire d'un partage : ni modification, ni documents administratifs, ni carnet de santé. */
+  restricted: boolean;
+}
+
+/** Professionnel inscrit proposé par la recherche de destinataire. */
+export interface PatientShareRecipientResult {
+  id: string;
+  label: string;
+  profession: string;
+  profession_label: string;
+  city: string | null;
 }
 
 export interface PatientShareJournalEvent {
@@ -137,7 +189,7 @@ export interface PatientShareJournal {
 }
 
 export interface PatientSharePublicView {
-  state: 'valid' | 'expired' | 'revoked' | 'invalid';
+  state: 'valid' | 'expired' | 'revoked' | 'declined' | 'invalid';
   kind?: 'record' | 'opinion';
   sharer?: string;
   salutation?: string;

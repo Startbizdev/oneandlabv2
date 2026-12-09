@@ -210,9 +210,17 @@ final class HealthRecordService
         $allowed = $this->isPatientViewer($viewer)
             ? PatientDossierAccess::isRelativeOwner($this->db, $viewer, $patientId)
             : PatientDossierAccess::canAccess($this->db, new User($this->db), $viewer, $patientId);
-        if (!$allowed) {
+        if (!$allowed || $this->isShareRecipientOnly($viewer, $patientId)) {
             throw new RuntimeException('Accès carnet refusé');
         }
+    }
+
+    /** Patient reçu par un partage de fiche : carnet de santé masqué. @param array<string, mixed> $viewer */
+    private function isShareRecipientOnly(array $viewer, string $patientId): bool
+    {
+        require_once __DIR__ . '/../patient-share/PatientShareFollowUp.php';
+
+        return PatientShareFollowUp::isRestrictedViewer($this->db, $viewer, $patientId);
     }
 
     /** @param array<string, mixed> $viewer */

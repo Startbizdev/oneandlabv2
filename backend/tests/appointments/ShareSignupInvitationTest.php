@@ -10,6 +10,7 @@ require_once __DIR__ . '/../fixtures/TestFixtures.php';
 require_once __DIR__ . '/../../lib/patient-share/PatientShareService.php';
 require_once __DIR__ . '/../../lib/patient-share/ShareSignupInvitation.php';
 require_once __DIR__ . '/../../models/RegistrationRequest.php';
+require_once __DIR__ . '/../../models/User.php';
 
 /**
  * Professionnel non inscrit arrivé par un lien de partage : la demande d'inscription retient le partage
@@ -34,11 +35,14 @@ final class ShareSignupInvitationTest extends TestCase
                 $hash = hash('sha256', strtolower($email));
                 $this->db->prepare('DELETE FROM registration_requests WHERE email_hash = ?')->execute([$hash]);
                 $this->db->prepare('DELETE FROM notifications WHERE user_id IN (SELECT id FROM profiles WHERE email_hash = ?)')->execute([$hash]);
+                $this->db->prepare('DELETE FROM patient_professional_access WHERE professional_id IN (SELECT id FROM profiles WHERE email_hash = ?)')->execute([$hash]);
             }
             if ($this->appointmentId !== null) {
                 $this->db->prepare('DELETE FROM patient_shares WHERE appointment_id = ?')->execute([$this->appointmentId]);
                 $this->db->prepare('DELETE FROM appointments WHERE id = ?')->execute([$this->appointmentId]);
             }
+            // Lien ouvert par le médecin de test (partage réclamé avant la validation) : retiré de sa liste.
+            $this->db->prepare("DELETE FROM patient_professional_access WHERE patient_id = ? AND source = 'patient_share'")->execute([TestFixtures::PATIENT_A]);
         }
         $this->db = null;
         $this->appointmentId = null;
@@ -67,10 +71,19 @@ final class ShareSignupInvitationTest extends TestCase
         $share = $this->shares()->load($shareId);
         $this->assertSame($accepted['user_id'], $share['recipient_profile_id'], 'partage rattaché au nouveau compte');
 
+        $this->assertSame('active', PatientShareService::state($share), 'actif dès la validation du compte');
+        $this->assertTrue(
+            (new User())->isPatientVisibleInStaffList((string) $accepted['user_id'], 'pro', TestFixtures::PATIENT_A),
+            'le patient partagé est dans « Mes patients » du nouveau compte'
+        );
         $opened = $this->shares()->openById(['user_id' => $accepted['user_id'], 'role' => 'pro'], $shareId);
-        $this->assertSame('opened', PatientShareService::state($opened));
+        $this->assertSame('active', PatientShareService::state($opened));
         $events = array_column($this->shares()->journal(self::NURSE, $shareId)['events'], 'event');
-        $this->assertSame(['created', 'signup_linked', 'opened'], $events);
+        $this->assertSame(['created', 'signup_linked', 'added_to_list', 'opened'], $events);
+
+        $admin = $this->db()->prepare("SELECT message FROM notifications WHERE user_id = ? AND type = 'registration_invited_via_share' AND JSON_UNQUOTE(JSON_EXTRACT(data, '$.registration_request_id')) = ?");
+        $admin->execute([TestFixtures::ADMIN, $requestId]);
+        $this->assertStringStartsWith('Invité via un partage de Nina I.', (string) $admin->fetchColumn(), 'l\'administrateur est prévenu pour valider vite');
 
         $notif = $this->db()->prepare("SELECT type, data FROM notifications WHERE user_id = ? AND type = 'patient_share_received'");
         $notif->execute([$accepted['user_id']]);
@@ -96,6 +109,19 @@ final class ShareSignupInvitationTest extends TestCase
         $accepted = $model->accept($requestId, TestFixtures::ADMIN);
         $this->assertNull($accepted['shared_destination']);
         $this->assertSame(TestFixtures::PRO, $service->load((string) $claimed['share']['id'])['recipient_profile_id']);
+    }
+
+    public function testLinkExpiredDuringValidationIsStillLinked(): void
+    {
+        $created = $this->shares()->create(self::NURSE, $this->shareInput());
+        $shareId = (string) $created['share']['id'];
+        $model = new RegistrationRequest();
+        $requestId = $model->create($this->signup((string) $created['token']));
+        $this->db()->prepare('UPDATE patient_shares SET expires_at = NOW() - INTERVAL 1 DAY WHERE id = ?')->execute([$shareId]);
+
+        $accepted = $model->accept($requestId, TestFixtures::ADMIN);
+        $this->assertSame('/partages/' . $shareId, $accepted['shared_destination']);
+        $this->assertSame('active', PatientShareService::state($this->shares()->load($shareId)));
     }
 
     /** @return array<string, mixed> */

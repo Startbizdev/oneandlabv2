@@ -14,6 +14,8 @@ export type StaffHubPatientItem = {
   created_by?: string | null;
   subtitle?: string;
   activity_at?: string | null;
+  /** Patient partagé par un confrère : « Prénom N., profession » du soignant qui l'a partagé. */
+  shared_by?: string | null;
 };
 
 export type StaffHubDocumentItem = {

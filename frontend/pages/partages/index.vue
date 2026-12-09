@@ -1,48 +1,49 @@
 <template>
-  <div class="mx-auto max-w-3xl px-4 py-6 font-display text-ink">
-    <h1 class="text-2xl font-medium tracking-[-0.02em]">Partages</h1>
-    <p class="mb-5 text-sm text-ink-soft">Fiches patients et demandes d’avis que vous avez partagées. Un lien est valable 7 jours et peut être révoqué à tout moment.</p>
+  <AppPageShell>
+    <template #pageHeader>
+      <AppPageHeader
+        :edge-bleed="false"
+        title="Partages"
+        description="Fiches et demandes d’avis partagées. Un partage reste actif jusqu’à sa révocation ; un lien WhatsApp vaut 7 jours."
+      />
+    </template>
 
-    <div v-if="loading" class="flex justify-center py-10">
-      <UIcon name="i-lucide-loader-2" class="h-6 w-6 animate-spin text-primary-500" />
-    </div>
+    <ListSkeleton v-if="loading" label="Chargement des partages" />
     <UAlert v-else-if="error" color="error" variant="subtle" :title="error" />
     <UEmpty
       v-else-if="shares.length === 0"
       icon="i-lucide-share-2"
       title="Aucun partage"
-      description="Partagez une fiche ou demandez un avis depuis le détail d’un rendez-vous."
+      description="Partagez une fiche ou demandez un avis depuis une fiche patient ou le détail d’un rendez-vous."
     />
-    <ul v-else class="space-y-2">
-      <li
-        v-for="share in shares"
-        :key="share.id"
-        class="rounded-xl border border-gray-100 bg-white p-4 dark:border-gray-800 dark:bg-gray-900"
-      >
-        <div class="flex items-start justify-between gap-3">
-          <NuxtLink :to="`/partages/${share.id}`" class="min-w-0 flex-1">
-            <p class="text-sm text-ink-soft">{{ share.kind === 'opinion' ? 'Demande d’avis' : 'Fiche patient' }} · {{ channelLabel(share) }}</p>
-            <p class="mt-0.5 truncate font-medium text-ink">{{ recipientName(share) }}</p>
-            <p class="truncate text-sm text-ink-soft">Patient : {{ share.patient?.first_name }} {{ share.patient?.last_name }}</p>
-            <p class="mt-1 text-xs text-ink-soft">{{ dateLine(share) }}</p>
-          </NuxtLink>
-          <div class="flex shrink-0 flex-col items-end gap-2">
-            <PatientShareStateBadge :state="share.state" />
-            <UButton
-              v-if="share.state === 'pending' || share.state === 'opened'"
-              size="xs"
-              color="error"
-              variant="ghost"
-              label="Révoquer"
-              :loading="revoking === share.id"
-              @click="askRevoke(share)"
-            />
-          </div>
-        </div>
+    <!-- Une ligne par partage : destinataire, patient, dates ; état et révocation à droite. -->
+    <ul v-else class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800" role="list">
+      <li v-for="share in shares" :key="share.id" class="flex flex-col sm:flex-row sm:items-center sm:gap-3 sm:pr-3">
+        <NuxtLink
+          :to="`/partages/${share.id}`"
+          class="flex min-w-0 flex-1 flex-col gap-0.5 px-4 py-3 transition-colors hover:bg-mist/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-900 sm:pr-0"
+        >
+          <span class="flex items-center gap-2 text-[13px] text-ink-soft">
+            {{ share.kind === 'opinion' ? 'Demande d’avis' : 'Fiche patient' }} · {{ channelLabel(share) }}
+            <PatientShareStateBadge :state="share.state" class="shrink-0" />
+          </span>
+          <span class="truncate font-display text-[15px] font-bold text-ink dark:text-white">{{ share.recipient.label ?? recipientName(share) }}</span>
+          <span class="text-[13px] text-ink-soft sm:truncate">Patient : {{ share.patient?.first_name }} {{ share.patient?.last_name }} · {{ dateLine(share) }}</span>
+        </NuxtLink>
+        <UButton
+          v-if="shareIsLive(share)"
+          size="sm"
+          color="error"
+          variant="ghost"
+          label="Révoquer"
+          class="-mt-2 mb-2 ml-2 self-start sm:m-0 sm:self-center"
+          :loading="revoking === share.id"
+          @click="askRevoke(share)"
+        />
       </li>
     </ul>
 
-    <UModal v-model:open="revokeOpen" title="Révoquer ce partage ?" :description="toRevoke ? `${recipientName(toRevoke)} ne pourra plus ouvrir le lien.` : ''">
+    <UModal v-model:open="revokeOpen" title="Révoquer ce partage ?" :description="revokeDescription">
       <template #footer>
         <div class="flex w-full justify-end gap-2">
           <UButton variant="ghost" color="neutral" label="Annuler" @click="cancelRevoke" />
@@ -50,13 +51,13 @@
         </div>
       </template>
     </UModal>
-  </div>
+  </AppPageShell>
 </template>
 
 <script setup lang="ts">
 import type { PatientShareSummary } from '@oneandlab/shared-constants';
 import { apiFetch } from '~/utils/api';
-import { recipientName, shareDateLine as dateLine, shareChannelLabel as channelLabel } from '~/utils/patient-share';
+import { recipientName, shareDateLine as dateLine, shareChannelLabel as channelLabel, shareIsLive } from '~/utils/patient-share';
 
 definePageMeta({ layout: 'dashboard', middleware: ['auth', 'role'], role: ['nurse', 'pro', 'preleveur'] });
 useHead({ title: 'Partages – Cary' });
@@ -67,6 +68,14 @@ const loading = ref(true);
 const error = ref<string | null>(null);
 const revoking = ref<string | null>(null);
 const toRevoke = ref<PatientShareSummary | null>(null);
+const revokeDescription = computed(() => {
+  const share = toRevoke.value;
+  if (!share) return '';
+  const who = share.recipient.label ?? recipientName(share);
+  return share.state === 'active'
+    ? `Le patient quittera la liste de ${who}, qui n’aura plus accès à sa fiche ni à la discussion.`
+    : `${who} ne pourra plus ouvrir le lien.`;
+});
 const revokeOpen = computed({
   get: () => toRevoke.value !== null,
   set: (open: boolean) => {

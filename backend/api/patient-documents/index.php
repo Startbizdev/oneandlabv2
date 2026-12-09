@@ -9,6 +9,7 @@ require_once __DIR__ . '/../../lib/Crypto.php';
 require_once __DIR__ . '/../../lib/Logger.php';
 require_once __DIR__ . '/../../lib/PatientDossierAccess.php';
 require_once __DIR__ . '/../../lib/PatientDossierDocuments.php';
+require_once __DIR__ . '/../../lib/MedicalDocumentAccess.php';
 require_once __DIR__ . '/../../lib/pharmacy/PharmacyOrderAccess.php';
 require_once __DIR__ . '/../../lib/ApiServerError.php';
 require_once __DIR__ . '/../../models/User.php';
@@ -100,6 +101,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $validDocuments = $relativeId !== null
             ? PatientDossierDocuments::listForRelative($db, $targetPatientId, $relativeId)
             : PatientDossierDocuments::listForPatient($db, $targetPatientId);
+        // Patient reçu par un partage : carte Vitale, mutuelle et autres documents administratifs masqués.
+        require_once __DIR__ . '/../../lib/patient-share/PatientShareFollowUp.php';
+        $dossierId = $relativeId !== null ? MedicalDocumentAccess::subjectDossierId($db, $targetPatientId, $relativeId) : $targetPatientId;
+        if ($dossierId !== null && PatientShareFollowUp::isRestrictedViewer($db, $user, $dossierId)) {
+            $validDocuments = array_filter(
+                $validDocuments,
+                static fn (array $doc): bool => !in_array((string) ($doc['document_type'] ?? ''), PatientShareFollowUp::MASKED_DOCUMENT_TYPES, true)
+            );
+        }
 
         $logger->log(
             $user['user_id'],

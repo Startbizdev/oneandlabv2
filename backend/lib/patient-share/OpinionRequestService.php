@@ -8,8 +8,8 @@ require_once __DIR__ . '/../Logger.php';
 
 /**
  * Demande d'avis entre professionnels : motif, urgence, message et jusqu'à 3 photos chiffrées.
- * Le destinataire (lien ouvert ou envoi dans Cary) répond une seule fois (texte + photo facultative) ;
- * le demandeur est alors notifié. Pas de fil de discussion.
+ * Le destinataire (lien ouvert ou envoi dans Cary) répond dans la discussion du partage (PatientShareConversation) ;
+ * sa première réponse prévient le demandeur, qui peut ensuite clore la demande (discussion en lecture seule).
  */
 final class OpinionRequestService
 {
@@ -39,13 +39,13 @@ final class OpinionRequestService
 
     /**
      * @param array<string, mixed> $user
-     * @param array<string, mixed> $input appointment_id, reason, reason_detail, urgency, message, include_full_identity
+     * @param array<string, mixed> $input appointment_id ou patient_id (fiche), reason, reason_detail, urgency, message, include_full_identity
      * @return array{id: string}
      */
     public function create(array $user, array $input): array
     {
         $this->shares->requireProRole($user);
-        $appointment = $this->shares->accessibleAppointment($user, trim((string) ($input['appointment_id'] ?? '')));
+        $subject = $this->shares->accessibleSubject($user, $input);
         $reason = (string) ($input['reason'] ?? '');
         if (!isset(self::REASONS[$reason])) {
             throw new HttpStatusException('Motif de la demande invalide', 422, 'INVALID_REASON');
@@ -68,11 +68,11 @@ final class OpinionRequestService
         $det = $detail !== '' ? $this->crypto->encryptField($detail) : null;
         $this->db->prepare('
             INSERT INTO opinion_requests (
-                id, requester_id, appointment_id, patient_id, relative_id, reason, reason_detail_encrypted, reason_detail_dek,
+                id, requester_id, appointment_id, patient_id, relative_id, patient_dossier_id, reason, reason_detail_encrypted, reason_detail_dek,
                 urgency, message_encrypted, message_dek, include_full_identity
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ')->execute([
-            $id, (string) $user['user_id'], $appointment['id'], $appointment['patient_id'], $appointment['relative_id'] ?: null,
+            $id, (string) $user['user_id'], $subject['appointment_id'], $subject['patient_id'], $subject['relative_id'], $subject['dossier_id'],
             $reason, $det['encrypted'] ?? null, $det['dek'] ?? null, $urgency, $msg['encrypted'], $msg['dek'],
             ($input['include_full_identity'] ?? false) === true ? 1 : 0,
         ]);
@@ -93,8 +93,8 @@ final class OpinionRequestService
         if ($request === null || $request['requester_id'] !== ($user['user_id'] ?? null)) {
             throw HttpStatusException::notFound('Demande d\'avis introuvable');
         }
-        if ($request['answered_at'] !== null) {
-            throw new HttpStatusException('La demande a déjà reçu une réponse.', 409, 'OPINION_ALREADY_ANSWERED');
+        if ($request['closed_at'] !== null) {
+            throw new HttpStatusException('La demande est close.', 409, 'OPINION_CLOSED');
         }
         $count = $this->db->prepare("SELECT COUNT(*) FROM opinion_request_photos WHERE opinion_request_id = ? AND side = 'request'");
         $count->execute([$requestId]);
@@ -106,7 +106,66 @@ final class OpinionRequestService
     }
 
     /**
-     * Réponse unique du destinataire : texte et photo facultative. Le premier qui répond l'emporte.
+     * Première réponse du destinataire dans la discussion du partage : la demande est marquée « répondue »,
+     * tracée dans le journal, et le demandeur est prévenu. Renvoie true si ce message était la première réponse.
+     *
+     * @param array<string, mixed> $share
+     */
+    public function markAnsweredByMessage(array $user, array $share): bool
+    {
+        $uid = (string) ($user['user_id'] ?? '');
+        if ($share['kind'] !== 'opinion' || $share['opinion_request_id'] === null || $share['recipient_profile_id'] !== $uid) {
+            return false;
+        }
+        $claim = $this->db->prepare('UPDATE opinion_requests SET answered_by = ?, answered_at = NOW() WHERE id = ? AND answered_at IS NULL');
+        $claim->execute([$uid, (string) $share['opinion_request_id']]);
+        if ($claim->rowCount() === 0) {
+            return false;
+        }
+        $this->shares->audit()->record((string) $share['id'], 'opinion_answered', $uid, (string) $user['role']);
+        $this->notifyRequester($share, $uid);
+
+        return true;
+    }
+
+    /**
+     * Le demandeur clôt sa demande : la discussion passe en lecture seule pour les deux, le destinataire est prévenu.
+     * @param array<string, mixed> $user
+     * @return array<string, mixed> demande vue par le demandeur
+     */
+    public function close(array $user, string $shareId): array
+    {
+        $share = $this->shares->load($shareId);
+        $uid = (string) ($user['user_id'] ?? '');
+        if ($share === null || $share['kind'] !== 'opinion' || $share['sharer_id'] !== $uid) {
+            throw HttpStatusException::notFound('Demande d\'avis introuvable');
+        }
+        $stmt = $this->db->prepare('UPDATE opinion_requests SET closed_at = NOW(), closed_by = ? WHERE id = ? AND requester_id = ? AND closed_at IS NULL');
+        $stmt->execute([$uid, (string) $share['opinion_request_id'], $uid]);
+        if ($stmt->rowCount() > 0) {
+            $this->shares->audit()->record($shareId, 'opinion_closed', $uid, (string) $user['role']);
+            if ($share['recipient_profile_id'] !== null) {
+                try {
+                    require_once __DIR__ . '/../NotificationService.php';
+                    (new NotificationService())->createNotification(
+                        (string) $share['recipient_profile_id'],
+                        'opinion_request_closed',
+                        'Demande d’avis close',
+                        $this->shares->profiles()->sharerLabel($uid) . ' a clos la demande d’avis. Merci pour votre réponse.',
+                        ['share_id' => $shareId]
+                    );
+                } catch (Throwable $e) {
+                    error_log('[opinion-request] notification clôture : ' . $e->getMessage());
+                }
+            }
+        }
+
+        return $this->view($share, $user);
+    }
+
+    /**
+     * Ancienne réponse unique (texte + photo), gardée pour les clients antérieurs : la réponse passe aussi
+     * dans la discussion. Le premier qui répond l'emporte.
      * @param array<string, mixed> $user
      * @param array<string, mixed>|null $photo entrée de $_FILES (facultative)
      * @return array<string, mixed> demande vue par le répondant
@@ -144,6 +203,9 @@ final class OpinionRequestService
         }
         $this->shares->audit()->record($shareId, 'opinion_answered', (string) $user['user_id'], (string) $user['role']);
         $this->notifyRequester($share, (string) $user['user_id']);
+        require_once __DIR__ . '/../AppointmentConversation.php';
+        require_once __DIR__ . '/../../models/User.php';
+        AppointmentConversation::insertShareMessage($this->db, new User(), $shareId, (string) $user['user_id'], $text);
 
         return $this->view($share, $user);
     }
@@ -162,18 +224,19 @@ final class OpinionRequestService
             throw HttpStatusException::notFound('Demande d\'avis introuvable');
         }
         $profiles = $this->shares->profiles();
-        $apt = $this->db->prepare('SELECT patient_id, relative_id, address_encrypted, address_dek FROM appointments WHERE id = ?');
-        $apt->execute([(string) $request['appointment_id']]);
-        $person = $profiles->beneficiary($apt->fetch(PDO::FETCH_ASSOC) ?: [
-            'patient_id' => $request['patient_id'], 'relative_id' => $request['relative_id'], 'address_encrypted' => null, 'address_dek' => null,
-        ]);
+        $person = $profiles->beneficiary($this->shares->subjectOfShare([
+            'appointment_id' => $request['appointment_id'],
+            'patient_id' => $request['patient_id'],
+            'relative_id' => $request['relative_id'],
+            'patient_dossier_id' => $request['patient_dossier_id'] ?? null,
+        ]));
         $isRequester = $request['requester_id'] === ($user['user_id'] ?? null);
         $fullIdentity = $isRequester || (int) $request['include_full_identity'] === 1;
 
         $photos = $this->db->prepare('SELECT id, side FROM opinion_request_photos WHERE opinion_request_id = ? ORDER BY created_at, id');
         $photos->execute([(string) $request['id']]);
         $answer = null;
-        if ($request['answered_at'] !== null) {
+        if ($request['answered_at'] !== null && $request['answer_encrypted'] !== null) {
             $answer = [
                 'text' => $profiles->decrypt($request['answer_encrypted'], $request['answer_dek']),
                 'answered_at' => (string) $request['answered_at'],
@@ -204,7 +267,11 @@ final class OpinionRequestService
                 $photos->fetchAll(PDO::FETCH_ASSOC) ?: []
             ),
             'answer' => $answer,
-            'can_answer' => !$isRequester && $answer === null && in_array($state, ['pending', 'opened'], true),
+            'answered_at' => $request['answered_at'],
+            'closed_at' => $request['closed_at'] ?? null,
+            // La réponse se fait dans la discussion du partage.
+            'can_answer' => false,
+            'can_close' => $isRequester && ($request['closed_at'] ?? null) === null && $state !== 'revoked',
         ];
     }
 
@@ -257,7 +324,8 @@ final class OpinionRequestService
     {
         $stmt = $this->db->prepare("
             SELECT 1 FROM patient_shares
-            WHERE opinion_request_id = ? AND recipient_profile_id = ? AND revoked_at IS NULL AND expires_at > NOW()
+            WHERE opinion_request_id = ? AND recipient_profile_id = ? AND revoked_at IS NULL AND declined_at IS NULL
+              AND (linked_at IS NOT NULL OR expires_at > NOW())
             LIMIT 1
         ");
         $stmt->execute([$requestId, $userId]);

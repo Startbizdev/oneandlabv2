@@ -35,4 +35,11 @@ describe('appui sur une notification de message', () => {
     expect(resolveNotificationNavigation(notif, 'preleveur')).toEqual({ pathname: '/profile/partages/[id]', params: { id: 's1' } });
     expect(resolveNotificationNavigation(notif, 'patient')).toBeNull();
   });
+
+  it('ouvre la discussion du partage sur un nouveau message', () => {
+    const notif = { type: 'patient_share_message', data: JSON.stringify({ share_id: 's1', message_id: 'm1' }) } as never;
+    expect(resolveNotificationNavigation(notif, 'pro')).toEqual({ pathname: '/profile/partages/[id]/discussion', params: { id: 's1' } });
+    const declined = { type: 'patient_share_declined', data: JSON.stringify({ share_id: 's1' }) } as never;
+    expect(resolveNotificationNavigation(declined, 'nurse')).toEqual({ pathname: '/profile/partages/[id]', params: { id: 's1' } });
+  });
 });

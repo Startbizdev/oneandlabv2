@@ -6,14 +6,14 @@ import { AppText, spacing, useStyles, type Theme } from '@/theme';
 import { fetchPatientShareJournal, patientShareJournalQueryKey } from '../api/patient-share.service';
 import { shareDate } from '../utils/share-labels';
 
-/** Journal du partage (celui qui a partagé) : création, affichages, consultations, refus, révocation. */
+/** Historique du partage (partageur et destinataire) : création, ajout à la liste, consultations, refus, révocation. */
 export function PatientShareJournalCard({ shareId }: { shareId: string }) {
   const styles = useStyles(buildStyles);
   const query = useQuery({ queryKey: patientShareJournalQueryKey(shareId), queryFn: () => fetchPatientShareJournal(shareId), staleTime: 0 });
 
   return (
     <Card>
-      <AppText variant="caption">Journal du partage</AppText>
+      <AppText variant="caption">Historique du partage</AppText>
       {query.isLoading ? (
         <AppText variant="secondary" style={styles.row}>
           Chargement…

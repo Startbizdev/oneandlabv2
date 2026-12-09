@@ -109,6 +109,23 @@ describe('webNotificationRoute — partages entre professionnels', () => {
     expect(webNotificationRoute(notif('opinion_request_received', { share_id: 's1' }), 'patient')).toBeNull();
     expect(webNotificationRoute(notif('opinion_request_received', {}), 'pro')).toBeNull();
   });
+
+  it('ouvre le refus, la clôture et la discussion du partage', () => {
+    for (const type of ['patient_share_declined', 'opinion_request_closed']) {
+      expect(webNotificationRoute(notif(type, { share_id: 's1' }), 'nurse')).toBe('/partages/s1');
+    }
+    expect(webNotificationRoute(notif('patient_share_message', { share_id: 's1', message_id: 'm1' }), 'pro')).toEqual({
+      path: '/partages/s1',
+      query: { discussion: '1' },
+    });
+  });
+
+  it('mène l’administrateur aux inscriptions à valider', () => {
+    expect(webNotificationRoute(notif('registration_invited_via_share', { registration_request_id: 'r1' }), 'super_admin')).toBe(
+      '/admin/inscriptions',
+    );
+    expect(webNotificationRoute(notif('registration_invited_via_share', {}), 'pro')).toBeNull();
+  });
 });
 
 describe('webNotificationRoute — photos de soins côté patient', () => {

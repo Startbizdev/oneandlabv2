@@ -1,23 +1,17 @@
 <template>
-  <div
-    class="relative rounded-2xl border px-3.5 py-3 shadow-md ring-1 ring-black/[0.04] dark:ring-white/[0.06]"
-    :class="cardClass"
-  >
-    <div class="flex items-center gap-2.5">
-      <button type="button" class="min-w-0 flex-1 text-left" @click="$emit('open-detail')">
+  <!-- Ligne de tournée (dans une liste à filets) : patient, soin, horaire et trajet sur une ligne ; coche à droite. -->
+  <div class="px-4 py-3 transition-colors hover:bg-mist/60 dark:hover:bg-gray-800/40" :class="absent ? 'opacity-70' : ''">
+    <div class="flex items-center gap-3">
+      <button type="button" class="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900 rounded-lg" @click="$emit('open-detail')">
         <div class="flex min-w-0 flex-wrap items-center gap-1.5">
           <p
-            class="truncate text-sm font-semibold leading-tight tracking-tight"
-            :class="mutedText ? 'text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-white'"
+            class="truncate font-display text-[15px] font-bold leading-tight"
+            :class="mutedText ? 'text-ink-soft dark:text-gray-400' : 'text-ink dark:text-white'"
           >
             {{ stop.patient_name }}
           </p>
-          <UBadge v-if="isNext && !done && !absent" color="primary" variant="subtle" size="xs">
-            Suivant
-          </UBadge>
-          <UBadge v-if="absent && absenceLabel" color="neutral" variant="subtle" size="xs">
-            {{ absenceLabel }}
-          </UBadge>
+          <UBadge v-if="isNext && !done && !absent" color="neutral" variant="solid" size="sm">Suivant</UBadge>
+          <UBadge v-if="absent && absenceLabel" color="neutral" variant="subtle" size="sm">{{ absenceLabel }}</UBadge>
         </div>
         <NurseTourStopCare
           :stop="stop"
@@ -26,51 +20,32 @@
           list-compact
           :class="mutedText ? 'opacity-70' : ''"
         />
-        <div v-if="scheduleMeta" class="mt-1 flex min-w-0 items-center gap-1.5">
-          <UIcon name="i-lucide-clock" class="h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-gray-500" />
-          <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ scheduleMeta }}</span>
-        </div>
-        <div v-if="sharedMention" class="mt-1 flex min-w-0 items-center gap-1.5">
-          <UIcon name="i-lucide-users" class="h-3.5 w-3.5 shrink-0 text-primary-500" />
-          <span class="truncate text-xs font-medium text-primary-600 dark:text-primary-400">{{ sharedMention }}</span>
-        </div>
-        <div
-          v-if="routeKmLabel || routeDriveMinLabel"
-          class="mt-1 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5"
-        >
-          <span v-if="routeKmLabel" class="inline-flex items-center gap-1">
-            <UIcon name="i-lucide-route" class="h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-gray-500" />
-            <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ routeKmLabel }}</span>
-          </span>
-          <span v-if="routeDriveMinLabel" class="inline-flex items-center gap-1">
-            <UIcon name="i-lucide-car" class="h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-gray-500" />
-            <span class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ routeDriveMinLabel }}</span>
-          </span>
-        </div>
+        <p v-if="metaLine" class="mt-1 truncate text-[13px] tabular-nums text-ink-soft dark:text-gray-400">{{ metaLine }}</p>
+        <p v-if="sharedMention" class="mt-0.5 truncate text-[13px] text-ink-soft dark:text-gray-400">
+          <UIcon name="i-lucide-users" class="mr-1 inline size-3.5 align-[-2px]" aria-hidden="true" />{{ sharedMention }}
+        </p>
       </button>
 
       <button
         type="button"
-        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors"
+        class="flex size-10 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-900 focus-visible:ring-offset-2"
         :class="checkClass"
-        :aria-label="absent ? 'Gérer l\'absence du patient' : done ? 'Passage effectué, appuyer pour annuler' : 'Marquer comme effectué'"
+        :aria-label="absent ? 'Gérer l’absence du patient' : done ? 'Passage effectué, appuyer pour annuler' : 'Marquer comme effectué'"
+        :aria-pressed="absent ? undefined : done"
         @click="absent ? $emit('manage-absence') : $emit('toggle-done')"
       >
-        <UIcon
-          :name="absent ? 'i-lucide-user-x' : 'i-lucide-check'"
-          class="h-[18px] w-[18px]"
-          :class="absent ? 'text-gray-500 dark:text-gray-400' : done ? 'text-white' : 'text-gray-400 opacity-40 dark:text-gray-500'"
-        />
+        <UIcon :name="absent ? 'i-lucide-user-x' : 'i-lucide-check'" class="size-[18px]" aria-hidden="true" />
       </button>
 
-      <button
-        type="button"
-        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
-        aria-label="Gérer l'absence"
+      <UButton
+        color="neutral"
+        variant="ghost"
+        size="xs"
+        icon="i-lucide-calendar-off"
+        aria-label="Gérer l’absence"
+        class="shrink-0"
         @click="$emit('manage-absence')"
-      >
-        <UIcon name="i-lucide-calendar-off" class="h-4 w-4" />
-      </button>
+      />
     </div>
 
     <div v-if="showReorder" class="mt-2 flex justify-end gap-1">
@@ -100,6 +75,7 @@
 import type { NurseTourStop } from '~/composables/useNurseTourWeb';
 import type { CareCategoryRowMinimal } from '~/utils/care-icons';
 import { isTourStopAbsent, sharedAppointmentMention } from '@oneandlab/shared-utils';
+import { normalizeSlotLabelFr } from '~/utils/appointment-datetime-fr';
 import {
   formatPassageTourStopTimeLabel,
   resolvePassageTourStopRouteLabels,
@@ -136,31 +112,14 @@ const mutedText = computed(() => done.value || absent.value);
 const sharedMention = computed(() => sharedAppointmentMention(props.stop));
 const absenceLabel = computed(() => props.stop.patient_absence?.card_label_fr ?? '');
 
-const cardClass = computed(() => {
-  if (absent.value) {
-    return 'border-gray-300 bg-gray-100 opacity-75 dark:border-gray-700 dark:bg-gray-800/60';
-  }
-  if (done.value) {
-    return 'border-emerald-200 bg-emerald-50 dark:border-emerald-800/70 dark:bg-emerald-950/35';
-  }
-  if (props.isNext) {
-    return 'border-primary-300 ring-1 ring-primary-200 dark:border-primary-700 dark:ring-primary-900/40 bg-white dark:bg-gray-900/50';
-  }
-  return 'border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900/50';
-});
-
 const checkClass = computed(() => {
-  if (absent.value) {
-    return 'border-gray-300 bg-gray-200 dark:border-gray-600 dark:bg-gray-700';
-  }
-  if (done.value) {
-    return 'border-emerald-500 bg-emerald-500 shadow-sm';
-  }
-  return 'border-gray-300 bg-gray-50 dark:border-gray-600 dark:bg-gray-800';
+  if (absent.value) return 'bg-mist text-ink-soft dark:bg-gray-800 dark:text-gray-400';
+  if (done.value) return 'bg-ink text-white dark:bg-white dark:text-ink';
+  return 'bg-white text-ink-faint ring-1 ring-line hover:text-ink hover:ring-ink-faint dark:bg-gray-900 dark:ring-gray-700';
 });
 
 const scheduleMeta = computed(() => {
-  const parts: string[] = [formatPassageTourStopTimeLabel(props.stop)];
+  const parts: string[] = [normalizeSlotLabelFr(formatPassageTourStopTimeLabel(props.stop))];
   if (props.stop.passage_duration_minutes) {
     parts.push(`${props.stop.passage_duration_minutes} min`);
   }
@@ -170,4 +129,8 @@ const scheduleMeta = computed(() => {
 const routeLabels = computed(() => resolvePassageTourStopRouteLabels(props.stop, props.index));
 const routeKmLabel = computed(() => routeLabels.value.kmLabel);
 const routeDriveMinLabel = computed(() => routeLabels.value.driveMinLabel);
+/** Horaire, durée et trajet sur une seule ligne. */
+const metaLine = computed(() =>
+  [scheduleMeta.value, routeKmLabel.value?.replace(/(\d)\.(\d)/, '$1,$2'), routeDriveMinLabel.value].filter(Boolean).join(' · '),
+);
 </script>

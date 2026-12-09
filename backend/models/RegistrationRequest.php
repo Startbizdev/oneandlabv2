@@ -208,11 +208,15 @@ class RegistrationRequest
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
 
+        $invitedLabel = $this->invitationLabel($invitedShareId);
         try {
             require_once __DIR__ . '/../lib/AdminEmailNotifier.php';
-            AdminEmailNotifier::registrationRequestSubmitted($id, $role, $data);
+            AdminEmailNotifier::registrationRequestSubmitted($id, $role, $data, $invitedLabel);
         } catch (Throwable $e) {
             error_log('RegistrationRequest admin email: ' . $e->getMessage());
+        }
+        if ($invitedLabel !== null) {
+            $this->notifyAdminsInvitedSignup($id, $invitedLabel);
         }
 
         return $id;
@@ -260,6 +264,30 @@ class RegistrationRequest
             error_log('RegistrationRequest invited share: ' . $e->getMessage());
 
             return null;
+        }
+    }
+
+    /**
+     * Inscription arrivée par un partage : notification (et push) à chaque administrateur, pour valider vite
+     * le compte et ouvrir l'accès au patient partagé. Aucune donnée patient.
+     */
+    private function notifyAdminsInvitedSignup(string $requestId, string $invitedLabel): void
+    {
+        try {
+            require_once __DIR__ . '/../lib/NotificationService.php';
+            $admins = $this->db->query("SELECT id FROM profiles WHERE role = 'super_admin'")->fetchAll(PDO::FETCH_COLUMN) ?: [];
+            $service = new NotificationService();
+            foreach ($admins as $adminId) {
+                $service->createNotification(
+                    (string) $adminId,
+                    'registration_invited_via_share',
+                    'Inscription à valider · invité via un partage',
+                    $invitedLabel . '. Validez le compte pour lui ouvrir la fiche partagée.',
+                    ['registration_request_id' => $requestId]
+                );
+            }
+        } catch (Throwable $e) {
+            error_log('RegistrationRequest admin notification: ' . $e->getMessage());
         }
     }
 

@@ -1,28 +1,17 @@
-import { useState } from 'react';
 import { View } from 'react-native';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ImagePlus, X } from 'lucide-react-native';
-import type { OpinionRequestView, PatientShareContent } from '@oneandlab/shared-constants';
+import type { OpinionRequestView } from '@oneandlab/shared-constants';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import { Textarea } from '@/components/ui/Textarea';
-import { useToast } from '@/providers/ToastProvider';
-import type { CarePhotoPickResult } from '@/lib/uploads/pick-care-photo';
-import { carePhotoPickErrorMessage } from '@/lib/uploads/pick-care-photo';
-import { AppText, iconSize, ICON_STROKE_WIDTH, spacing, useStyles, type Theme } from '@/theme';
-import { useAppColors } from '@/theme/use-app-colors';
-import { answerOpinionRequest, pickOpinionPhoto } from '../api/opinion-request.service';
-import { patientShareQueryKey, patientSharesQueryKey } from '../api/patient-share.service';
+import { AppText, spacing, useStyles, type Theme } from '@/theme';
 import { shareDate } from '../utils/share-labels';
 import { OpinionRequestPhoto } from './OpinionRequestPhoto';
 
 const URGENCY_BADGE = { urgent: 'error', '48h': 'warning', none: 'neutral' } as const;
 
-type Props = { opinion: OpinionRequestView; shareId: string; isSharer: boolean };
+type Props = { opinion: OpinionRequestView; isSharer: boolean };
 
-/** Demande d'avis : motif, message, photos, patient (identité réduite), puis réponse unique. */
-export function OpinionRequestCard({ opinion, shareId, isSharer }: Props) {
+/** Demande d'avis : motif, message, photos, patient (identité réduite) et état de la réponse. */
+export function OpinionRequestCard({ opinion, isSharer }: Props) {
   const styles = useStyles(buildStyles);
   const requestPhotos = opinion.photos.filter((p) => p.side === 'request');
   const answerPhotos = opinion.photos.filter((p) => p.side === 'answer');
@@ -37,6 +26,7 @@ export function OpinionRequestCard({ opinion, shareId, isSharer }: Props) {
       <Card>
         <View style={styles.reasonRow}>
           <Badge
+            dot={false}
             label={opinion.urgency_label}
             variant={URGENCY_BADGE[opinion.urgency as keyof typeof URGENCY_BADGE] ?? 'neutral'}
           />
@@ -51,9 +41,12 @@ export function OpinionRequestCard({ opinion, shareId, isSharer }: Props) {
             ))}
           </View>
         ) : null}
-        <AppText variant="caption" style={styles.meta}>
-          Envoyée le {shareDate(opinion.created_at)}
-        </AppText>
+        {/* Le partageur voit déjà la date d'envoi dans l'en-tête du partage. */}
+        {isSharer ? null : (
+          <AppText variant="caption" style={styles.meta}>
+            Envoyée le {shareDate(opinion.created_at)}
+          </AppText>
+        )}
       </Card>
 
       <Card>
@@ -79,86 +72,19 @@ export function OpinionRequestCard({ opinion, shareId, isSharer }: Props) {
             {opinion.answer.answered_by} · {shareDate(opinion.answer.answered_at)}
           </AppText>
         </Card>
-      ) : opinion.can_answer ? (
-        <OpinionAnswerForm shareId={shareId} />
-      ) : (
-        <AppText variant="secondary" style={styles.waiting}>
-          {isSharer ? 'En attente de réponse.' : 'Cette demande n’attend plus de réponse.'}
-        </AppText>
-      )}
+      ) : null}
+      <AppText variant="secondary" style={styles.waiting}>
+        {opinionStatusLine(opinion, isSharer)}
+      </AppText>
     </View>
   );
 }
 
-function OpinionAnswerForm({ shareId }: { shareId: string }) {
-  const styles = useStyles(buildStyles);
-  const c = useAppColors();
-  const qc = useQueryClient();
-  const { show: toast } = useToast();
-  const [text, setText] = useState('');
-  const [photo, setPhoto] = useState<CarePhotoPickResult | null>(null);
-
-  const answer = useMutation({
-    mutationFn: () => answerOpinionRequest(shareId, text.trim(), photo),
-    onSuccess: (content: PatientShareContent) => {
-      qc.setQueryData(patientShareQueryKey(shareId), content);
-      void qc.invalidateQueries({ queryKey: patientSharesQueryKey });
-      toast('Réponse envoyée', { type: 'success' });
-    },
-  });
-
-  const addPhoto = async () => {
-    try {
-      const picked = await pickOpinionPhoto();
-      if (picked) setPhoto(picked);
-    } catch (e) {
-      toast(carePhotoPickErrorMessage(e), { type: 'error' });
-    }
-  };
-
-  return (
-    <Card>
-      <View style={styles.form}>
-        <Textarea
-          label="Votre avis"
-          value={text}
-          onChangeText={setText}
-          maxLength={2000}
-          placeholder="Votre réponse est transmise une seule fois au demandeur."
-          error={answer.isError ? (answer.error instanceof Error ? answer.error.message : 'Réponse non envoyée. Réessayez.') : undefined}
-        />
-        {photo ? (
-          <View style={styles.reasonRow}>
-            <AppText variant="secondary" style={styles.flex} numberOfLines={1}>
-              Photo jointe : {photo.fileName}
-            </AppText>
-            <Button
-              title="Retirer"
-              variant="ghost"
-              size="mini"
-              leftIcon={<X size={iconSize.sm} color={c.textSecondary} strokeWidth={ICON_STROKE_WIDTH} />}
-              onPress={() => setPhoto(null)}
-            />
-          </View>
-        ) : (
-          <Button
-            title="Ajouter une photo (facultatif)"
-            variant="outline"
-            size="sm"
-            leftIcon={<ImagePlus size={iconSize.sm} color={c.textPrimary} strokeWidth={ICON_STROKE_WIDTH} />}
-            onPress={() => void addPhoto()}
-          />
-        )}
-        <Button
-          title="Envoyer ma réponse"
-          fullWidth
-          loading={answer.isPending}
-          disabled={text.trim().length < 2}
-          onPress={() => answer.mutate()}
-        />
-      </View>
-    </Card>
-  );
+/** État de la demande : la réponse se fait dans la discussion entre les deux professionnels. */
+export function opinionStatusLine(opinion: Pick<OpinionRequestView, 'answered_at' | 'closed_at'>, isSharer: boolean): string {
+  if (opinion.closed_at) return `Demande close le ${shareDate(opinion.closed_at)}. La discussion reste lisible.`;
+  if (opinion.answered_at) return `Réponse reçue le ${shareDate(opinion.answered_at)}, dans la discussion.`;
+  return isSharer ? 'En attente de réponse dans la discussion.' : 'Répondez dans la discussion.';
 }
 
 function buildStyles(_t: Theme) {
@@ -170,6 +96,5 @@ function buildStyles(_t: Theme) {
     photos: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: spacing[3] },
     meta: { marginTop: spacing[2] },
     waiting: { paddingHorizontal: spacing[1] },
-    form: { gap: spacing[3] },
   } as const;
 }

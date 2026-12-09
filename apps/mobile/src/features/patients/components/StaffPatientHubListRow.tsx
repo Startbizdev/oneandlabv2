@@ -22,7 +22,10 @@ function titleForItem(item: StaffHubSearchItem): string {
 }
 
 function subtitleForItem(item: StaffHubSearchItem): string {
-  if (item.kind === 'patient') return item.subtitle?.trim() || 'Patient';
+  if (item.kind === 'patient') {
+    if (item.shared_by) return `Partagé par ${item.shared_by}`;
+    return item.subtitle?.trim() || 'Patient';
+  }
   if (item.kind === 'relative') return item.subtitle?.trim() || `Proche de ${item.patient_name}`;
   if (item.kind === 'document') return item.subtitle?.trim() || item.patient_name;
   const msg = item.last_message?.trim();

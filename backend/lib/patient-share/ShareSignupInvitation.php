@@ -60,7 +60,8 @@ final class ShareSignupInvitation
             return null;
         }
         $row = $this->shares->load($shareId);
-        if ($row === null || !in_array(PatientShareService::state($row), ['pending', 'opened'], true)) {
+        // Le lien a pu expirer pendant la validation du compte : le partage reste rattaché s'il n'est ni révoqué ni refusé.
+        if ($row === null || in_array(PatientShareService::state($row), ['revoked', 'declined'], true)) {
             return null;
         }
         if ($row['recipient_profile_id'] === null) {
@@ -72,13 +73,28 @@ final class ShareSignupInvitation
             $this->shares->audit()->record($shareId, 'signup_linked', $profileId, $role);
             $linked = $this->shares->load($shareId);
             if ($linked !== null) {
+                // Validation du compte : la fiche entre dans « Mes patients » du nouveau professionnel.
+                $this->shares->followUp()->link($linked, $profileId, $role);
                 require_once __DIR__ . '/PatientShareNotifier.php';
-                (new PatientShareNotifier($this->db, $this->shares))->notifyRecipient($linked);
+                (new PatientShareNotifier($this->db, $this->shares))->notifyRecipient($this->shares->load($shareId) ?? $linked);
             }
         } elseif ($row['recipient_profile_id'] !== $profileId) {
             return null;
         }
 
-        return ['id' => $shareId, 'kind' => (string) $row['kind'], 'path' => '/partages/' . $shareId];
+        return self::destination($this->shares->load($shareId) ?? $row);
+    }
+
+    /**
+     * Arrivée après connexion : /partages/{id}, qui ouvre la fiche du patient (dans « Mes patients ») ou la demande d'avis.
+     *
+     * @param array<string, mixed> $share
+     * @return array{id: string, kind: string, path: string}
+     */
+    public static function destination(array $share): array
+    {
+        $shareId = (string) $share['id'];
+
+        return ['id' => $shareId, 'kind' => (string) $share['kind'], 'path' => '/partages/' . $shareId];
     }
 }

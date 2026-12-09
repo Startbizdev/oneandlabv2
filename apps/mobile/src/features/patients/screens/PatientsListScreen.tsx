@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View, type ListRenderItem } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { StaffHubPatientItem, StaffHubSearchItem } from '@oneandlab/shared-types';
 import { useScreenFabScrollClearance } from '@/components/ui/ScreenFab';
@@ -26,6 +26,11 @@ import { StaffPatientHubListRow } from '../components/StaffPatientHubListRow';
 import { staffHubItemRoute } from '../utils/staff-hub-navigation';
 import { useAuthStore } from '@/store/auth-store';
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value';
+import {
+  clearDeclinedPatients,
+  consumeStaffListRefresh,
+  isDeclinedPatient,
+} from '@/features/patient-share/utils/share-cache';
 import { iconSize, radius, spacing, AppText, useStyles, type Theme } from '@/theme';
 
 interface Props {
@@ -55,7 +60,15 @@ export function PatientsListScreen({
   const debouncedSearch = useDebouncedValue(search);
   const hasQuery = search.trim().length > 0;
 
-  const { query: hubQ, items, total } = useInfiniteStaffHubSearch(debouncedSearch);
+  const { query: hubQ, items: hubItems, total } = useInfiniteStaffHubSearch(debouncedSearch);
+  // Partage refusé depuis la fiche : le patient disparaît tout de suite, puis la liste se recharge.
+  const items = useMemo(() => hubItems.filter((item) => !isDeclinedPatient(item.patient_id)), [hubItems]);
+  const refetchHub = hubQ.refetch;
+  useFocusEffect(
+    useCallback(() => {
+      if (consumeStaffListRefresh()) void refetchHub().then(() => clearDeclinedPatients());
+    }, [refetchHub]),
+  );
   const { refreshing, onRefresh } = useManualRefresh(hubQ.refetch);
   const { fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = hubQ;
   const canLoadMore = Boolean(hasNextPage) && !isFetchingNextPage && !isFetchNextPageError;

@@ -31,14 +31,27 @@ export type NotificationNavIntent =
   | { kind: 'passage_series'; seriesId: string; date?: string }
   /** Infirmier : tournée du jour indiqué (remplacement sur une période). */
   | { kind: 'nurse_tour'; date?: string }
-  /** Professionnel : fiche partagée ou demande d'avis (reçue, ou réponse à la sienne). */
-  | { kind: 'patient_share'; shareId: string };
+  /**
+   * Professionnel : fiche partagée ou demande d'avis (reçue, refusée, réponse, clôture).
+   * `conversation` : nouveau message dans la discussion entre les deux professionnels.
+   */
+  | { kind: 'patient_share'; shareId: string; conversation?: boolean }
+  /** Administrateur : inscriptions à valider (invité via un partage). */
+  | { kind: 'admin_registrations' };
 
 export type PharmacyOrderNotificationSide = 'received' | 'sent';
 
 const TRANSMISSION_NOTIF_TYPES = new Set(['patient_transmission', 'patient_transmission_for_doctor']);
 
-const PATIENT_SHARE_NOTIF_TYPES = new Set(['patient_share_received', 'opinion_request_received', 'opinion_request_answered']);
+const PATIENT_SHARE_NOTIF_TYPES = new Set([
+  'patient_share_received',
+  'patient_share_declined',
+  'patient_share_message',
+  'opinion_request_received',
+  'opinion_request_answered',
+  'opinion_request_closed',
+]);
+/** Le partageur peut être préleveur ; seuls médecins / pros et infirmiers reçoivent un partage. */
 const PATIENT_SHARE_ROLES = new Set(['nurse', 'pro', 'preleveur']);
 
 const PHARMACY_RECEIVED_NOTIF_TYPES = new Set(['pharmacy_order_created', 'pharmacy_order_prescriptions_added']);
@@ -131,7 +144,14 @@ export function resolveNotificationNavIntent(
 
   if (PATIENT_SHARE_NOTIF_TYPES.has(type)) {
     const shareId = data.share_id != null ? String(data.share_id).trim() : '';
-    return shareId && PATIENT_SHARE_ROLES.has(String(role)) ? { kind: 'patient_share', shareId } : { kind: 'none' };
+    if (!shareId || !PATIENT_SHARE_ROLES.has(String(role))) return { kind: 'none' };
+    return type === 'patient_share_message'
+      ? { kind: 'patient_share', shareId, conversation: true }
+      : { kind: 'patient_share', shareId };
+  }
+
+  if (type === 'registration_invited_via_share') {
+    return role === 'super_admin' ? { kind: 'admin_registrations' } : { kind: 'none' };
   }
 
   const pharmacyOrderId =

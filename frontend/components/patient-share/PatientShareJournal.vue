@@ -1,6 +1,6 @@
 <template>
   <section class="rounded-xl border border-gray-100 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-    <p class="text-xs uppercase tracking-wide text-ink-soft">Journal du partage</p>
+    <p class="text-xs uppercase tracking-wide text-ink-soft">Historique du partage</p>
     <p v-if="loading" class="mt-2 text-sm text-ink-soft">Chargement…</p>
     <p v-else-if="error" class="mt-2 text-sm text-error">{{ error }}</p>
     <ol v-else class="mt-3 space-y-3">
@@ -31,6 +31,11 @@ const EVENT_ICONS: Record<string, string> = {
   refused: 'i-lucide-shield-x',
   revoked: 'i-lucide-link-2-off',
   opinion_answered: 'i-lucide-message-square-reply',
+  signup_linked: 'i-lucide-user-check',
+  added_to_list: 'i-lucide-user-plus',
+  viewed: 'i-lucide-file-search',
+  declined: 'i-lucide-user-x',
+  opinion_closed: 'i-lucide-check-circle',
 };
 
 const events = ref<PatientShareJournalEvent[]>([]);

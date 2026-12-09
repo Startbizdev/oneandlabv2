@@ -4,14 +4,17 @@ import type { ShareClosedReason } from '../api/patient-share.service';
 export const SHARE_STATE_BADGE: Record<PatientShareState, 'warning' | 'success' | 'neutral' | 'error'> = {
   pending: 'warning',
   opened: 'success',
+  active: 'success',
   expired: 'neutral',
   revoked: 'error',
+  declined: 'error',
 };
 
 export const SHARE_CLOSED_COPY: Record<ShareClosedReason, { title: string; description: string }> = {
   invalid: { title: 'Lien non valide', description: 'Demandez un nouveau lien à la personne qui vous l’a envoyé.' },
   expired: { title: 'Lien expiré', description: 'Demandez un nouveau lien à la personne qui vous l’a envoyé.' },
   revoked: { title: 'Partage révoqué', description: 'Demandez un nouveau lien à la personne qui vous l’a envoyé.' },
+  declined: { title: 'Partage refusé', description: 'Vous avez refusé ce partage. Le patient n’est plus dans votre liste.' },
   other: {
     title: 'Lien réservé à un autre professionnel',
     description: 'Il a déjà été ouvert avec un autre compte. Demandez un nouveau lien.',
@@ -27,20 +30,41 @@ export function shareDate(value: string | null | undefined): string {
   return d.toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
+/** Nom du destinataire, pour les phrases (« Paul Martin a reçu une notification »). */
 export function shareRecipientName(share: PatientShareSummary): string {
   const r = share.recipient;
-  const name = `${r.first_name} ${r.last_name}`.trim();
-  return r.profession_label ? `${name} (${r.profession_label})` : name;
+  return `${r.first_name} ${r.last_name}`.trim();
+}
+
+/** Nom et métier du destinataire, pour une ligne de liste (« Paul Martin · Médecin généraliste »). */
+export function shareRecipientLine(share: PatientShareSummary): string {
+  const name = shareRecipientName(share);
+  return share.recipient.profession_label ? `${name} · ${share.recipient.profession_label}` : name;
+}
+
+/** Jour seul (« 8 déc. ») : listes, où l'heure surcharge la ligne. */
+export function shareDay(value: string | null | undefined): string {
+  if (!value) return '';
+  const d = new Date(value.replace(' ', 'T'));
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 }
 
 export function shareKindLabel(kind: 'record' | 'opinion'): string {
   return kind === 'opinion' ? 'Demande d’avis' : 'Fiche patient';
 }
 
-export function shareDateLine(share: PatientShareSummary): string {
-  const parts = [`Envoyé le ${shareDate(share.created_at)}`];
-  if (share.last_opened_at) parts.push(`consulté le ${shareDate(share.last_opened_at)}`);
-  if (share.revoked_at) parts.push(`révoqué le ${shareDate(share.revoked_at)}`);
-  else if (share.state !== 'expired') parts.push(`expire le ${shareDate(share.expires_at)}`);
+export function shareDateLine(share: PatientShareSummary, opts: { short?: boolean } = {}): string {
+  const at = opts.short ? shareDay : shareDate;
+  const parts = [`Envoyé le ${at(share.created_at)}`];
+  if (share.last_opened_at) parts.push(`consulté le ${at(share.last_opened_at)}`);
+  if (share.revoked_at) parts.push(`révoqué le ${at(share.revoked_at)}`);
+  else if (share.declined_at) parts.push(`refusé le ${at(share.declined_at)}`);
+  // Envoi dans Cary : la réception a lieu à l'envoi, inutile de répéter la même date.
+  else if (share.linked_at && shareDate(share.linked_at) === shareDate(share.created_at)) {
+    /* rien à ajouter */
+  } else if (share.linked_at && share.kind === 'record') parts.push(`dans ses patients depuis le ${at(share.linked_at)}`);
+  else if (share.linked_at) parts.push(`reçue dans Cary le ${at(share.linked_at)}`);
+  else if (share.state !== 'expired') parts.push(opts.short ? `expire le ${at(share.expires_at)}` : `lien valable jusqu’au ${at(share.expires_at)}`);
   return parts.join(' · ');
 }

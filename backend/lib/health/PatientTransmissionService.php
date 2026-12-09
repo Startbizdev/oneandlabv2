@@ -13,6 +13,7 @@ require_once __DIR__ . '/../Validation.php';
 require_once __DIR__ . '/../pharmacy/PharmacyModuleConfig.php';
 require_once __DIR__ . '/../PatientDossierAccess.php';
 require_once __DIR__ . '/../RelativeProfile.php';
+require_once __DIR__ . '/../patient-share/PatientShareFollowUp.php';
 require_once __DIR__ . '/../../models/User.php';
 
 /**
@@ -259,6 +260,10 @@ final class PatientTransmissionService
         }
         if (!PatientDossierAccess::canAccess($this->db, $this->users, $viewer, $patientId)) {
             throw HttpStatusException::forbidden('Accès au dossier refusé');
+        }        // Patient partagé : le destinataire lit les transmissions, seul le soignant qui le suit en écrit.
+        if ($roles === self::WRITE_ROLES
+            && PatientShareFollowUp::isRestrictedViewer($this->db, $viewer, $patientId)) {
+            throw new HttpStatusException('Patient partagé avec vous : consultation seule.', 403, 'SHARED_PATIENT_READ_ONLY');
         }
     }
 

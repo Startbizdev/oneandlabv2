@@ -109,7 +109,11 @@ export function webNotificationRoute(
     case 'patient_transmissions':
       return { path: '/profile', query: { userId: intent.patientId }, hash: '#patient-transmissions' };
     case 'patient_share':
-      return `/partages/${intent.shareId}`;
+      return intent.conversation
+        ? { path: `/partages/${intent.shareId}`, query: { discussion: '1' } }
+        : `/partages/${intent.shareId}`;
+    case 'admin_registrations':
+      return role === 'super_admin' ? '/admin/inscriptions' : null;
     default:
       return null;
   }

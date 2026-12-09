@@ -1,8 +1,12 @@
-import type { PatientShareSummary } from '@oneandlab/shared-constants';
+import type { PatientShareContent, PatientShareSummary } from '@oneandlab/shared-constants';
+import { QueryClient } from '@tanstack/react-query';
 import { ApiRequestError } from '@/lib/errors/api-request-error';
+import * as cache from '../utils/share-cache';
 import { shareClosedReason } from '../api/patient-share.service';
-import { shareDateLine, shareRecipientName } from '../utils/share-labels';
+import { shareDateLine, shareRecipientLine, shareRecipientName } from '../utils/share-labels';
 import { shareFormReady, shareFormSubmitLabel } from '../utils/share-form';
+import { sharedPatientFileId } from '../utils/share-navigation';
+import { opinionStatusLine } from '../components/OpinionRequestCard';
 import { patientShareLinkHref, pendingPatientShareToken } from '@/features/navigation/store/pending-deep-link-store';
 
 jest.mock('@/api/client', () => ({ api: {} }));
@@ -13,6 +17,7 @@ const share: PatientShareSummary = {
   channel: 'whatsapp',
   state: 'pending',
   appointment_id: 'a1',
+  patient_dossier_id: 'p1',
   opinion_request_id: null,
   recipient: { first_name: 'Paul', last_name: 'Martin', profession: 'medecin', profession_label: 'Médecin généraliste', registered: false },
   created_at: '2026-12-08 10:00:00',
@@ -20,12 +25,15 @@ const share: PatientShareSummary = {
   revoked_at: null,
   first_opened_at: null,
   last_opened_at: null,
+  linked_at: null,
+  declined_at: null,
 };
 
 describe('partage patient', () => {
   it('traduit les refus du serveur en motif affichable', () => {
     expect(shareClosedReason(new ApiRequestError('x', 410, 'SHARE_EXPIRED'))).toBe('expired');
     expect(shareClosedReason(new ApiRequestError('x', 410, 'SHARE_REVOKED'))).toBe('revoked');
+    expect(shareClosedReason(new ApiRequestError('x', 410, 'SHARE_DECLINED'))).toBe('declined');
     expect(shareClosedReason(new ApiRequestError('x', 403, 'SHARE_OTHER_RECIPIENT'))).toBe('other');
     expect(shareClosedReason(new ApiRequestError('x', 403, 'FORBIDDEN'))).toBe('patient');
     expect(shareClosedReason(new ApiRequestError('x', 404, 'SHARE_INVALID'))).toBe('invalid');
@@ -33,9 +41,30 @@ describe('partage patient', () => {
   });
 
   it('affiche le destinataire et l’échéance du lien', () => {
-    expect(shareRecipientName(share)).toBe('Paul Martin (Médecin généraliste)');
-    expect(shareDateLine(share)).toMatch(/^Envoyé le .* · expire le /);
+    expect(shareRecipientName(share)).toBe('Paul Martin');
+    expect(shareRecipientLine(share)).toBe('Paul Martin · Médecin généraliste');
+    expect(shareDateLine(share, { short: true })).toMatch(/^Envoyé le \d+ \S+ · expire le /);
+    expect(shareDateLine(share)).toMatch(/^Envoyé le .* · lien valable jusqu’au /);
     expect(shareDateLine({ ...share, state: 'revoked', revoked_at: '2026-12-09 10:00:00' })).toMatch(/révoqué le/);
+    expect(shareDateLine({ ...share, state: 'active', linked_at: '2026-12-08 10:05:00' })).toMatch(/dans ses patients depuis le/);
+    expect(shareDateLine({ ...share, state: 'declined', declined_at: '2026-12-09 10:00:00' })).toMatch(/refusé le/);
+  });
+
+  it('mène le destinataire d’une fiche active directement sur la fiche du patient', () => {
+    const content = { share: { ...share, state: 'active' }, kind: 'record', is_sharer: false, patient_dossier_id: 'p1' } as PatientShareContent;
+    expect(sharedPatientFileId(content, 'pro')).toBe('p1');
+    expect(sharedPatientFileId(content, 'nurse')).toBe('p1');
+    expect(sharedPatientFileId({ ...content, is_sharer: true }, 'pro')).toBeNull();
+    expect(sharedPatientFileId({ ...content, kind: 'opinion' }, 'pro')).toBeNull();
+    expect(sharedPatientFileId({ ...content, share: { ...share, state: 'revoked' } }, 'pro')).toBeNull();
+    expect(sharedPatientFileId(content, 'preleveur')).toBeNull();
+  });
+
+  it('dit où en est une demande d’avis', () => {
+    expect(opinionStatusLine({ answered_at: null, closed_at: null }, true)).toBe('En attente de réponse dans la discussion.');
+    expect(opinionStatusLine({ answered_at: null, closed_at: null }, false)).toBe('Répondez dans la discussion.');
+    expect(opinionStatusLine({ answered_at: '2026-12-08 11:00:00', closed_at: null }, true)).toMatch(/^Réponse reçue le /);
+    expect(opinionStatusLine({ answered_at: '2026-12-08 11:00:00', closed_at: '2026-12-09 09:00:00' }, true)).toMatch(/^Demande close le /);
   });
 
   it('rejoue le bon lien après connexion', () => {
@@ -57,6 +86,12 @@ describe('formulaire de demande d’avis', () => {
   it('exige que le patient soit informé', () => {
     expect(shareFormReady(base)).toBe(true);
     expect(shareFormReady({ ...base, patientInformed: false })).toBe(false);
+  });
+
+  it('accepte un professionnel choisi dans la recherche sans numéro', () => {
+    const empty = { first_name: '', last_name: '', profession: '', phone: '' };
+    expect(shareFormReady({ ...base, recipient: empty })).toBe(false);
+    expect(shareFormReady({ ...base, recipient: empty, pickedRecipientId: 'd1' })).toBe(true);
   });
 
   it('exige un destinataire complet avec un numéro à 10 chiffres', () => {
@@ -86,5 +121,24 @@ describe('inscription lancée depuis un lien de partage', () => {
     expect(pendingPatientShareToken(patientShareLinkHref('opinion', token))).toBe(token);
     expect(pendingPatientShareToken(`/p/rdv/${token}`)).toBeNull();
     expect(pendingPatientShareToken(null)).toBeNull();
+  });
+});
+
+describe('refus de partage : liste Patients', () => {
+  it('masque le patient refusé, demande un rechargement une seule fois puis oublie le masque', () => {
+    const qc = new QueryClient();
+    qc.setQueryData(['patients', 'hub-search', 'pages', ''], {
+      pages: [{ items: [{ id: 'a', patient_id: 'p1' }, { id: 'b', patient_id: 'p2' }] }],
+      pageParams: [0],
+    });
+    cache.dropPatientFromStaffList(qc, 'p1');
+    const data = qc.getQueryData<{ pages: { items: { patient_id: string }[] }[] }>(['patients', 'hub-search', 'pages', '']);
+    expect(data?.pages[0].items.map((i) => i.patient_id)).toEqual(['p2']);
+    expect(cache.isDeclinedPatient('p1')).toBe(true);
+    expect(cache.consumeStaffListRefresh()).toBe(true);
+    expect(cache.consumeStaffListRefresh()).toBe(false);
+    cache.clearDeclinedPatients();
+    expect(cache.isDeclinedPatient('p1')).toBe(false);
+    qc.clear();
   });
 });

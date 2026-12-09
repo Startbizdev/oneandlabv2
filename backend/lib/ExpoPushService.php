@@ -137,7 +137,7 @@ class ExpoPushService
      * @return array<string, string>
      */
     /** Types dont le texte in-app contient un extrait de message : jamais repris dans le push (HDS). */
-    private const MESSAGE_EXCERPT_TYPES = ['conversation_message', 'pharmacy_order_message'];
+    private const MESSAGE_EXCERPT_TYPES = ['conversation_message', 'pharmacy_order_message', 'patient_share_message'];
 
     /** Clés non identifiantes utiles à la navigation de l'appli ; tout le reste (adresse, nom, formulaire…) reste sur le serveur. */
     private const PUSH_DATA_KEYS = ['type', 'scope', 'pharmacy_order_side', 'no_navigate', 'start_date', 'occurred_on', 'filter', 'is_welcome', 'nudge_key'];

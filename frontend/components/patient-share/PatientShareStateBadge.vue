@@ -7,6 +7,6 @@ import { PATIENT_SHARE_STATE_LABELS, type PatientShareState } from '@oneandlab/s
 
 const props = defineProps<{ state: PatientShareState }>();
 const color = computed(() =>
-  ({ pending: 'warning', opened: 'success', expired: 'neutral', revoked: 'error' } as const)[props.state],
+  ({ pending: 'warning', opened: 'success', active: 'success', expired: 'neutral', revoked: 'error', declined: 'error' } as const)[props.state],
 );
 </script>

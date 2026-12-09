@@ -73,3 +73,37 @@ function applyMigration141RegistrationInvitedViaShare(PDO $pdo, string $migratio
 
     return 'Migration 141 applied: registration requests remember the share that invited them.';
 }
+
+/**
+ * Migration 142 : patient partagé ajouté à « Mes patients », refus, partage depuis la fiche, discussion rattachée
+ * au partage, clôture d'une demande d'avis. Chaque instruction n'est jouée que si son effet manque.
+ */
+function applyMigration142PatientShareFollowUp(PDO $pdo, string $migrationsDir): string
+{
+    $columnType = static function (string $table, string $column) use ($pdo): ?string {
+        $stmt = $pdo->prepare('SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?');
+        $stmt->execute([$table, $column]);
+        $type = $stmt->fetchColumn();
+
+        return $type === false ? null : (string) $type;
+    };
+    $done = [
+        'patient_professional_access' => str_contains((string) $columnType('patient_professional_access', 'source'), 'patient_share'),
+        'patient_shares' => $columnType('patient_shares', 'linked_at') !== null,
+        'patient_share_events' => str_contains((string) $columnType('patient_share_events', 'event'), 'opinion_closed'),
+        'appointment_conversation_messages' => $columnType('appointment_conversation_messages', 'patient_share_id') !== null,
+        'opinion_requests' => $columnType('opinion_requests', 'closed_at') !== null,
+    ];
+    if (!in_array(false, $done, true)) {
+        return 'Migration 142 verified: shared patients follow-up columns present.';
+    }
+    $sql = (string) preg_replace('/^\s*--.*$/m', '', readMigrationSql($migrationsDir, '142_patient_share_follow_up.sql'));
+    foreach (array_filter(array_map('trim', explode(';', $sql))) as $statement) {
+        if (!preg_match('/^ALTER TABLE (\w+)/', $statement, $m) || ($done[$m[1]] ?? false)) {
+            continue;
+        }
+        $pdo->exec($statement);
+    }
+
+    return 'Migration 142 applied: shared patients join the recipient list, share conversation, opinion closing.';
+}

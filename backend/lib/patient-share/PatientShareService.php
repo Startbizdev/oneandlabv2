@@ -10,28 +10,40 @@ require_once __DIR__ . '/../appointments/AppointmentDetailAccess.php';
 require_once __DIR__ . '/../users/UserIdentityLookup.php';
 require_once __DIR__ . '/PatientShareAudit.php';
 require_once __DIR__ . '/PatientShareProfiles.php';
+require_once __DIR__ . '/PatientShareFollowUp.php';
+require_once __DIR__ . '/../RelativeProfile.php';
 
 /**
  * Partage d'une fiche patient ou d'une demande d'avis avec un professionnel.
  *
  * Lien personnel : un jeton aléatoire par destinataire (seul son SHA-256 est stocké), valable 7 jours,
- * révocable, réouvrable tant qu'il est valide. Le premier compte professionnel qui l'ouvre en devient
- * le destinataire ; tout autre compte est refusé. Aucune donnée patient dans l'URL.
+ * révocable. Le premier compte professionnel qui l'ouvre en devient le destinataire ; tout autre compte est
+ * refusé. Aucune donnée patient dans l'URL. Une fois rattachée au destinataire, la fiche entre dans
+ * « Mes patients » (PatientShareFollowUp) et le partage reste actif jusqu'à révocation ou refus.
  */
 final class PatientShareService
 {
     public const TTL_DAYS = 7;
-    /** Rôles qui partagent et qui reçoivent un partage. */
+    /** Rôles qui partagent. */
     public const PRO_ROLES = ['nurse', 'pro', 'preleveur'];
+    /** Rôles qui reçoivent un partage : médecins et autres pros, infirmiers. */
+    public const RECIPIENT_ROLES = ['nurse', 'pro'];
 
     private PatientShareAudit $audit;
     private PatientShareProfiles $profiles;
+    private PatientShareFollowUp $followUp;
 
     public function __construct(private PDO $db, private ?Crypto $crypto = null)
     {
         $this->crypto ??= new Crypto();
         $this->audit = new PatientShareAudit($db);
         $this->profiles = new PatientShareProfiles($db, $this->crypto);
+        $this->followUp = new PatientShareFollowUp($db, $this->audit);
+    }
+
+    public function followUp(): PatientShareFollowUp
+    {
+        return $this->followUp;
     }
 
     public function profiles(): PatientShareProfiles
@@ -56,7 +68,8 @@ final class PatientShareService
 
     /**
      * @param array<string, mixed> $user
-     * @param array<string, mixed> $input appointment_id, kind, opinion_request_id, recipient{first_name,last_name,profession,phone}, recipient_profile_id, patient_informed
+     * @param array<string, mixed> $input appointment_id ou patient_id (fiche), kind, opinion_request_id,
+     *        recipient{first_name,last_name,profession,phone}, recipient_profile_id, recipient_source (phone|search), patient_informed
      * @return array{share: array<string, mixed>, token: ?string, path: ?string, whatsapp: ?array{text: string, url: string}}
      */
     public function create(array $user, array $input): array
@@ -74,63 +87,78 @@ final class PatientShareService
         $opinionId = null;
         if ($kind === 'opinion') {
             $opinionId = trim((string) ($input['opinion_request_id'] ?? ''));
-            $stmt = $this->db->prepare('SELECT appointment_id FROM opinion_requests WHERE id = ? AND requester_id = ?');
+            $stmt = $this->db->prepare('SELECT appointment_id, patient_dossier_id FROM opinion_requests WHERE id = ? AND requester_id = ?');
             $stmt->execute([$opinionId, $sharerId]);
-            $appointmentId = (string) ($stmt->fetchColumn() ?: '');
-            if ($appointmentId === '') {
+            $request = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$request) {
                 throw HttpStatusException::notFound('Demande d\'avis introuvable');
             }
+            $subject = $this->accessibleSubject($user, ['appointment_id' => $request['appointment_id'], 'patient_id' => $request['patient_dossier_id']]);
         } else {
-            $appointmentId = trim((string) ($input['appointment_id'] ?? ''));
+            $subject = $this->accessibleSubject($user, $input);
         }
-        $appointment = $this->accessibleAppointment($user, $appointmentId);
 
         $recipient = is_array($input['recipient'] ?? null) ? $input['recipient'] : [];
-        $profession = (string) ($recipient['profession'] ?? '');
-        if (!isset(PatientShareProfiles::PROFESSIONS[$profession])) {
-            throw new HttpStatusException('Profession du destinataire invalide', 422, 'INVALID_PROFESSION');
-        }
-        $first = self::cleanName($recipient['first_name'] ?? '');
-        $last = self::cleanName($recipient['last_name'] ?? '');
-        if ($first === '' || $last === '') {
-            throw new HttpStatusException('Nom et prénom du destinataire requis', 422, 'RECIPIENT_NAME_REQUIRED');
-        }
-        $phone = UserIdentityLookup::normalizeFrenchPatientPhoneDigits((string) ($recipient['phone'] ?? ''));
-        if ($phone === null) {
-            throw new HttpStatusException('Numéro de téléphone invalide (format français)', 422, 'INVALID_PHONE');
-        }
-
-        // Destinataire inscrit, confirmé par le soignant après la recherche par numéro.
         $recipientProfileId = trim((string) ($input['recipient_profile_id'] ?? ''));
-        if ($recipientProfileId !== '') {
-            $match = $this->registeredProByPhone($phone, $sharerId);
-            if ($match === null || $match['id'] !== $recipientProfileId) {
-                throw new HttpStatusException('Destinataire introuvable pour ce numéro', 422, 'RECIPIENT_MISMATCH');
+        if (($input['recipient_source'] ?? '') === 'search' && $recipientProfileId !== '') {
+            // Destinataire choisi dans la recherche par nom, prénom ou profession : identité tirée de son compte.
+            $found = $this->registeredRecipient($recipientProfileId, $sharerId);
+            if ($found === null) {
+                throw new HttpStatusException('Destinataire introuvable', 422, 'RECIPIENT_MISMATCH');
             }
+            [$first, $last, $profession, $phone] = [$found['first_name'], $found['last_name'], $found['profession'], null];
+        } else {
+            $profession = (string) ($recipient['profession'] ?? '');
+            if (!isset(PatientShareProfiles::PROFESSIONS[$profession])) {
+                throw new HttpStatusException('Profession du destinataire invalide', 422, 'INVALID_PROFESSION');
+            }
+            $first = self::cleanName($recipient['first_name'] ?? '');
+            $last = self::cleanName($recipient['last_name'] ?? '');
+            if ($first === '' || $last === '') {
+                throw new HttpStatusException('Nom et prénom du destinataire requis', 422, 'RECIPIENT_NAME_REQUIRED');
+            }
+            $phone = UserIdentityLookup::normalizeFrenchPatientPhoneDigits((string) ($recipient['phone'] ?? ''));
+            if ($phone === null) {
+                throw new HttpStatusException('Numéro de téléphone invalide (format français)', 422, 'INVALID_PHONE');
+            }
+            // Destinataire inscrit, confirmé par le soignant après la recherche par numéro.
+            if ($recipientProfileId !== '') {
+                $match = $this->registeredProByPhone($phone, $sharerId);
+                if ($match === null || $match['id'] !== $recipientProfileId) {
+                    throw new HttpStatusException('Destinataire introuvable pour ce numéro', 422, 'RECIPIENT_MISMATCH');
+                }
+            }
+        }
+        if ($kind === 'record' && $recipientProfileId !== '' && $this->hasActiveRecordShare($subject['dossier_id'], $recipientProfileId)) {
+            throw new HttpStatusException('Cette fiche est déjà partagée avec ce professionnel.', 409, 'ALREADY_SHARED');
         }
         $channel = $recipientProfileId !== '' ? 'in_app' : 'whatsapp';
         $token = $channel === 'whatsapp' ? self::newToken() : null;
 
         $id = Uuid::v4();
         $enc = fn (string $v): array => $this->crypto->encryptField($v);
-        [$fe, $le, $pe] = [$enc($first), $enc($last), $enc($phone)];
+        [$fe, $le] = [$enc($first), $enc($last)];
+        $pe = $phone !== null ? $enc($phone) : ['encrypted' => null, 'dek' => null];
         $this->db->prepare('
             INSERT INTO patient_shares (
-                id, kind, sharer_id, appointment_id, patient_id, relative_id, opinion_request_id, channel,
+                id, kind, sharer_id, appointment_id, patient_id, relative_id, patient_dossier_id, opinion_request_id, channel,
                 recipient_profile_id, recipient_first_name_encrypted, recipient_first_name_dek,
                 recipient_last_name_encrypted, recipient_last_name_dek, recipient_profession,
                 recipient_phone_encrypted, recipient_phone_dek, recipient_phone_hash, token_hash,
                 patient_informed_at, expires_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), DATE_ADD(NOW(), INTERVAL ' . self::TTL_DAYS . ' DAY))
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), DATE_ADD(NOW(), INTERVAL ' . self::TTL_DAYS . ' DAY))
         ')->execute([
-            $id, $kind, $sharerId, $appointment['id'], $appointment['patient_id'], $appointment['relative_id'] ?: null, $opinionId, $channel,
+            $id, $kind, $sharerId, $subject['appointment_id'], $subject['patient_id'], $subject['relative_id'], $subject['dossier_id'], $opinionId, $channel,
             $recipientProfileId !== '' ? $recipientProfileId : null, $fe['encrypted'], $fe['dek'],
             $le['encrypted'], $le['dek'], $profession,
-            $pe['encrypted'], $pe['dek'], UserIdentityLookup::patientPhoneDigitsHash($phone), $token !== null ? self::hashToken($token) : null,
+            $pe['encrypted'], $pe['dek'], $phone !== null ? UserIdentityLookup::patientPhoneDigitsHash($phone) : null, $token !== null ? self::hashToken($token) : null,
         ]);
         $this->audit->record($id, 'created', $sharerId, (string) $user['role']);
         $row = $this->load($id);
         if ($channel === 'in_app' && $row !== null) {
+            // Destinataire déjà inscrit : la fiche entre tout de suite dans « Mes patients ».
+            $this->followUp->link($row, $recipientProfileId, $this->roleOf($recipientProfileId));
+            $row = $this->load($id) ?? $row;
             require_once __DIR__ . '/PatientShareNotifier.php';
             (new PatientShareNotifier($this->db, $this))->notifyRecipient($row);
         }
@@ -141,7 +169,7 @@ final class PatientShareService
             'share' => $this->summary($row),
             'token' => $token,
             'path' => $path,
-            'whatsapp' => $path !== null ? $this->whatsappInvite($kind, $sharerId, $appointment, $opinionId, $profession, $first, $last, $phone, $path) : null,
+            'whatsapp' => $path !== null && $phone !== null ? $this->whatsappInvite($kind, $sharerId, $subject, $opinionId, $profession, $first, $last, $phone, $path) : null,
         ];
     }
 
@@ -192,9 +220,9 @@ final class PatientShareService
         if ($hash === null) {
             return null;
         }
-        $in = implode(',', array_fill(0, count(self::PRO_ROLES), '?'));
+        $in = implode(',', array_fill(0, count(self::RECIPIENT_ROLES), '?'));
         $stmt = $this->db->prepare("SELECT id FROM profiles WHERE phone_digits_hash = ? AND role IN ($in) AND id <> ? LIMIT 1");
-        $stmt->execute([$hash, ...self::PRO_ROLES, $excludeId]);
+        $stmt->execute([$hash, ...self::RECIPIENT_ROLES, $excludeId]);
         $id = $stmt->fetchColumn();
 
         return $id ? ['id' => (string) $id, 'label' => $this->profiles->sharerLabel((string) $id)] : null;
@@ -225,14 +253,42 @@ final class PatientShareService
         if ($row['revoked_at'] === null) {
             $this->db->prepare('UPDATE patient_shares SET revoked_at = NOW() WHERE id = ? AND revoked_at IS NULL')->execute([$shareId]);
             $this->audit->record($shareId, 'revoked', (string) $user['user_id'], (string) $user['role']);
+            if ($row['declined_at'] === null) {
+                $this->followUp->unlink($row);
+            }
         }
 
         return $this->summary($this->load($shareId), true);
     }
 
     /**
-     * Journal de traçabilité d'un partage : qui a partagé, à qui, quand, qui a consulté, révocations.
-     * Réservé à celui qui a partagé et à l'administration.
+     * Refus par le destinataire : le patient sort de sa liste, la discussion se ferme, celui qui a partagé est prévenu.
+     * @param array<string, mixed> $user
+     */
+    public function decline(array $user, string $shareId): array
+    {
+        $row = $this->load($shareId);
+        $uid = (string) ($user['user_id'] ?? '');
+        if ($row === null || $uid === '' || $row['recipient_profile_id'] !== $uid) {
+            throw HttpStatusException::notFound('Partage introuvable');
+        }
+        if ($row['revoked_at'] !== null) {
+            throw new HttpStatusException('Ce partage a été révoqué.', 410, 'SHARE_REVOKED');
+        }
+        if ($row['declined_at'] === null) {
+            $this->db->prepare('UPDATE patient_shares SET declined_at = NOW() WHERE id = ? AND declined_at IS NULL')->execute([$shareId]);
+            $this->audit->record($shareId, 'declined', $uid, (string) $user['role']);
+            $this->followUp->unlink($row);
+            require_once __DIR__ . '/PatientShareNotifier.php';
+            (new PatientShareNotifier($this->db, $this))->notifySharerDeclined($row);
+        }
+
+        return $this->summary($this->load($shareId));
+    }
+
+    /**
+     * Journal de traçabilité d'un partage : qui a partagé, à qui, quand, ajout à la liste, consultations,
+     * révocation ou refus. Visible des deux professionnels du partage et de l'administration.
      * @param array<string, mixed> $user
      * @return array{share: array<string, mixed>, sharer: string, events: list<array<string, mixed>>}
      */
@@ -240,7 +296,8 @@ final class PatientShareService
     {
         $row = $this->load($shareId);
         $isAdmin = ($user['role'] ?? '') === 'super_admin';
-        if ($row === null || (!$isAdmin && $row['sharer_id'] !== ($user['user_id'] ?? ''))) {
+        $uid = (string) ($user['user_id'] ?? '');
+        if ($row === null || (!$isAdmin && $row['sharer_id'] !== $uid && $row['recipient_profile_id'] !== $uid)) {
             throw HttpStatusException::notFound('Partage introuvable');
         }
         $labels = [];
@@ -277,7 +334,7 @@ final class PatientShareService
         }
         $state = self::state($row);
         $this->audit->recordLinkViewed((string) $row['id']);
-        if ($state === 'revoked' || $state === 'expired') {
+        if (in_array($state, ['revoked', 'expired', 'declined'], true)) {
             return ['state' => $state];
         }
 
@@ -335,13 +392,19 @@ final class PatientShareService
         if ($row['sharer_id'] === $uid) {
             return $row;
         }
-        $this->requireProRole($user);
+        if (!in_array((string) ($user['role'] ?? ''), self::RECIPIENT_ROLES, true)) {
+            throw HttpStatusException::forbidden('Partage réservé aux médecins, infirmiers et professionnels de santé');
+        }
         $state = self::state($row);
-        if ($state === 'revoked' || $state === 'expired') {
+        if (in_array($state, ['revoked', 'expired', 'declined'], true)) {
             throw new HttpStatusException(
-                $state === 'revoked' ? 'Ce partage a été révoqué.' : 'Ce lien a expiré.',
+                match ($state) {
+                    'revoked' => 'Ce partage a été révoqué.',
+                    'declined' => 'Vous avez refusé ce partage.',
+                    default => 'Ce lien a expiré.',
+                },
                 410,
-                $state === 'revoked' ? 'SHARE_REVOKED' : 'SHARE_EXPIRED'
+                'SHARE_' . strtoupper($state)
             );
         }
         if ($row['recipient_profile_id'] !== null && $row['recipient_profile_id'] !== $uid) {
@@ -358,8 +421,13 @@ final class PatientShareService
         $this->db->prepare('UPDATE patient_shares SET first_opened_at = COALESCE(first_opened_at, NOW()), last_opened_at = NOW() WHERE id = ?')
             ->execute([$shareId]);
         $this->audit->record($shareId, 'opened', $uid, (string) $user['role']);
+        $fresh = $this->load($shareId) ?? $row;
+        if ($fresh['linked_at'] === null) {
+            $this->followUp->link($fresh, $uid, (string) $user['role']);
+            $fresh = $this->load($shareId) ?? $fresh;
+        }
 
-        return $this->load($shareId) ?? $row;
+        return $fresh;
     }
 
     /**
@@ -369,12 +437,7 @@ final class PatientShareService
      */
     public function recordContent(array $share): array
     {
-        $apt = $this->db->prepare('SELECT id, patient_id, relative_id, address_encrypted, address_dek FROM appointments WHERE id = ?');
-        $apt->execute([(string) $share['appointment_id']]);
-        $appointment = $apt->fetch(PDO::FETCH_ASSOC) ?: [
-            'patient_id' => $share['patient_id'], 'relative_id' => $share['relative_id'], 'address_encrypted' => null, 'address_dek' => null,
-        ];
-        $person = $this->profiles->beneficiary($appointment);
+        $person = $this->profiles->beneficiary($this->subjectOfShare($share));
 
         return [
             'first_name' => $person['first_name'],
@@ -450,12 +513,28 @@ final class PatientShareService
         if ($row['revoked_at'] !== null) {
             return 'revoked';
         }
+        if (($row['declined_at'] ?? null) !== null) {
+            return 'declined';
+        }
+        // Rattaché au destinataire : actif jusqu'à révocation ou refus (le délai de 7 jours ne vaut que pour le lien).
+        if (($row['linked_at'] ?? null) !== null) {
+            return 'active';
+        }
         // Comparaison faite par MySQL (même horloge que expires_at), voir is_expired dans les SELECT.
         if ((int) ($row['is_expired'] ?? 0) === 1) {
             return 'expired';
         }
 
         return $row['first_opened_at'] !== null ? 'opened' : 'pending';
+    }
+
+    /**
+     * Partage en cours (lien valide ou rattaché) : ni révoqué, ni refusé, ni expiré avant rattachement.
+     * @param array<string, mixed> $row
+     */
+    public static function isLive(array $row): bool
+    {
+        return in_array(self::state($row), ['pending', 'opened', 'active'], true);
     }
 
     /**
@@ -472,7 +551,8 @@ final class PatientShareService
             'kind' => (string) $row['kind'],
             'channel' => (string) $row['channel'],
             'state' => self::state($row),
-            'appointment_id' => (string) $row['appointment_id'],
+            'appointment_id' => $row['appointment_id'] !== null ? (string) $row['appointment_id'] : null,
+            'patient_dossier_id' => $row['patient_dossier_id'] ?? null,
             'opinion_request_id' => $row['opinion_request_id'],
             'recipient' => [
                 'first_name' => $this->profiles->decrypt($row['recipient_first_name_encrypted'], $row['recipient_first_name_dek']),
@@ -486,17 +566,24 @@ final class PatientShareService
             'revoked_at' => $row['revoked_at'],
             'first_opened_at' => $row['first_opened_at'],
             'last_opened_at' => $row['last_opened_at'],
+            'linked_at' => $row['linked_at'] ?? null,
+            'declined_at' => $row['declined_at'] ?? null,
         ];
         if ($row['kind'] === 'opinion' && $row['opinion_request_id'] !== null) {
-            $answered = $this->db->prepare('SELECT answered_at FROM opinion_requests WHERE id = ?');
+            $answered = $this->db->prepare('SELECT answered_at, closed_at FROM opinion_requests WHERE id = ?');
             $answered->execute([$row['opinion_request_id']]);
-            $out['answered_at'] = $answered->fetchColumn() ?: null;
+            $req = $answered->fetch(PDO::FETCH_ASSOC) ?: [];
+            $out['answered_at'] = $req['answered_at'] ?? null;
+            $out['closed_at'] = $req['closed_at'] ?? null;
+        }
+        if ($row['recipient_profile_id'] !== null) {
+            $out['recipient']['label'] = $this->profiles->sharerLabel((string) $row['recipient_profile_id']);
         }
         if ($withPatient) {
             $person = $this->profiles->beneficiary([
                 'patient_id' => $row['patient_id'], 'relative_id' => $row['relative_id'], 'address_encrypted' => null, 'address_dek' => null,
             ]);
-            $out['patient'] = ['first_name' => $person['first_name'], 'last_name' => $person['last_name']];
+            $out['patient'] =['first_name' => $person['first_name'], 'last_name' => $person['last_name']];
         }
 
         return $out;
@@ -521,6 +608,136 @@ final class PatientShareService
         $stmt->execute([$ctx['id']]);
 
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: throw HttpStatusException::notFound('Rendez-vous introuvable');
+    }
+
+    /**
+     * Personne concernée par un partage, depuis un RDV (appointment_id) ou la fiche patient (patient_id).
+     *
+     * @param array<string, mixed> $user
+     * @param array<string, mixed> $input
+     * @return array{appointment_id: ?string, patient_id: string, relative_id: ?string, dossier_id: string, address_encrypted: mixed, address_dek: mixed}
+     */
+    public function accessibleSubject(array $user, array $input): array
+    {
+        $appointmentId = trim((string) ($input['appointment_id'] ?? ''));
+        if ($appointmentId !== '') {
+            $appointment = $this->accessibleAppointment($user, $appointmentId);
+            $relativeId = $appointment['relative_id'] ?: null;
+
+            return [
+                'appointment_id' => (string) $appointment['id'],
+                'patient_id' => (string) $appointment['patient_id'],
+                'relative_id' => $relativeId,
+                'dossier_id' => $this->followUp->dossierId((string) $appointment['patient_id'], $relativeId),
+                'address_encrypted' => $appointment['address_encrypted'],
+                'address_dek' => $appointment['address_dek'],
+            ];
+        }
+        $dossierId = trim((string) ($input['patient_id'] ?? ''));
+        if (!Validation::uuid($dossierId) || $dossierId === ($user['user_id'] ?? '')) {
+            throw HttpStatusException::notFound('Patient introuvable');
+        }
+        require_once __DIR__ . '/../../models/User.php';
+        if (!(new User())->canStaffViewPatientProfile((string) $user['user_id'], (string) $user['role'], $dossierId)) {
+            throw HttpStatusException::notFound('Patient introuvable');
+        }
+        if (PatientShareFollowUp::isRestricted($this->db, (string) $user['user_id'], $dossierId)) {
+            throw new HttpStatusException('Patient partagé avec vous : seul le soignant qui le suit peut le partager.', 403, 'SHARED_PATIENT_NO_RESHARE');
+        }
+        $relative = RelativeProfile::resolve($this->db, $dossierId);
+        $address = $this->db->prepare('SELECT address_encrypted, address_dek FROM profiles WHERE id = ? AND role = ?');
+        $address->execute([$dossierId, 'patient']);
+        $addr = $address->fetch(PDO::FETCH_ASSOC);
+        if ($addr === false) {
+            throw HttpStatusException::notFound('Patient introuvable');
+        }
+
+        return [
+            'appointment_id' => null,
+            'patient_id' => $relative !== null ? $relative['owner_id'] : $dossierId,
+            'relative_id' => $relative['relative_id'] ?? null,
+            'dossier_id' => $dossierId,
+            'address_encrypted' => $addr['address_encrypted'] ?? null,
+            'address_dek' => $addr['address_dek'] ?? null,
+        ];
+    }
+
+    /**
+     * Personne d'un partage (adresse du RDV, sinon celle de la fiche) pour PatientShareProfiles::beneficiary.
+     * @param array<string, mixed> $share
+     * @return array<string, mixed>
+     */
+    public function subjectOfShare(array $share): array
+    {
+        if (!empty($share['appointment_id'])) {
+            $apt = $this->db->prepare('SELECT patient_id, relative_id, address_encrypted, address_dek FROM appointments WHERE id = ?');
+            $apt->execute([(string) $share['appointment_id']]);
+            $row = $apt->fetch(PDO::FETCH_ASSOC);
+            if ($row) {
+                return $row;
+            }
+        }
+        $addr = [];
+        if (!empty($share['patient_dossier_id'])) {
+            $stmt = $this->db->prepare('SELECT address_encrypted, address_dek FROM profiles WHERE id = ?');
+            $stmt->execute([(string) $share['patient_dossier_id']]);
+            $addr = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+        }
+
+        return [
+            'patient_id' => $share['patient_id'],
+            'relative_id' => $share['relative_id'],
+            'address_encrypted' => $addr['address_encrypted'] ?? null,
+            'address_dek' => $addr['address_dek'] ?? null,
+        ];
+    }
+
+    /**
+     * Professionnel inscrit choisi par la recherche : prénom, nom et profession tirés de son compte.
+     * @return array{first_name: string, last_name: string, profession: string}|null
+     */
+    public function registeredRecipient(string $profileId, string $excludeId): ?array
+    {
+        if (!Validation::uuid($profileId) || $profileId === $excludeId) {
+            return null;
+        }
+        $in = implode(',', array_fill(0, count(self::RECIPIENT_ROLES), '?'));
+        $stmt = $this->db->prepare("SELECT role, emploi, first_name_encrypted, first_name_dek, last_name_encrypted, last_name_dek FROM profiles WHERE id = ? AND role IN ($in) LIMIT 1");
+        $stmt->execute([$profileId, ...self::RECIPIENT_ROLES]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            return null;
+        }
+
+        return [
+            'first_name' => $this->profiles->decrypt($row['first_name_encrypted'], $row['first_name_dek']),
+            'last_name' => $this->profiles->decrypt($row['last_name_encrypted'], $row['last_name_dek']),
+            'profession' => PatientShareProfiles::professionKeyFor((string) $row['role'], (string) ($row['emploi'] ?? '')),
+        ];
+    }
+
+    private function hasActiveRecordShare(string $dossierId, string $recipientId): bool
+    {
+        $stmt = $this->db->prepare("
+            SELECT *, (expires_at <= NOW()) AS is_expired FROM patient_shares
+            WHERE patient_dossier_id = ? AND recipient_profile_id = ? AND kind = 'record'
+        ");
+        $stmt->execute([$dossierId, $recipientId]);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            if (self::isLive($row)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function roleOf(string $profileId): string
+    {
+        $stmt = $this->db->prepare('SELECT role FROM profiles WHERE id = ?');
+        $stmt->execute([$profileId]);
+
+        return (string) ($stmt->fetchColumn() ?: '');
     }
 
     /** @param array<string, mixed> $user */

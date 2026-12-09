@@ -142,8 +142,18 @@ class MedicalDocumentAccess
             return self::userHasAppointmentDocumentAccess($db, $user, $document)
                 || self::userCanViewViaPharmacyOrder($db, $user, $documentId);
         }
+        if (($document['document_type'] ?? '') === 'conversation_attachment') {
+            // Pièce jointe de la discussion d'un partage entre professionnels (ni RDV ni patient).
+            require_once __DIR__ . '/patient-share/PatientShareConversation.php';
+            if (PatientShareConversation::canReadAttachment($db, $user, $documentId)) {
+                return true;
+            }
+        }
 
         $owner = self::resolveProfileDocumentOwner($db, $documentId);
+        if ($owner !== null && self::isMaskedForShareRecipient($db, $user, $owner, (string) ($document['document_type'] ?? ''))) {
+            return false;
+        }
         if ($owner !== null && self::userCanAccessProfileDocumentOwner($db, $user, $owner)) {
             return true;
         }
@@ -176,6 +186,24 @@ class MedicalDocumentAccess
 
         return $owner !== null
             && PharmacyOrderAccess::profileDocumentsReadTarget($db, $user, $owner['patient_id'], $owner['relative_id']) !== null;
+    }
+
+    /**
+     * Carte Vitale, mutuelle et autres documents administratifs : masqués au destinataire d'un partage de fiche.
+     *
+     * @param array{patient_id: string, relative_id: string|null} $owner
+     */
+    private static function isMaskedForShareRecipient(PDO $db, array $user, array $owner, string $documentType): bool
+    {
+        require_once __DIR__ . '/patient-share/PatientShareFollowUp.php';
+        if (!in_array($documentType, PatientShareFollowUp::MASKED_DOCUMENT_TYPES, true)) {
+            return false;
+        }
+        $dossierId = $owner['relative_id'] === null
+            ? $owner['patient_id']
+            : self::subjectDossierId($db, $owner['patient_id'], $owner['relative_id']);
+
+        return $dossierId !== null && PatientShareFollowUp::isRestrictedViewer($db, $user, $dossierId);
     }
 
     /**

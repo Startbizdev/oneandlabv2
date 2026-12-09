@@ -21,13 +21,13 @@
         variant="outline"
         color="neutral"
         size="md"
-        leading-icon="i-lucide-share-2"
+        leading-icon="i-lucide-user-round-plus"
         block
-        class="min-w-0 w-full justify-center font-medium [&_span.iconify]:size-4"
+        class="min-w-0 w-full justify-center [&_span.iconify]:size-4"
         :loading="loading"
         :disabled="!appointmentId || loading"
       >
-        Partager
+        Proposer à un confrère
       </UButton>
     </UDropdownMenu>
   </div>

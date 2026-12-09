@@ -68,6 +68,9 @@ class Auth
         $existingUser = $userModel->findByEmailHash($emailHash);
 
         if (!$existingUser) {
+            // Inscription professionnelle pas encore validée : le dire dès la saisie de l'e-mail.
+            $this->throwIfRegistrationPending($emailHash);
+
             return ['exists' => false];
         }
 
@@ -108,6 +111,7 @@ class Auth
 
         if (!$existingUser) {
             if (!$autoCreate) {
+                $this->throwIfRegistrationPending($emailHash);
                 throw new DomainException('Aucun compte trouvé avec cet email');
             }
             // Créer un nouvel utilisateur (patient par défaut) — uniquement pour le flow guest-to-user
@@ -323,6 +327,24 @@ class Auth
     /**
      * Connexion par email + mot de passe.
      */
+    /**
+     * Professionnel inscrit, compte pas encore validé par l'administration (aucun compte créé avant validation) :
+     * message explicite au lieu de « identifiants incorrects », sans aucun contenu.
+     */
+    private function throwIfRegistrationPending(string $emailHash): void
+    {
+        try {
+            $stmt = $this->db->prepare("SELECT 1 FROM registration_requests WHERE email_hash = ? AND status = 'pending' LIMIT 1");
+            $stmt->execute([$emailHash]);
+            $pending = $stmt->fetchColumn() !== false;
+        } catch (PDOException) {
+            return;
+        }
+        if ($pending) {
+            throw new DomainException('Votre compte est en cours de validation. Un e-mail vous préviendra.');
+        }
+    }
+
     public function loginWithPassword(string $email, string $password): array
     {
         if (!Validation::email($email)) {
@@ -335,6 +357,7 @@ class Auth
 
         if (!$existingUser) {
             $this->logLoginFailed(null, 'password_user_not_found');
+            $this->throwIfRegistrationPending($emailHash);
             throw new DomainException('Email ou mot de passe incorrect');
         }
 

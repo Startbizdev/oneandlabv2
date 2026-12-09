@@ -11,6 +11,7 @@ require_once __DIR__ . '/../../lib/DbSchemaCache.php';
 require_once __DIR__ . '/../../lib/AppointmentListPayload.php';
 require_once __DIR__ . '/../../lib/MedicalDocumentAccess.php';
 require_once __DIR__ . '/../../lib/RelativeProfile.php';
+require_once __DIR__ . '/../../lib/patient-share/PatientShareFollowUp.php';
 require_once __DIR__ . '/../../models/User.php';
 require_once __DIR__ . '/../../models/Appointment.php';
 
@@ -79,6 +80,11 @@ function patientHistoryHasAccess(PDO $db, array $user, string $dossierId): bool
     $role = (string) ($user['role'] ?? '');
     $userId = (string) ($user['user_id'] ?? '');
     if ($role === 'super_admin') {
+        return true;
+    }
+
+    // Patient partagé par un confrère : le destinataire consulte le suivi (rendez-vous, documents de soin).
+    if (PatientShareFollowUp::isRestrictedViewer($db, $user, $dossierId)) {
         return true;
     }
 
@@ -155,7 +161,9 @@ function patientHistoryScopeFilter(PDO $db, string $role, string $userId): array
     return [' AND 1 = 0', []];
 }
 
-[$scopeSql, $scopeParams] = patientHistoryScopeFilter($db, $role, $userId);
+[$scopeSql, $scopeParams] = PatientShareFollowUp::isRestrictedViewer($db, $user, $dossierId)
+    ? ['', []]
+    : patientHistoryScopeFilter($db, $role, $userId);
 
 $hasRelativeColumn = DbSchemaCache::tableHasColumn($db, 'appointments', 'relative_id');
 $hasPatientRelativesTable = DbSchemaCache::tableExists($db, 'patient_relatives');
@@ -231,7 +239,7 @@ if ($ids !== []) {
         SELECT id, appointment_id, file_name, file_size, mime_type, document_type, created_at
         FROM medical_documents
         WHERE appointment_id IN ($placeholders)
-        AND document_type = 'resultats'
+        AND document_type IN ('resultats', 'ordonnance')
         ORDER BY created_at DESC
     ");
     $docStmt->execute($ids);
@@ -240,7 +248,8 @@ if ($ids !== []) {
         if ($aptId === '') {
             continue;
         }
-        $resultsByAppointment[$aptId][] = [
+        $bucket = $doc['document_type'] === 'ordonnance' ? 'ordonnances' : 'resultats';
+        $resultsByAppointment[$aptId][$bucket][] = [
             'id' => $doc['id'],
             'file_name' => $doc['file_name'],
             'file_size' => isset($doc['file_size']) ? (int) $doc['file_size'] : 0,
@@ -253,7 +262,8 @@ if ($ids !== []) {
 
 foreach ($data as &$row) {
     $id = (string) ($row['id'] ?? '');
-    $row['resultats'] = $resultsByAppointment[$id] ?? [];
+    $row['resultats'] = $resultsByAppointment[$id]['resultats'] ?? [];
+    $row['ordonnances'] = $resultsByAppointment[$id]['ordonnances'] ?? [];
 }
 unset($row);
 

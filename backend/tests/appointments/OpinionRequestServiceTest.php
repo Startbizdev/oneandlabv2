@@ -10,6 +10,8 @@ require_once __DIR__ . '/../fixtures/TestFixtures.php';
 require_once __DIR__ . '/../fixtures/RestoresPatientIdentity.php';
 require_once __DIR__ . '/../../lib/patient-share/OpinionRequestService.php';
 require_once __DIR__ . '/../../lib/patient-share/PatientShareContent.php';
+require_once __DIR__ . '/../../lib/patient-share/PatientShareConversation.php';
+require_once __DIR__ . '/../../models/User.php';
 
 /**
  * Demande d'avis : motif et urgence contrôlés, identité réduite côté destinataire, photos chiffrées
@@ -37,6 +39,7 @@ final class OpinionRequestServiceTest extends TestCase
         if ($this->db !== null && $this->appointmentId !== null) {
             $this->db->prepare('DELETE FROM opinion_request_photos WHERE opinion_request_id IN (SELECT id FROM opinion_requests WHERE appointment_id = ?)')->execute([$this->appointmentId]);
             $this->db->prepare('DELETE FROM opinion_requests WHERE appointment_id = ?')->execute([$this->appointmentId]);
+            $this->db->prepare('DELETE FROM appointment_conversation_messages WHERE patient_share_id IN (SELECT id FROM patient_shares WHERE appointment_id = ?)')->execute([$this->appointmentId]);
             $this->db->prepare('DELETE FROM patient_shares WHERE appointment_id = ?')->execute([$this->appointmentId]);
             $this->db->prepare('DELETE FROM appointments WHERE id = ?')->execute([$this->appointmentId]);
         }
@@ -69,7 +72,8 @@ final class OpinionRequestServiceTest extends TestCase
         $this->assertSame('Marseille 3e', $view['patient']['sector']);
         $this->assertSame('Plaie / cicatrisation', $view['reason_label']);
         $this->assertSame('Urgent', $view['urgency_label']);
-        $this->assertTrue($view['can_answer']);
+        $this->assertFalse($view['can_answer'], 'la réponse se fait dans la discussion');
+        $this->assertFalse($view['can_close'], 'seul le demandeur clôt');
         $this->assertArrayNotHasKey('address', $view['patient']);
 
         [, $full] = $this->sharedRequest(['include_full_identity' => true]);
@@ -131,6 +135,41 @@ final class OpinionRequestServiceTest extends TestCase
 
         $events = array_column($this->shares()->journal(self::NURSE, (string) $share['id'])['events'], 'event');
         $this->assertContains('opinion_answered', $events);
+    }
+
+    public function testAnswerInConversationNotifiesRequesterThenRequesterCloses(): void
+    {
+        [, $share, $token] = $this->sharedRequest();
+        $shareId = (string) $share['id'];
+        $this->assertFalse(PatientShareConversation::canRead(self::PRO, $share), 'pas de discussion avant l\'ouverture du lien');
+        $this->shares()->openByToken(self::PRO, $token);
+        $share = $this->shares()->load($shareId);
+        $this->assertTrue(PatientShareConversation::canPost($this->db(), self::PRO, $share));
+
+        AppointmentConversation::insertShareMessage($this->db(), new User(), $shareId, TestFixtures::PRO, 'Pansement hydrocolloïde, revoir dans 48 h.');
+        $this->assertTrue($this->opinions()->markAnsweredByMessage(self::PRO, $share), 'première réponse');
+        $this->assertFalse($this->opinions()->markAnsweredByMessage(self::PRO, $share), 'une seule notification « a répondu »');
+        $this->assertFalse($this->opinions()->markAnsweredByMessage(self::NURSE, $share), 'le demandeur ne « répond » pas');
+        $notif = $this->db()->prepare("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND type = 'opinion_request_answered' AND JSON_UNQUOTE(JSON_EXTRACT(data, '$.share_id')) = ?");
+        $notif->execute([TestFixtures::NURSE, $shareId]);
+        $this->assertSame(1, (int) $notif->fetchColumn());
+
+        $messages = AppointmentConversation::listShareMessages($this->db(), $shareId, new User());
+        $this->assertSame('Pansement hydrocolloïde, revoir dans 48 h.', $messages[0]['body']);
+
+        $this->assertRefused('NOT_FOUND', fn () => $this->opinions()->close(self::PRO, $shareId), 'seul le demandeur clôt');
+        $closed = $this->opinions()->close(self::NURSE, $shareId);
+        $this->assertNotNull($closed['closed_at']);
+        $this->assertFalse($closed['can_close']);
+        $share = $this->shares()->load($shareId);
+        $this->assertFalse(PatientShareConversation::canPost($this->db(), self::PRO, $share), 'discussion close');
+        $this->assertFalse(PatientShareConversation::canPost($this->db(), self::NURSE, $share));
+        $this->assertTrue(PatientShareConversation::canRead(self::PRO, $share), 'reste lisible');
+        $events = array_column($this->shares()->journal(self::NURSE, $shareId)['events'], 'event');
+        $this->assertSame(['created', 'opened', 'opinion_answered', 'opinion_closed'], $events);
+        $this->assertSame([], array_filter(
+            $this->db()->query("SELECT patient_id FROM patient_professional_access WHERE professional_id = '" . TestFixtures::PRO . "' AND source = 'patient_share'")->fetchAll(PDO::FETCH_COLUMN)
+        ), 'une demande d\'avis n\'ajoute pas le patient à la liste');
     }
 
     public function testRegisteredRecipientIsNotifiedInAppWithoutPatientData(): void

@@ -54,6 +54,7 @@ import { bookingNewHref, pharmacyOrderNewHref, staffPatientHref } from '@/naviga
 import type { StaffRoutePrefix } from '@/navigation/role-route-prefix';
 import { StaffPatientEditSheet } from '../components/StaffPatientEditSheet';
 import { PatientPhonesSection } from '../components/PatientPhonesSection';
+import { PatientFileSharesSection } from '@/features/patient-share/components/PatientFileSharesSection';
 
 interface Props {
   rolePrefix?: StaffRoutePrefix;
@@ -164,7 +165,9 @@ function PatientDossier({ rolePrefix, patientId }: { rolePrefix: StaffRoutePrefi
     );
   }
 
-  const canDelete = p.created_by != null && p.created_by === user?.id;
+  // Patient partagé par un confrère : lecture et soins, sans modification, documents administratifs ni carnet.
+  const restricted = p.patient_share?.restricted === true;
+  const canDelete = !restricted && p.created_by != null && p.created_by === user?.id;
   const name = `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim() || 'Patient';
   const age = ageFromBirthDate(p.birth_date);
 
@@ -234,8 +237,8 @@ function PatientDossier({ rolePrefix, patientId }: { rolePrefix: StaffRoutePrefi
       onPress: () => router.push(staffPatientHref(rolePrefix, patientId, 'transmissions')),
     });
   }
-  // Pharmacie : documents seulement, pas de carnet de santé (refusé par le serveur).
-  if (!isOwnPharmacy) {
+  // Pharmacie : documents seulement, pas de carnet de santé (refusé par le serveur), ni pour un patient partagé.
+  if (!isOwnPharmacy && !restricted) {
     dossierItems.push({
       icon: HeartPulse,
       label: 'Carnet de santé',
@@ -253,11 +256,13 @@ function PatientDossier({ rolePrefix, patientId }: { rolePrefix: StaffRoutePrefi
   return (
     <StackChromeScreen
       headerRight={
-        <HeaderAction
-          label="Modifier"
-          accessibilityLabel="Modifier la fiche patient"
-          onPress={() => setEditOpen(true)}
-        />
+        restricted ? undefined : (
+          <HeaderAction
+            label="Modifier"
+            accessibilityLabel="Modifier la fiche patient"
+            onPress={() => setEditOpen(true)}
+          />
+        )
       }
     >
       <ScrollView
@@ -321,11 +326,19 @@ function PatientDossier({ rolePrefix, patientId }: { rolePrefix: StaffRoutePrefi
 
         <PatientPhonesSection
           patientId={patientId}
-          canEdit={!isOwnPharmacy && (user?.role === 'nurse' || user?.role === 'pro' || user?.role === 'super_admin')}
+          canEdit={!restricted && !isOwnPharmacy && (user?.role === 'nurse' || user?.role === 'pro' || user?.role === 'super_admin')}
           onCall={(phone) => openContact(`tel:${phone.replace(/\s/g, '')}`)}
         />
 
         <SettingsSection title="Dossier" items={dossierItems} />
+
+        {isCareStaff && !isOwnPharmacy ? (
+          <PatientFileSharesSection
+            patientId={patientId}
+            shares={p.patient_share}
+            onLeave={() => (navigation.canGoBack() ? navigation.goBack() : router.replace(rolePrefix === '/(pro)' ? '/(pro)/(tabs)/patients' : '/(nurse)/(tabs)/patients'))}
+          />
+        ) : null}
 
         {canDelete ? (
           <SettingsSection
@@ -376,7 +389,8 @@ function buildStyles({ colors: c }: Theme) {
     },
     content: {
       paddingHorizontal: spacing[4],
-      paddingTop: spacing[2],
+      // Même marge en haut que sur les côtés : l'avatar ne colle plus à la barre de navigation.
+      paddingTop: spacing[4],
       paddingBottom: spacing[8],
       gap: spacing[6],
     },

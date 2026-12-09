@@ -1,4 +1,9 @@
-import type { PatientShareContent, PatientShareJournal, PatientShareSummary } from '@oneandlab/shared-constants';
+import type {
+  PatientShareContent,
+  PatientShareJournal,
+  PatientShareRecipientResult,
+  PatientShareSummary,
+} from '@oneandlab/shared-constants';
 import { api } from '@/api/client';
 import { ApiRequestError } from '@/lib/errors/api-request-error';
 
@@ -27,12 +32,31 @@ export async function revokePatientShare(id: string): Promise<PatientShareSummar
   return unwrap(await api.post<PatientShareSummary>(`/shares/${encodeURIComponent(id)}/revoke`), 'Révocation impossible');
 }
 
-export type ShareClosedReason = 'invalid' | 'expired' | 'revoked' | 'other' | 'patient';
+/** Le destinataire refuse : le patient quitte sa liste, le partageur est prévenu. */
+export async function declinePatientShare(id: string): Promise<PatientShareSummary> {
+  return unwrap(await api.post<PatientShareSummary>(`/shares/${encodeURIComponent(id)}/decline`), 'Refus impossible');
+}
+
+/** Le demandeur clôt sa demande d'avis : la discussion passe en lecture seule. */
+export async function closeOpinionRequest(id: string): Promise<PatientShareContent> {
+  return unwrap(await api.post<PatientShareContent>(`/shares/${encodeURIComponent(id)}/close`), 'Clôture impossible');
+}
+
+/** Recherche par nom, prénom et/ou profession : la saisie part dans le corps, jamais dans l'URL. */
+export async function searchShareRecipients(query: string, profession: string): Promise<PatientShareRecipientResult[]> {
+  return unwrap(
+    await api.post<PatientShareRecipientResult[]>('/shares/search', { query, profession }),
+    'Recherche indisponible',
+  );
+}
+
+export type ShareClosedReason = 'invalid' | 'expired' | 'revoked' | 'declined' | 'other' | 'patient';
 
 const CODE_TO_REASON: Record<string, ShareClosedReason> = {
   SHARE_INVALID: 'invalid',
   SHARE_EXPIRED: 'expired',
   SHARE_REVOKED: 'revoked',
+  SHARE_DECLINED: 'declined',
   SHARE_OTHER_RECIPIENT: 'other',
   FORBIDDEN: 'patient',
 };
