@@ -1,4 +1,5 @@
-import { Image, Pressable, ScrollView, View, type ImageSourcePropType } from 'react-native';
+import { useState } from 'react';
+import { Image, Pressable, ScrollView, useWindowDimensions, View, type ImageSourcePropType } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { bookingNewHref, pharmacyOrderNewHref } from '@/navigation/role-hrefs';
@@ -18,7 +19,7 @@ const TILES: Tile[] = [
   {
     key: 'soins',
     label: 'Infirmier',
-    image: require('../../../assets/home-tiles/soins-domicile.png'),
+    image: require('../../../assets/home-tiles/infirmier.png'),
     href: bookingNewHref('/(patient)', { care_type: 'nursing' }),
     hint: 'Réserver un soin infirmier à domicile',
   },
@@ -73,9 +74,13 @@ const TILES: Tile[] = [
 export function PatientServiceTiles() {
   const styles = useStyles(buildStyles);
   const router = useRouter();
+  const window = useWindowDimensions();
+  // Largeur réelle du carrousel (de bord à bord), mesurée ; la fenêtre en attendant.
+  const [width, setWidth] = useState<number | null>(null);
+  const item = carouselItemWidth(width ?? window.width, TILES.length);
 
   return (
-    <View style={styles.wrap}>
+    <View style={styles.wrap} onLayout={(e) => setWidth(e.nativeEvent.layout.width + 2 * EDGE)}>
       <AppText variant="headline" accessibilityRole="header" style={styles.title}>
         Nos services
       </AppText>
@@ -85,7 +90,7 @@ export function PatientServiceTiles() {
         style={styles.scroller}
         contentContainerStyle={styles.row}
         decelerationRate="fast"
-        snapToInterval={ITEM + GAP}
+        snapToInterval={item + GAP}
         snapToAlignment="start"
       >
         {TILES.map((tile) => (
@@ -98,12 +103,12 @@ export function PatientServiceTiles() {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               router.push(tile.href);
             }}
-            style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.item, { width: item }, pressed && styles.pressed]}
           >
             <View style={styles.tile}>
               <Image source={tile.image} style={styles.image} resizeMode="contain" />
             </View>
-            <AppText variant="caption" numberOfLines={1} style={styles.label}>
+            <AppText variant="caption" numberOfLines={1} style={[styles.label, { width: item + GAP + spacing[3] }]}>
               {tile.label}
             </AppText>
           </Pressable>
@@ -115,18 +120,33 @@ export function PatientServiceTiles() {
 
 /** Cercle de la tuile ; l'icône 3D y est centrée avec une marge régulière. */
 const TILE = 68;
-const ITEM = 92;
+/** Largeur visée d'une tuile : cercles serrés, comme dans les applis de services. */
+const TARGET_ITEM = 84;
 const GAP = spacing[1];
 /** Marge horizontale de la liste des rendez-vous : le carrousel déborde jusqu'aux bords de l'écran. */
 const EDGE = spacing[4];
+/** Retrait du premier cercle : aligné sur le titre « Nos services ». */
+const START = EDGE - (TARGET_ITEM - TILE) / 2;
+
+/**
+ * Largeur d'une tuile pour que, sur tout écran, la dernière tuile visible soit coupée en son milieu
+ * (on comprend qu'il faut faire glisser), en restant proche de la largeur visée.
+ */
+export function carouselItemWidth(width: number, count: number): number {
+  const ideal = Math.round((width - START) / (TARGET_ITEM + GAP) - 0.5);
+  // Écran large où tout tient (tablette) : rien à faire glisser, largeur visée.
+  if (ideal >= count) return TARGET_ITEM;
+  const whole = Math.max(1, ideal);
+  return (width - START - whole * GAP) / (whole + 0.5);
+}
 
 function buildStyles({ colors: c }: Theme) {
   return {
     wrap: { gap: spacing[3] },
     title: { color: c.textPrimary },
     scroller: { marginHorizontal: -EDGE },
-    row: { paddingHorizontal: EDGE - spacing[2], gap: GAP },
-    item: { width: ITEM, alignItems: 'center', gap: spacing[1.5] },
+    row: { paddingLeft: START, paddingRight: START, gap: GAP },
+    item: { alignItems: 'center', gap: spacing[1.5] },
     pressed: { opacity: 0.7, transform: [{ scale: 0.97 }] },
     tile: {
       width: TILE,

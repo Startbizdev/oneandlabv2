@@ -1,5 +1,5 @@
 """
-Icônes 3D des tuiles de l'accueil patient (prise de sang, soins, pharmacie, résultats, carnet, proches,
+Icônes 3D des tuiles de l'accueil patient (prise de sang, infirmier, pharmacie, résultats, carnet, proches,
 documents, assistant).
 
 Style des illustrations de soins existantes (src/assets/care-art) : objets lisses façon pâte à modeler,
@@ -144,29 +144,6 @@ def icon_prise_de_sang():
     finish(bpy.context.active_object, material('blood', rough=0.18, coat=0.7))
 
 
-def icon_soins_domicile():
-    white, teal, navy = material('white'), material('teal', coat=0.35), material('navy', coat=0.3)
-    # Corps de la maison : prisme à pignon face à la caméra (-Y).
-    w, d, eave, ridge = 0.95, 0.8, 1.2, 1.95
-    verts = []
-    for y in (-d, d):
-        verts += [(-w, y, 0), (w, y, 0), (w, y, eave), (0, y, ridge), (-w, y, eave)]
-    faces = [(0, 1, 2, 3, 4)[::-1], (5, 6, 7, 8, 9)] + [(i, (i + 1) % 5, (i + 1) % 5 + 5, i + 5) for i in range(5)]
-    mesh_obj('body', verts, faces, white, bevel=0.08)
-    # Toit : deux pans arrondis qui débordent.
-    a = math.atan2(ridge - eave, w)
-    length = math.hypot(w, ridge - eave) + 0.32
-    t = 0.18
-    for side in (-1, 1):
-        cx = side * (w / 2) + side * 0.1
-        cz = (eave + ridge) / 2 + 0.06
-        nx, nz = side * math.sin(a) * t / 2, math.cos(a) * t / 2
-        box(f'roof{side}', (length, 2 * d + 0.3, t), (cx + nx, 0, cz + nz), teal, bevel=0.07, rot=(0, a if side > 0 else -a, 0))
-    box('door', (0.48, 0.08, 0.8), (0.42, -d - 0.02, 0.4), navy, bevel=0.05)
-    sphere('knob', 0.045, (0.58, -d - 0.08, 0.42), material('teal_light'))
-    cross('cross', (-0.4, -d - 0.03, 0.78), 0.56, 0.19, 0.08, teal)
-
-
 def icon_pharmacie():
     teal, white = material('teal', coat=0.4), material('white')
     cyl('bottle', 0.62, 1.45, (-0.2, 0.15, 0.725), teal, bevel=0.14)
@@ -282,9 +259,36 @@ def icon_assistant():
     star.location = (1.05, -0.1, 2.0)
 
 
+def icon_infirmier():
+    """Seringue et pansement : les gestes de l'infirmier à domicile."""
+    along = (0, math.pi / 2, 0)  # axe des cylindres et cônes le long de +X
+    pivot = bpy.data.objects.new('syringe', None)
+    bpy.context.collection.objects.link(pivot)
+    pivot.location = (-0.1, 0.15, 0.98)
+    pivot.rotation_euler = (0, math.radians(-36), math.radians(24))
+    white, teal, navy = material('white', rough=0.3, coat=0.5), material('teal', coat=0.5), material('navy', coat=0.4)
+    parts = [
+        # Corps blanc opaque, liquide turquoise sur la partie avant.
+        cyl('barrel', 0.27, 1.5, (0, 0, 0), white, bevel=0.03, rot=along),
+        cyl('liquid', 0.275, 0.85, (0.3, 0, 0), teal, bevel=0.02, rot=along),
+        box('flange', (0.1, 0.9, 0.22), (-0.78, 0, 0), navy, bevel=0.05),
+        box('rod', (0.55, 0.12, 0.12), (-1.08, 0, 0), white, bevel=0.04),
+        cyl('thumb', 0.26, 0.1, (-1.38, 0, 0), navy, bevel=0.04, rot=along),
+        cyl('needle', 0.04, 0.7, (1.2, 0, 0), material('metal', rough=0.25), bevel=0.0, rot=along, verts=32),
+    ]
+    bpy.ops.mesh.primitive_cone_add(vertices=64, radius1=0.27, radius2=0.08, depth=0.26, location=(0.88, 0, 0), rotation=along)
+    parts.append(finish(bpy.context.active_object, teal, bevel=0.03))
+    for p in parts:
+        p.parent = pivot
+    # Pansement posé devant, compresse turquoise.
+    turn = math.radians(-14)
+    box('plaster', (1.25, 0.5, 0.08), (0.35, -0.85, 0.06), material('paper'), bevel=0.07, rot=(0, 0, turn))
+    box('pad', (0.46, 0.36, 0.05), (0.35, -0.85, 0.12), material('teal_light'), bevel=0.03, rot=(0, 0, turn))
+
+
 ICONS = {
     'prise-de-sang': icon_prise_de_sang,
-    'soins-domicile': icon_soins_domicile,
+    'infirmier': icon_infirmier,
     'pharmacie': icon_pharmacie,
     'resultats': icon_resultats,
     'carnet': icon_carnet,
