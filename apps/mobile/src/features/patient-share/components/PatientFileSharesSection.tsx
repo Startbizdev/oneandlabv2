@@ -3,19 +3,21 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { History, MessageCircle, Share2, Stethoscope } from 'lucide-react-native';
-import type { PatientFileShares } from '@oneandlab/shared-constants';
+import { OPINION_HISTORY_STATUS_LABELS, type PatientFileShares } from '@oneandlab/shared-constants';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
+import { SettingsRow } from '@/components/ui/SettingsRow';
+import { SettingsSection } from '@/components/ui/SettingsSection';
 import { handleApiError } from '@/lib/errors/handle-api-error';
 import { queryKeys } from '@/lib/query-keys';
 import { useToast } from '@/providers/ToastProvider';
 import { AppText, iconSize, ICON_STROKE_WIDTH, spacing, useStyles, type Theme } from '@/theme';
 import { useAppColors } from '@/theme/use-app-colors';
 import { declinePatientShare, patientSharesQueryKey, revokePatientShare } from '../api/patient-share.service';
-import { shareDate } from '../utils/share-labels';
+import { shareDate, shareDay } from '../utils/share-labels';
 import { dropPatientFromStaffList } from '../utils/share-cache';
-import { patientShareDiscussionHref } from '../utils/share-navigation';
+import { patientShareDiscussionHref, patientShareHref } from '../utils/share-navigation';
 import { PatientShareJournalCard } from './PatientShareJournalCard';
 
 type Props = {
@@ -29,7 +31,8 @@ type Pending = { action: 'decline' | 'revoke'; shareId: string; who: string } | 
 
 /**
  * Fiche patient : partage reçu (« Partagé par … », discussion, historique, refus), partages envoyés
- * (discussion, révocation) et boutons « Partager la fiche » / « Demander un avis ».
+ * (discussion, révocation), demandes d'avis sur ce patient (état, lien vers la demande) et lignes
+ * « Partager la fiche » / « Demander un avis » rangées comme la section « Dossier ».
  */
 export function PatientFileSharesSection({ patientId, shares, onLeave }: Props) {
   const styles = useStyles(buildStyles);
@@ -42,6 +45,7 @@ export function PatientFileSharesSection({ patientId, shares, onLeave }: Props) 
   const received = shares?.received ?? [];
   const sent = shares?.sent ?? [];
   const restricted = shares?.restricted ?? false;
+  const opinions = shares?.opinions ?? [];
 
   const act = useMutation({
     mutationFn: (p: NonNullable<Pending>) =>
@@ -122,23 +126,28 @@ export function PatientFileSharesSection({ patientId, shares, onLeave }: Props) 
         </Card>
       ) : null}
 
+      {opinions.length ? (
+        <SettingsSection title="Demandes d’avis" iconless>
+          {opinions.map((o) => (
+            <SettingsRow
+              key={o.share_id}
+              label={o.reason_label || 'Demande d’avis'}
+              description={`${o.direction === 'sent' ? 'Envoyée à' : 'Reçue de'} ${o.counterpart} · ${shareDay(o.requested_at)}`}
+              value={OPINION_HISTORY_STATUS_LABELS[o.status]}
+              onPress={() => router.push(patientShareHref(o.share_id))}
+            />
+          ))}
+        </SettingsSection>
+      ) : null}
+
       {restricted ? null : (
-        <View style={styles.buttons}>
-          <Button
-            title="Partager la fiche"
-            size="sm"
-            variant="secondary"
-            leftIcon={<Share2 size={iconSize.sm} color={c.textPrimary} strokeWidth={ICON_STROKE_WIDTH} />}
-            onPress={() => newShare('record')}
-          />
-          <Button
-            title="Demander un avis"
-            size="sm"
-            variant="secondary"
-            leftIcon={<Stethoscope size={iconSize.sm} color={c.textPrimary} strokeWidth={ICON_STROKE_WIDTH} />}
-            onPress={() => newShare('opinion')}
-          />
-        </View>
+        <SettingsSection
+          title="Partage"
+          items={[
+            { icon: Share2, label: 'Partager la fiche', description: 'Un confrère suit ce patient avec vous', onPress: () => newShare('record') },
+            { icon: Stethoscope, label: 'Demander un avis', description: 'Question ponctuelle à un médecin ou un confrère', onPress: () => newShare('opinion') },
+          ]}
+        />
       )}
 
       <ConfirmSheet
