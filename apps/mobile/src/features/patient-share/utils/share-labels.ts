@@ -1,4 +1,4 @@
-import type { PatientShareState, PatientShareSummary } from '@oneandlab/shared-constants';
+import type { OpinionHistoryStatus, OpinionRequestView, PatientShareState, PatientShareSummary } from '@oneandlab/shared-constants';
 import type { ShareClosedReason } from '../api/patient-share.service';
 
 export const SHARE_STATE_BADGE: Record<PatientShareState, 'warning' | 'success' | 'neutral' | 'error'> = {
@@ -48,6 +48,39 @@ export function shareDay(value: string | null | undefined): string {
   const d = new Date(value.replace(' ', 'T'));
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+}
+
+/** Couleur de l'état d'une demande d'avis : orange en attente, vert une fois l'avis donné. */
+export const OPINION_BADGE: Record<OpinionHistoryStatus, 'warning' | 'success' | 'neutral'> = {
+  waiting: 'warning',
+  answered: 'success',
+  closed: 'neutral',
+  revoked: 'neutral',
+  declined: 'neutral',
+  expired: 'neutral',
+};
+
+/** État d'une demande d'avis tel que le comprend un soignant (et non l'état technique du partage). */
+export function opinionStatus(opinion: Pick<OpinionRequestView, 'answered_at' | 'closed_at'>, state: PatientShareState): OpinionHistoryStatus {
+  if (opinion.closed_at) return 'closed';
+  if (opinion.answered_at) return 'answered';
+  if (state === 'revoked' || state === 'declined' || state === 'expired') return state;
+  return 'waiting';
+}
+
+/** « Pierre M., professionnel de santé » → « Pierre M. ». */
+export function personShortName(label: string): string {
+  return label.split(',')[0]?.trim() || label;
+}
+
+/** Jour et heure lisibles : « 9 déc. à 07:50 ». */
+export function shareDayTime(value: string | null | undefined): string {
+  if (!value) return '';
+  const d = new Date(value.replace(' ', 'T'));
+  if (Number.isNaN(d.getTime())) return '';
+  const day = d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  const time = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  return `${day} à ${time}`;
 }
 
 export function shareKindLabel(kind: 'record' | 'opinion'): string {

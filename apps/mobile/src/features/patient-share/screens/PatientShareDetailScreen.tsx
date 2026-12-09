@@ -3,8 +3,12 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRefetchOnScreenRefocus } from '@/lib/hooks/use-refetch-on-screen-refocus';
-import { CircleCheck, CircleX, Link2Off, MessageCircle, UserRound } from 'lucide-react-native';
-import { PATIENT_SHARE_STATE_LABELS, type PatientShareContent } from '@oneandlab/shared-constants';
+import { CircleCheck, CircleX, Link2Off, MessageCircle } from 'lucide-react-native';
+import {
+  OPINION_HISTORY_STATUS_LABELS,
+  PATIENT_SHARE_STATE_LABELS,
+  type PatientShareContent,
+} from '@oneandlab/shared-constants';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
@@ -32,7 +36,15 @@ import {
 import { PatientShareJournalCard } from '../components/PatientShareJournalCard';
 import { OpinionRequestCard } from '../components/OpinionRequestCard';
 import { PatientShareRecordCard } from '../components/PatientShareRecordCard';
-import { SHARE_CLOSED_COPY, SHARE_STATE_BADGE, shareDateLine, shareKindLabel, shareRecipientName } from '../utils/share-labels';
+import {
+  OPINION_BADGE,
+  opinionStatus,
+  personShortName,
+  SHARE_CLOSED_COPY,
+  SHARE_STATE_BADGE,
+  shareDayTime,
+  shareRecipientName,
+} from '../utils/share-labels';
 import { patientShareDiscussionHref, sharedPatientFileId } from '../utils/share-navigation';
 
 type Props = { shareId: string };
@@ -40,6 +52,8 @@ type Props = { shareId: string };
 /**
  * Contenu d'un partage : vue destinataire (fiche, demande d'avis) ou vue du partageur (avec l'état).
  * Fiche partagée active : le destinataire arrive directement sur la fiche du patient, dans « Mes patients ».
+ * Demande d'avis : l'état lisible (en attente, avis donné, close) en tête, la question, le patient, puis la réponse
+ * dans la discussion avec un bouton qui dit ce qu'il fait.
  */
 export function PatientShareDetailScreen({ shareId }: Props) {
   const styles = useStyles(buildStyles);
@@ -61,12 +75,13 @@ export function PatientShareDetailScreen({ shareId }: Props) {
   const closed = query.isError ? shareClosedReason(query.error) : null;
   const content = query.data;
   const patientFileId = content ? sharedPatientFileId(content, role) : null;
+  const staffPrefix = role === 'pro' ? '/(pro)' : '/(nurse)';
 
   useEffect(() => {
     if (patientFileId && (role === 'pro' || role === 'nurse')) {
-      router.replace(staffPatientHref(role === 'pro' ? '/(pro)' : '/(nurse)', patientFileId));
+      router.replace(staffPatientHref(staffPrefix, patientFileId));
     }
-  }, [patientFileId, role, router]);
+  }, [patientFileId, role, router, staffPrefix]);
 
   const onDone = (next: PatientShareContent | null, message: string) => {
     setConfirm(null);
@@ -86,7 +101,7 @@ export function PatientShareDetailScreen({ shareId }: Props) {
   const revoke = useMutation({
     mutationFn: () => revokePatientShare(shareId),
     onSuccess: () => {
-      onDone(null, 'Partage révoqué');
+      onDone(null, content?.opinion ? 'Accès retiré' : 'Partage révoqué');
       void query.refetch();
     },
     onError: (e) => handleApiError(e, toast, 'patientShare.revoke', 'Révocation impossible. Réessayez.'),
@@ -98,10 +113,17 @@ export function PatientShareDetailScreen({ shareId }: Props) {
   });
 
   const state = content?.share.state;
-  const canRevoke = Boolean(content?.is_sharer) && (state === 'pending' || state === 'opened' || state === 'active');
+  const opinion = content?.opinion;
+  const isSharer = Boolean(content?.is_sharer);
+  const canRevoke = isSharer && (state === 'pending' || state === 'opened' || state === 'active');
   const recipient = content ? (content.share.recipient.label ?? shareRecipientName(content.share)) : '';
+  // L'autre professionnel : le destinataire pour le demandeur, le demandeur pour le destinataire.
+  const counterpart = content ? (isSharer ? recipient : content.sharer) : '';
+  const other = personShortName(counterpart);
+  const status = opinion && state ? opinionStatus(opinion, state) : null;
+
   const manageItems: SettingsRowProps[] = [];
-  if (content?.opinion?.can_close) {
+  if (opinion?.can_close) {
     manageItems.push({
       icon: CircleCheck,
       label: 'Clore la demande',
@@ -113,8 +135,8 @@ export function PatientShareDetailScreen({ shareId }: Props) {
   if (canRevoke) {
     manageItems.push({
       icon: Link2Off,
-      label: 'Révoquer le partage',
-      description: 'Le destinataire n’aura plus accès.',
+      label: opinion ? 'Retirer l’accès' : 'Révoquer le partage',
+      description: opinion ? `${other} ne verra plus la demande.` : `${other} n’aura plus accès à la fiche.`,
       destructive: true,
       inlineAction: true,
       onPress: () => setConfirm('revoke'),
@@ -131,18 +153,63 @@ export function PatientShareDetailScreen({ shareId }: Props) {
       label: 'Refuser',
     },
     revoke: {
-      title: 'Révoquer ce partage ?',
-      message:
-        state === 'active'
+      title: opinion ? 'Retirer l’accès à la demande ?' : 'Révoquer ce partage ?',
+      message: opinion
+        ? `${recipient} ne verra plus la demande, ses photos ni la discussion.`
+        : state === 'active'
           ? `${recipient} n’aura plus accès à la fiche du patient ni à la discussion.`
           : `${recipient} ne pourra plus ouvrir le partage.`,
-      label: 'Révoquer',
+      label: opinion ? 'Retirer l’accès' : 'Révoquer',
     },
   } as const;
+
+  // Réponse d'une demande d'avis : une phrase d'état et le bouton qui mène à la discussion.
+  const reply = (() => {
+    if (!opinion || !content) return null;
+    const answeredAt = shareDayTime(opinion.answered_at);
+    if (opinion.closed_at) {
+      return { text: `Demande close le ${shareDayTime(opinion.closed_at)}. La discussion reste lisible.`, cta: 'Voir la discussion', primary: false };
+    }
+    if (opinion.answered_at) {
+      return isSharer
+        ? { text: `${other} a répondu le ${answeredAt}.`, cta: 'Lire la réponse', primary: true }
+        : { text: `Vous avez répondu le ${answeredAt}.`, cta: 'Voir la discussion', primary: false };
+    }
+    return isSharer
+      ? { text: `En attente de la réponse de ${other}.`, cta: 'Ouvrir la discussion', primary: false }
+      : { text: `${other} attend votre avis.`, cta: 'Répondre', primary: true };
+  })();
+
+  const replySection =
+    reply && content?.can_chat ? (
+      <SettingsSection title="Réponse">
+        <View style={styles.reply}>
+          <AppText variant="secondary">{reply.text}</AppText>
+          <Button
+            title={reply.cta}
+            fullWidth
+            variant={reply.primary ? 'primary' : 'outline'}
+            leftIcon={<MessageCircle size={iconSize.sm} color={reply.primary ? c.onPrimary : c.textLink} strokeWidth={ICON_STROKE_WIDTH} />}
+            onPress={() => router.push(patientShareDiscussionHref(content.share.id))}
+          />
+        </View>
+      </SettingsSection>
+    ) : null;
+
+  const title = content ? (content.kind === 'opinion' ? 'Demande d’avis' : 'Fiche partagée') : undefined;
+  const sentLine = content
+    ? [
+        `${isSharer ? 'Envoyée' : 'Reçue'} le ${shareDayTime(content.share.created_at)}`,
+        content.share.channel === 'in_app' ? '' : 'par WhatsApp',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
 
   return (
     <ProfileSubScreenLayout
       hideSave
+      title={title}
       overlay={
         <ConfirmSheet
           visible={confirm !== null}
@@ -164,44 +231,44 @@ export function PatientShareDetailScreen({ shareId }: Props) {
         <ErrorState title="Partage indisponible" error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <View style={styles.stack}>
+          {/* En-tête : état, interlocuteur, date. Le type (« Demande d'avis ») est dans la barre du haut. */}
           <View style={styles.header}>
-            <View style={styles.headerText}>
-              <AppText variant="headline">{shareKindLabel(content.kind)}</AppText>
-              <AppText variant="secondary">
-                {content.is_sharer
-                  ? `Avec ${content.share.recipient.label ?? shareRecipientName(content.share)} · ${content.share.channel === 'in_app' ? 'dans Cary' : 'WhatsApp'}`
-                  : `Partagé par ${content.sharer}`}
-              </AppText>
-              {content.is_sharer ? <AppText variant="caption">{shareDateLine(content.share)}</AppText> : null}
-            </View>
-            <Badge label={PATIENT_SHARE_STATE_LABELS[content.share.state]} variant={SHARE_STATE_BADGE[content.share.state]} />
+            {status ? (
+              <Badge label={OPINION_HISTORY_STATUS_LABELS[status]} variant={OPINION_BADGE[status]} />
+            ) : (
+              <Badge label={PATIENT_SHARE_STATE_LABELS[content.share.state]} variant={SHARE_STATE_BADGE[content.share.state]} />
+            )}
+            <AppText variant="headline">
+              {isSharer ? 'À' : 'De'} {counterpart}
+            </AppText>
+            <AppText variant="caption">{sentLine}</AppText>
           </View>
+
           {content.record ? <PatientShareRecordCard record={content.record} /> : null}
-          {content.opinion ? <OpinionRequestCard opinion={content.opinion} isSharer={content.is_sharer} /> : null}
-          <View style={styles.actions}>
-            {content.can_chat ? (
-              <Button
-                title="Discuter"
-                fullWidth
-                leftIcon={<MessageCircle size={iconSize.sm} color={c.onPrimary} strokeWidth={ICON_STROKE_WIDTH} />}
-                onPress={() => router.push(patientShareDiscussionHref(content.share.id))}
-              />
-            ) : null}
-            {content.is_sharer && content.patient_dossier_id && (role === 'pro' || role === 'nurse') ? (
-              <Button
-                title="Voir la fiche patient"
-                variant="outline"
-                fullWidth
-                leftIcon={<UserRound size={iconSize.sm} color={c.textPrimary} strokeWidth={ICON_STROKE_WIDTH} />}
-                onPress={() =>
-                  router.push(staffPatientHref(role === 'pro' ? '/(pro)' : '/(nurse)', String(content.patient_dossier_id)))
-                }
-              />
-            ) : null}
-          </View>
+          {opinion ? (
+            <OpinionRequestCard
+              opinion={opinion}
+              reply={replySection}
+              onOpenPatient={
+                isSharer && content.patient_dossier_id && (role === 'pro' || role === 'nurse')
+                  ? () => router.push(staffPatientHref(staffPrefix, String(content.patient_dossier_id)))
+                  : undefined
+              }
+            />
+          ) : null}
+
+          {!opinion && content.can_chat ? (
+            <Button
+              title="Discuter"
+              fullWidth
+              leftIcon={<MessageCircle size={iconSize.sm} color={c.onPrimary} strokeWidth={ICON_STROKE_WIDTH} />}
+              onPress={() => router.push(patientShareDiscussionHref(content.share.id))}
+            />
+          ) : null}
+
           {/* Actions de gestion, plus rares : en rangées sous les actions principales, et non en boutons empilés. */}
-          {manageItems.length > 0 ? <SettingsSection title={content.opinion ? 'Gérer la demande' : 'Gérer le partage'} items={manageItems} /> : null}
-          <PatientShareJournalCard shareId={content.share.id} />
+          {manageItems.length > 0 ? <SettingsSection title={opinion ? 'Gérer la demande' : 'Gérer le partage'} items={manageItems} /> : null}
+          <PatientShareJournalCard shareId={content.share.id} kind={content.kind} />
         </View>
       )}
     </ProfileSubScreenLayout>
@@ -210,9 +277,8 @@ export function PatientShareDetailScreen({ shareId }: Props) {
 
 function buildStyles(_t: Theme) {
   return {
-    stack: { gap: spacing[4] },
-    header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing[3] },
-    headerText: { flex: 1, gap: spacing[1] },
-    actions: { gap: spacing[2] },
+    stack: { gap: spacing[5] },
+    header: { alignItems: 'flex-start', gap: spacing[1] },
+    reply: { gap: spacing[3], padding: spacing[4] },
   } as const;
 }

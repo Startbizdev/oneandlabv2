@@ -22,6 +22,8 @@ interface Props {
   saveDisabled?: boolean;
   /** Sheets et modales rendues hors du scroll. */
   overlay?: ReactNode;
+  /** Titre de la barre du haut, quand il dépend du contenu (sinon celui du catalogue des routes). */
+  title?: ReactNode;
 }
 
 /** Écran secondaire profil : formulaire scrollable, « Enregistrer » collé en bas. */
@@ -34,6 +36,7 @@ export function ProfileSubScreenLayout({
   dirty,
   saveDisabled,
   overlay,
+  title,
 }: Props) {
   const styles = useStyles(buildStyles);
   const { footerPadding: bottomInset } = useSceneBottomInset();
@@ -41,7 +44,7 @@ export function ProfileSubScreenLayout({
   const tracksChanges = dirty !== undefined;
 
   return (
-    <StackChromeScreen>
+    <StackChromeScreen title={title}>
       <FormScreen
         contentContainerStyle={[styles.content, !showSave && { paddingBottom: bottomInset + spacing[4] }]}
         keyboardShouldPersistTaps="handled"

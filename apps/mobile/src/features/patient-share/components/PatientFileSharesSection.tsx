@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, History, MessageCircle, Share2, Stethoscope } from 'lucide-react-native';
-import { OPINION_HISTORY_STATUS_LABELS, type OpinionHistoryStatus, type PatientFileShares } from '@oneandlab/shared-constants';
+import { OPINION_HISTORY_STATUS_LABELS, type PatientFileShares } from '@oneandlab/shared-constants';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -16,7 +16,7 @@ import { useToast } from '@/providers/ToastProvider';
 import { AppText, iconSize, ICON_STROKE_WIDTH, spacing, useStyles, type Theme } from '@/theme';
 import { useAppColors } from '@/theme/use-app-colors';
 import { declinePatientShare, patientSharesQueryKey, revokePatientShare } from '../api/patient-share.service';
-import { shareDate, shareDay } from '../utils/share-labels';
+import { OPINION_BADGE, personShortName, shareDate, shareDay } from '../utils/share-labels';
 import { dropPatientFromStaffList } from '../utils/share-cache';
 import { patientShareDiscussionHref, patientShareHref } from '../utils/share-navigation';
 import { PatientShareJournalCard } from './PatientShareJournalCard';
@@ -29,16 +29,6 @@ type Props = {
 };
 
 type Pending = { action: 'decline' | 'revoke'; shareId: string; who: string } | null;
-
-/** Couleur de l'état d'une demande d'avis : orange en attente, vert une fois l'avis donné. */
-const OPINION_BADGE: Record<OpinionHistoryStatus, 'warning' | 'success' | 'neutral'> = {
-  waiting: 'warning',
-  answered: 'success',
-  closed: 'neutral',
-  revoked: 'neutral',
-  declined: 'neutral',
-  expired: 'neutral',
-};
 
 /**
  * Fiche patient : partage reçu (« Partagé par … », discussion, historique, refus), partages envoyés
@@ -144,7 +134,7 @@ export function PatientFileSharesSection({ patientId, shares, onLeave }: Props) 
               key={o.share_id}
               icon={Stethoscope}
               label={o.reason_label || 'Demande d’avis'}
-              description={`${o.direction === 'sent' ? 'À' : 'De'} ${o.counterpart.split(',')[0]?.trim() || o.counterpart} · ${shareDay(o.requested_at)}`}
+              description={`${o.direction === 'sent' ? 'À' : 'De'} ${personShortName(o.counterpart)} · ${shareDay(o.requested_at)}`}
               onPress={() => router.push(patientShareHref(o.share_id))}
               accessibilityHint={OPINION_HISTORY_STATUS_LABELS[o.status]}
               trailing={

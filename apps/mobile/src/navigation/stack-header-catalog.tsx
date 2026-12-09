@@ -74,6 +74,7 @@ export const STACK_HEADER_CATALOG: Record<string, StackHeaderCatalogEntry> = {
   'care-origins': { title: 'Mes donneurs de soins' },
   'partages/index': { title: 'Partages' },
   'partages/[id]': { title: 'Partage' },
+  'partages/[id]/index': { title: 'Partage' },
   'partages/nouveau': { title: 'Nouveau partage' },
   'delete-account': { title: 'Supprimer mon compte' },
   merci: { title: 'Confirmation' },
