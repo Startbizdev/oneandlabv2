@@ -3,10 +3,9 @@ import { QueryClient } from '@tanstack/react-query';
 import { ApiRequestError } from '@/lib/errors/api-request-error';
 import * as cache from '../utils/share-cache';
 import { shareClosedReason } from '../api/patient-share.service';
-import { shareDateLine, shareRecipientLine, shareRecipientName } from '../utils/share-labels';
+import { opinionStatus, personShortName, shareDateLine, shareRecipientLine, shareRecipientName } from '../utils/share-labels';
 import { shareFormReady, shareFormSubmitLabel } from '../utils/share-form';
 import { sharedPatientFileId } from '../utils/share-navigation';
-import { opinionStatusLine } from '../components/OpinionRequestCard';
 import { patientShareLinkHref, pendingPatientShareToken } from '@/features/navigation/store/pending-deep-link-store';
 
 jest.mock('@/api/client', () => ({ api: {} }));
@@ -61,10 +60,12 @@ describe('partage patient', () => {
   });
 
   it('dit où en est une demande d’avis', () => {
-    expect(opinionStatusLine({ answered_at: null, closed_at: null }, true)).toBe('En attente de réponse dans la discussion.');
-    expect(opinionStatusLine({ answered_at: null, closed_at: null }, false)).toBe('Répondez dans la discussion.');
-    expect(opinionStatusLine({ answered_at: '2026-12-08 11:00:00', closed_at: null }, true)).toMatch(/^Réponse reçue le /);
-    expect(opinionStatusLine({ answered_at: '2026-12-08 11:00:00', closed_at: '2026-12-09 09:00:00' }, true)).toMatch(/^Demande close le /);
+    const answered = '2026-12-08 11:00:00';
+    expect(opinionStatus({ answered_at: null, closed_at: null }, 'active')).toBe('waiting');
+    expect(opinionStatus({ answered_at: answered, closed_at: null }, 'active')).toBe('answered');
+    expect(opinionStatus({ answered_at: answered, closed_at: '2026-12-09 09:00:00' }, 'active')).toBe('closed');
+    expect(opinionStatus({ answered_at: null, closed_at: null }, 'revoked')).toBe('revoked');
+    expect(personShortName('Pierre M., professionnel de santé')).toBe('Pierre M.');
   });
 
   it('rejoue le bon lien après connexion', () => {

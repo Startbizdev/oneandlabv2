@@ -44,7 +44,7 @@
           v-if="content.opinion?.can_close"
           variant="outline"
           icon="i-lucide-check-circle"
-          label="Clore la demande"
+          label="Terminer la demande"
           @click="() => { confirmAction = 'close' }"
         />
         <UButton
@@ -70,7 +70,7 @@
 
     <UModal
       :open="confirmAction !== null"
-      :title="confirmAction === 'close' ? 'Clore la demande d’avis ?' : 'Refuser ce partage ?'"
+      :title="confirmAction === 'close' ? 'Terminer la demande d’avis ?' : 'Refuser ce partage ?'"
       :description="
         confirmAction === 'close'
           ? 'La discussion passe en lecture seule pour vous deux.'
@@ -83,7 +83,7 @@
           <UButton variant="ghost" color="neutral" label="Annuler" @click="() => { confirmAction = null }" />
           <UButton
             :color="confirmAction === 'close' ? 'primary' : 'error'"
-            :label="confirmAction === 'close' ? 'Clore la demande' : 'Refuser'"
+            :label="confirmAction === 'close' ? 'Terminer' : 'Refuser'"
             :loading="acting"
             @click="runAction"
           />

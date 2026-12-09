@@ -108,8 +108,8 @@ export function PatientShareDetailScreen({ shareId }: Props) {
   });
   const close = useMutation({
     mutationFn: () => closeOpinionRequest(shareId),
-    onSuccess: (next) => onDone(next, 'Demande close'),
-    onError: (e) => handleApiError(e, toast, 'patientShare.close', 'Clôture impossible. Réessayez.'),
+    onSuccess: (next) => onDone(next, 'Demande terminée'),
+    onError: (e) => handleApiError(e, toast, 'patientShare.close', 'Action impossible. Réessayez.'),
   });
 
   const state = content?.share.state;
@@ -126,7 +126,7 @@ export function PatientShareDetailScreen({ shareId }: Props) {
   if (opinion?.can_close) {
     manageItems.push({
       icon: CircleCheck,
-      label: 'Clore la demande',
+      label: 'Terminer la demande',
       description: 'La discussion passe en lecture seule.',
       inlineAction: true,
       onPress: () => setConfirm('close'),
@@ -146,7 +146,7 @@ export function PatientShareDetailScreen({ shareId }: Props) {
     manageItems.push({ icon: CircleX, label: 'Refuser le partage', destructive: true, inlineAction: true, onPress: () => setConfirm('decline') });
   }
   const confirmCopy = {
-    close: { title: 'Clore la demande d’avis ?', message: 'La discussion passe en lecture seule pour vous deux.', label: 'Clore la demande' },
+    close: { title: 'Terminer la demande d’avis ?', message: 'La discussion passe en lecture seule pour vous deux.', label: 'Terminer' },
     decline: {
       title: 'Refuser ce partage ?',
       message: 'Le patient quitte votre liste et vous n’avez plus accès à sa fiche. Le soignant qui l’a partagé est prévenu.',
@@ -168,7 +168,7 @@ export function PatientShareDetailScreen({ shareId }: Props) {
     if (!opinion || !content) return null;
     const answeredAt = shareDayTime(opinion.answered_at);
     if (opinion.closed_at) {
-      return { text: `Demande close le ${shareDayTime(opinion.closed_at)}. La discussion reste lisible.`, cta: 'Voir la discussion', primary: false };
+      return { text: `Demande terminée le ${shareDayTime(opinion.closed_at)}. La discussion reste lisible.`, cta: 'Voir la discussion', primary: false };
     }
     if (opinion.answered_at) {
       return isSharer

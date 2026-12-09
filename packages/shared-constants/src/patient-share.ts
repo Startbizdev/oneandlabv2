@@ -63,7 +63,7 @@ export const PATIENT_SHARE_EVENT_LABELS: Record<string, string> = {
   added_to_list: 'Patient ajouté à la liste du destinataire',
   viewed: 'Fiche consultée',
   declined: 'Partage refusé par le destinataire',
-  opinion_closed: 'Demande d’avis close',
+  opinion_closed: 'Demande d’avis terminée',
 };
 
 export const OPINION_PHOTO_MAX = 3;
@@ -172,7 +172,7 @@ export type OpinionHistoryStatus = 'waiting' | 'answered' | 'closed' | 'revoked'
 export const OPINION_HISTORY_STATUS_LABELS: Record<OpinionHistoryStatus, string> = {
   waiting: 'En attente',
   answered: 'Avis donné',
-  closed: 'Close',
+  closed: 'Terminée',
   revoked: 'Révoquée',
   declined: 'Refusée',
   expired: 'Lien expiré',

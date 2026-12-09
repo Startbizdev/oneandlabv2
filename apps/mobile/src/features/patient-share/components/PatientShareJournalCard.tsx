@@ -12,7 +12,7 @@ const OPINION_EVENT_LABELS: Record<string, string> = {
   link_viewed: 'Lien affiché (sans connexion)',
   opened: 'Demande ouverte',
   opinion_answered: 'Avis donné',
-  opinion_closed: 'Demande close',
+  opinion_closed: 'Demande terminée',
   revoked: 'Accès retiré',
   declined: 'Demande refusée',
 };
