@@ -42,6 +42,9 @@ final class OpinionRequestServiceTest extends TestCase
             $this->db->prepare('DELETE FROM opinion_requests WHERE appointment_id = ?')->execute([$this->appointmentId]);
             $this->db->prepare('DELETE FROM appointment_conversation_messages WHERE patient_share_id IN (SELECT id FROM patient_shares WHERE appointment_id = ?)')->execute([$this->appointmentId]);
             $this->db->prepare('DELETE FROM patient_shares WHERE appointment_id = ?')->execute([$this->appointmentId]);
+            // Une demande d'avis ouverte met le patient dans la liste du médecin : lien retiré après le test.
+            $this->db->prepare("DELETE FROM patient_professional_access WHERE source = 'patient_share' AND professional_id IN (?, ?)")
+                ->execute([TestFixtures::PRO, self::OTHER['user_id']]);
             $this->db->prepare('DELETE FROM appointments WHERE id = ?')->execute([$this->appointmentId]);
         }
         foreach ($this->tmpFiles as $f) {
@@ -63,12 +66,12 @@ final class OpinionRequestServiceTest extends TestCase
         $this->assertRefused('FORBIDDEN', fn () => $service->create(['user_id' => TestFixtures::PATIENT_A, 'role' => 'patient'], $this->request()));
     }
 
-    public function testRecipientSeesReducedIdentityUnlessFullIdentityIsAttached(): void
+    public function testRecipientSeesFullIdentityToBillTheTeleexpertise(): void
     {
         [, $share] = $this->sharedRequest();
         $view = $this->content($share, self::PRO)['opinion'];
         $this->assertSame('Robert', $view['patient']['first_name']);
-        $this->assertNull($view['patient']['last_name'], 'nom de famille masqué par défaut');
+        $this->assertSame('Durand', $view['patient']['last_name'], 'identité complète : le médecin facture');
         $this->assertSame(72, $view['patient']['age']);
         $this->assertSame('Marseille 3e', $view['patient']['sector']);
         $this->assertSame('Plaie / cicatrisation', $view['reason_label']);
@@ -77,8 +80,6 @@ final class OpinionRequestServiceTest extends TestCase
         $this->assertFalse($view['can_close'], 'seul le demandeur clôt');
         $this->assertArrayNotHasKey('address', $view['patient']);
 
-        [, $full] = $this->sharedRequest(['include_full_identity' => true]);
-        $this->assertSame('Durand', $this->content($full, self::PRO)['opinion']['patient']['last_name']);
     }
 
     public function testPhotosAreLimitedEncryptedAndOnlyVisibleToParticipants(): void
@@ -167,10 +168,10 @@ final class OpinionRequestServiceTest extends TestCase
         $this->assertFalse(PatientShareConversation::canPost($this->db(), self::NURSE, $share));
         $this->assertTrue(PatientShareConversation::canRead(self::PRO, $share), 'reste lisible');
         $events = array_column($this->shares()->journal(self::NURSE, $shareId)['events'], 'event');
-        $this->assertSame(['created', 'opened', 'opinion_answered', 'opinion_closed'], $events);
-        $this->assertSame([], array_filter(
+        $this->assertSame(['created', 'opened', 'added_to_list', 'opinion_answered', 'opinion_closed'], $events);
+        $this->assertNotSame([], array_filter(
             $this->db()->query("SELECT patient_id FROM patient_professional_access WHERE professional_id = '" . TestFixtures::PRO . "' AND source = 'patient_share'")->fetchAll(PDO::FETCH_COLUMN)
-        ), 'une demande d\'avis n\'ajoute pas le patient à la liste');
+        ), 'la demande d\'avis ajoute le patient à la liste du médecin (facturation)');
     }
 
     public function testRequestStaysFindableInPatientFileAndInRecipientListAfterTheAnswer(): void
@@ -200,7 +201,7 @@ final class OpinionRequestServiceTest extends TestCase
         $this->assertCount(1, $received, 'le destinataire la retrouve dans son espace');
         $this->assertSame('received', $received[0]['direction']);
         $this->assertSame('Robert', $received[0]['patient']['first_name']);
-        $this->assertNull($received[0]['patient']['last_name'], 'identité réduite comme dans la demande');
+        $this->assertSame('Durand', $received[0]['patient']['last_name'], 'identité complète, comme dans la demande');
         $this->assertSame([], array_filter($history->forDossier(self::OTHER, $dossierId), fn ($o) => $o['share_id'] === $shareId), "personne d'autre");
 
         $this->opinions()->close(self::NURSE, $shareId);

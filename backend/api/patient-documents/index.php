@@ -101,13 +101,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $validDocuments = $relativeId !== null
             ? PatientDossierDocuments::listForRelative($db, $targetPatientId, $relativeId)
             : PatientDossierDocuments::listForPatient($db, $targetPatientId);
-        // Patient reçu par un partage : carte Vitale, mutuelle et autres documents administratifs masqués.
+        // Patient reçu par un partage : documents administratifs masqués (carte Vitale visible pour une demande d'avis).
         require_once __DIR__ . '/../../lib/patient-share/PatientShareFollowUp.php';
         $dossierId = $relativeId !== null ? MedicalDocumentAccess::subjectDossierId($db, $targetPatientId, $relativeId) : $targetPatientId;
-        if ($dossierId !== null && PatientShareFollowUp::isRestrictedViewer($db, $user, $dossierId)) {
+        $masked = $dossierId !== null ? PatientShareFollowUp::maskedDocumentTypes($db, $user, $dossierId) : [];
+        if ($masked !== []) {
             $validDocuments = array_filter(
                 $validDocuments,
-                static fn (array $doc): bool => !in_array((string) ($doc['document_type'] ?? ''), PatientShareFollowUp::MASKED_DOCUMENT_TYPES, true)
+                static fn (array $doc): bool => !in_array((string) ($doc['document_type'] ?? ''), $masked, true)
             );
         }
 

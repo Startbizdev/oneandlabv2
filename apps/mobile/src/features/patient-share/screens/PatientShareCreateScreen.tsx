@@ -58,7 +58,6 @@ export function PatientShareCreateScreen({ appointmentId, patientId = '', kind }
   const [reasonDetail, setReasonDetail] = useState('');
   const [urgency, setUrgency] = useState('none');
   const [message, setMessage] = useState('');
-  const [fullIdentity, setFullIdentity] = useState(false);
   const [photos, setPhotos] = useState<CarePhotoPickResult[]>([]);
   const [recipient, setRecipient] = useState({ first_name: '', last_name: '', profession: '', phone: '' });
   const [match, setMatch] = useState<RecipientLookup>(null);
@@ -151,7 +150,8 @@ export function PatientShareCreateScreen({ appointmentId, patientId = '', kind }
         reason_detail: reason === 'other' ? reasonDetail.trim() : '',
         urgency,
         message: message.trim(),
-        include_full_identity: fullIdentity,
+        // Identité complète toujours transmise : le médecin facture la téléexpertise.
+        include_full_identity: true,
       });
       created.current = { id, uploaded: 0 };
     }
@@ -215,7 +215,7 @@ export function PatientShareCreateScreen({ appointmentId, patientId = '', kind }
           {aptLabel ? <AppText variant="secondary">{aptLabel}</AppText> : null}
           <AppText variant="caption">
             {isOpinion
-              ? 'Le destinataire voit le prénom, l’âge, le sexe et le secteur du patient, votre message et vos photos.'
+              ? 'Le patient est ajouté à ses patients pour qu’il facture la téléexpertise : identité, carte Vitale, soins, rendez-vous, transmissions et ordonnances, avec votre message et vos photos. Ni modification, ni mutuelle, ni carnet de santé.'
               : 'Le patient est ajouté à ses patients, avec « partagé par » vous : identité, soins, rendez-vous, transmissions et ordonnances. Ni modification, ni carte Vitale ou mutuelle, ni carnet de santé.'}
           </AppText>
         </View>
@@ -265,12 +265,6 @@ export function PatientShareCreateScreen({ appointmentId, patientId = '', kind }
                   />
                 ) : null}
               </View>
-              <ToggleRow
-                label="Joindre l’identité complète (nom de famille)"
-                value={fullIdentity}
-                onChange={setFullIdentity}
-                disabled={created.current !== null}
-              />
             </View>
           </Card>
         ) : null}

@@ -189,7 +189,8 @@ class MedicalDocumentAccess
     }
 
     /**
-     * Carte Vitale, mutuelle et autres documents administratifs : masqués au destinataire d'un partage de fiche.
+     * Carte Vitale, mutuelle et autres documents administratifs : masqués au destinataire d'un partage
+     * (la carte Vitale reste visible au médecin qui donne un avis, pour facturer).
      *
      * @param array{patient_id: string, relative_id: string|null} $owner
      */
@@ -203,7 +204,7 @@ class MedicalDocumentAccess
             ? $owner['patient_id']
             : self::subjectDossierId($db, $owner['patient_id'], $owner['relative_id']);
 
-        return $dossierId !== null && PatientShareFollowUp::isRestrictedViewer($db, $user, $dossierId);
+        return $dossierId !== null && in_array($documentType, PatientShareFollowUp::maskedDocumentTypes($db, $user, $dossierId), true);
     }
 
     /**

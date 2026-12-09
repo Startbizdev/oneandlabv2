@@ -9,8 +9,9 @@ require_once __DIR__ . '/PatientShareAudit.php';
 require_once __DIR__ . '/PatientShareProfiles.php';
 
 /**
- * Suivi partagé : un partage de fiche accepté met le patient dans « Mes patients » du destinataire
- * (lien patient_professional_access d'origine « patient_share »), marqué « partagé par … ».
+ * Suivi partagé : un partage de fiche ou une demande d'avis ouverte met le patient dans « Mes patients » du
+ * destinataire (lien patient_professional_access d'origine « patient_share »), marqué « partagé par … ».
+ * Demande d'avis : le médecin facture la téléexpertise, il voit donc aussi la carte Vitale (pas la mutuelle).
  * Révocation ou refus : le lien est retiré (et ceux ouverts depuis le partage), sauf soin en cours attribué.
  *
  * Tant que le destinataire ne suivait pas déjà ce patient, son accès est limité : pas de modification
@@ -21,6 +22,11 @@ final class PatientShareFollowUp
 {
     /** Documents administratifs masqués au destinataire d'un partage. */
     public const MASKED_DOCUMENT_TYPES = ['carte_vitale', 'carte_mutuelle', 'autres_assurances', 'attestation_droits_ame'];
+    /** Documents de facturation (assurance maladie) rendus au médecin qui donne un avis. */
+    public const OPINION_BILLING_DOCUMENT_TYPES = ['carte_vitale', 'attestation_droits_ame'];
+    /** Partages qui mettent le patient dans « Mes patients » du destinataire. */
+    public const PATIENT_LIST_KINDS = ['record', 'opinion'];
+    private const PATIENT_LIST_KINDS_SQL = "('record', 'opinion')";
     /** Une consultation de la fiche tracée au plus une fois par heure et par destinataire. */
     private const VIEW_WINDOW_MINUTES = 60;
 
@@ -44,7 +50,7 @@ final class PatientShareFollowUp
     }
 
     /**
-     * Rattache le partage au destinataire : fiche → ajout à « Mes patients » ; demande d'avis → simple accès à la demande.
+     * Rattache le partage au destinataire : fiche ou demande d'avis → ajout à « Mes patients ».
      *
      * @param array<string, mixed> $share ligne patient_shares
      */
@@ -58,7 +64,7 @@ final class PatientShareFollowUp
         }
         $linked = $this->db->prepare('UPDATE patient_shares SET linked_at = NOW() WHERE id = ? AND linked_at IS NULL AND recipient_profile_id = ?');
         $linked->execute([$shareId, $recipientId]);
-        if ($linked->rowCount() === 0 || $share['kind'] !== 'record') {
+        if ($linked->rowCount() === 0 || !in_array($share['kind'], self::PATIENT_LIST_KINDS, true)) {
             return;
         }
         (new PatientProfessionalAccessService($this->db))->linkPatientProfessional($dossierId, $recipientId, null, 'patient_share', true);
@@ -78,12 +84,12 @@ final class PatientShareFollowUp
         self::$restricted = [];
         $recipientId = (string) ($share['recipient_profile_id'] ?? '');
         $dossierId = (string) ($share['patient_dossier_id'] ?? '');
-        if ($share['kind'] !== 'record' || $recipientId === '' || $dossierId === '' || $share['linked_at'] === null) {
+        if (!in_array($share['kind'], self::PATIENT_LIST_KINDS, true) || $recipientId === '' || $dossierId === '' || $share['linked_at'] === null) {
             return;
         }
         $other = $this->db->prepare("
             SELECT 1 FROM patient_shares
-            WHERE patient_dossier_id = ? AND recipient_profile_id = ? AND kind = 'record' AND id <> ?
+            WHERE patient_dossier_id = ? AND recipient_profile_id = ? AND kind IN " . self::PATIENT_LIST_KINDS_SQL . " AND id <> ?
               AND linked_at IS NOT NULL AND revoked_at IS NULL AND declined_at IS NULL
             LIMIT 1
         ");
@@ -113,7 +119,7 @@ final class PatientShareFollowUp
         }
         $stmt = $db->prepare("
             SELECT MIN(s.linked_at) FROM patient_shares s
-            WHERE s.recipient_profile_id = ? AND s.patient_dossier_id = ? AND s.kind = 'record'
+            WHERE s.recipient_profile_id = ? AND s.patient_dossier_id = ? AND s.kind IN " . self::PATIENT_LIST_KINDS_SQL . "
               AND s.linked_at IS NOT NULL AND s.revoked_at IS NULL AND s.declined_at IS NULL
         ");
         $stmt->execute([$userId, $dossierId]);
@@ -131,6 +137,32 @@ final class PatientShareFollowUp
         $own->execute([$dossierId, $userId, $dossierId, $userId, (string) $since]);
 
         return self::$restricted[$key] = $own->fetchColumn() === false;
+    }
+
+    /**
+     * Documents administratifs masqués à ce professionnel pour ce dossier : aucun s'il suivait déjà le patient ;
+     * la mutuelle seulement s'il a reçu une demande d'avis (il facture la téléexpertise) ; sinon tous.
+     *
+     * @param array<string, mixed> $user
+     * @return list<string>
+     */
+    public static function maskedDocumentTypes(PDO $db, array $user, string $dossierId): array
+    {
+        if (!self::isRestrictedViewer($db, $user, $dossierId)) {
+            return [];
+        }
+        $stmt = $db->prepare("
+            SELECT 1 FROM patient_shares
+            WHERE recipient_profile_id = ? AND patient_dossier_id = ? AND kind = 'opinion'
+              AND linked_at IS NOT NULL AND revoked_at IS NULL AND declined_at IS NULL
+            LIMIT 1
+        ");
+        $stmt->execute([(string) ($user['user_id'] ?? ''), $dossierId]);
+        if ($stmt->fetchColumn() === false) {
+            return self::MASKED_DOCUMENT_TYPES;
+        }
+
+        return array_values(array_diff(self::MASKED_DOCUMENT_TYPES, self::OPINION_BILLING_DOCUMENT_TYPES));
     }
 
     /** @param array<string, mixed> $user */
@@ -154,9 +186,9 @@ final class PatientShareFollowUp
             return $out;
         }
         $stmt = $this->db->prepare("
-            SELECT id, sharer_id, recipient_profile_id, linked_at, created_at
+            SELECT id, kind, sharer_id, recipient_profile_id, linked_at, created_at
             FROM patient_shares
-            WHERE patient_dossier_id = ? AND kind = 'record' AND linked_at IS NOT NULL
+            WHERE patient_dossier_id = ? AND kind IN " . self::PATIENT_LIST_KINDS_SQL . " AND linked_at IS NOT NULL
               AND revoked_at IS NULL AND declined_at IS NULL AND (recipient_profile_id = ? OR sharer_id = ?)
             ORDER BY linked_at
         ");
@@ -168,7 +200,8 @@ final class PatientShareFollowUp
                     'shared_by' => $profiles->sharerLabel((string) $row['sharer_id']),
                     'since' => (string) $row['linked_at'],
                 ];
-            } else {
+            } elseif ($row['kind'] === 'record') {
+                // Demandes d'avis envoyées : déjà listées dans la carte « Demandes d'avis » de la fiche.
                 $seen = $this->db->prepare("
                     SELECT MAX(created_at) FROM patient_share_events
                     WHERE share_id = ? AND actor_profile_id = ? AND event IN ('opened', 'viewed')
@@ -204,7 +237,7 @@ final class PatientShareFollowUp
         $in = implode(',', array_fill(0, count($ids), '?'));
         $stmt = $this->db->prepare("
             SELECT patient_dossier_id, sharer_id FROM patient_shares
-            WHERE recipient_profile_id = ? AND kind = 'record' AND linked_at IS NOT NULL
+            WHERE recipient_profile_id = ? AND kind IN " . self::PATIENT_LIST_KINDS_SQL . " AND linked_at IS NOT NULL
               AND revoked_at IS NULL AND declined_at IS NULL AND patient_dossier_id IN ($in)
             ORDER BY linked_at
         ");
@@ -234,7 +267,7 @@ final class PatientShareFollowUp
         }
         $stmt = $this->db->prepare("
             SELECT s.id FROM patient_shares s
-            WHERE s.recipient_profile_id = ? AND s.patient_dossier_id = ? AND s.kind = 'record'
+            WHERE s.recipient_profile_id = ? AND s.patient_dossier_id = ? AND s.kind IN " . self::PATIENT_LIST_KINDS_SQL . "
               AND s.linked_at IS NOT NULL AND s.revoked_at IS NULL AND s.declined_at IS NULL
               AND NOT EXISTS (
                   SELECT 1 FROM patient_share_events e

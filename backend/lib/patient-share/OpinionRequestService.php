@@ -74,7 +74,8 @@ final class OpinionRequestService
         ')->execute([
             $id, (string) $user['user_id'], $subject['appointment_id'], $subject['patient_id'], $subject['relative_id'], $subject['dossier_id'],
             $reason, $det['encrypted'] ?? null, $det['dek'] ?? null, $urgency, $msg['encrypted'], $msg['dek'],
-            ($input['include_full_identity'] ?? false) === true ? 1 : 0,
+            // Le médecin facture la téléexpertise : identité complète toujours transmise.
+            1,
         ]);
         $this->logAccess($user, 'create', $id);
 

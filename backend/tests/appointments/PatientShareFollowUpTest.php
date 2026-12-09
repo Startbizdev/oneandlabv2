@@ -10,6 +10,7 @@ require_once __DIR__ . '/../fixtures/TestFixtures.php';
 require_once __DIR__ . '/../fixtures/RestoresPatientIdentity.php';
 require_once __DIR__ . '/../fixtures/CreatesTemporaryPro.php';
 require_once __DIR__ . '/../../lib/patient-share/PatientShareService.php';
+require_once __DIR__ . '/../../lib/patient-share/OpinionRequestService.php';
 require_once __DIR__ . '/../../lib/patient-share/PatientShareConversation.php';
 require_once __DIR__ . '/../../lib/patient-share/PatientShareRecipientSearch.php';
 require_once __DIR__ . '/../../lib/MedicalDocumentAccess.php';
@@ -52,6 +53,7 @@ final class PatientShareFollowUpTest extends TestCase
             $this->db->prepare('DELETE FROM appointment_conversation_messages WHERE patient_share_id IN (SELECT id FROM patient_shares WHERE patient_id = ? AND sharer_id = ?)')
                 ->execute([TestFixtures::PATIENT_A, TestFixtures::NURSE]);
             $this->db->prepare('DELETE FROM patient_shares WHERE patient_id = ? AND sharer_id = ?')->execute([TestFixtures::PATIENT_A, TestFixtures::NURSE]);
+            $this->db->prepare('DELETE FROM opinion_requests WHERE patient_id = ? AND requester_id = ?')->execute([TestFixtures::PATIENT_A, TestFixtures::NURSE]);
             if ($this->appointmentId !== null) {
                 $this->db->prepare('DELETE FROM appointments WHERE id = ?')->execute([$this->appointmentId]);
             }
@@ -119,6 +121,47 @@ final class PatientShareFollowUpTest extends TestCase
         }
         $appointment = ['patient_id' => TestFixtures::PATIENT_A, 'created_by' => TestFixtures::PATIENT_A, 'assigned_pro_id' => null, 'status' => 'confirmed'];
         $this->assertFalse(AppointmentConversation::canAccess($doctor, $appointment), 'échanges patient ↔ soignants masqués');
+    }
+
+    public function testOpinionRecipientGetsThePatientAndTheBillingCardButNotTheMutual(): void
+    {
+        $doctor = $this->doctor();
+        $opinion = (new OpinionRequestService($this->db(), $this->service()))->create(self::NURSE, [
+            'appointment_id' => $this->appointment(),
+            'reason' => 'wound',
+            'urgency' => 'none',
+            'message' => 'Plaie au talon qui ne cicatrise pas.',
+            'include_full_identity' => false,
+        ]);
+        $created = $this->service()->create(self::NURSE, [
+            'kind' => 'opinion',
+            'opinion_request_id' => $opinion['id'],
+            'patient_informed' => true,
+            'recipient_source' => 'search',
+            'recipient_profile_id' => $doctor['user_id'],
+        ]);
+        $db = $this->db();
+
+        $this->assertTrue((new User())->isPatientVisibleInStaffList($doctor['user_id'], 'pro', TestFixtures::PATIENT_A), 'patient dans « Mes patients » du médecin');
+        $this->assertTrue(PatientShareFollowUp::isRestricted($db, $doctor['user_id'], TestFixtures::PATIENT_A), 'fiche en lecture seule');
+        $flag = $db->prepare('SELECT include_full_identity FROM opinion_requests WHERE id = ?');
+        $flag->execute([$opinion['id']]);
+        $this->assertSame(1, (int) $flag->fetchColumn(), 'identité complète pour facturer');
+
+        $card = $this->profileDocument('carte_vitale');
+        $mutual = $this->profileDocument('carte_mutuelle');
+        $this->assertTrue(MedicalDocumentAccess::userCanAccess($db, $doctor, MedicalDocumentAccess::loadForAccess($db, $card)), 'carte Vitale visible pour facturer');
+        $this->assertFalse(MedicalDocumentAccess::userCanAccess($db, $doctor, MedicalDocumentAccess::loadForAccess($db, $mutual)), 'mutuelle masquée');
+        $this->assertSame(['carte_mutuelle', 'autres_assurances'], PatientShareFollowUp::maskedDocumentTypes($db, $doctor, TestFixtures::PATIENT_A));
+
+        $file = $this->service()->followUp()->forPatientFile($doctor, TestFixtures::PATIENT_A, $this->service()->profiles());
+        $this->assertSame($created['share']['id'], $file['received'][0]['share_id']);
+        $sharerFile = $this->service()->followUp()->forPatientFile(self::NURSE, TestFixtures::PATIENT_A, $this->service()->profiles());
+        $this->assertSame([], $sharerFile['sent'], 'demande déjà listée dans « Demandes d’avis »');
+
+        $this->service()->revoke(self::NURSE, (string) $created['share']['id']);
+        PatientShareFollowUp::forget();
+        $this->assertFalse((new User())->isPatientVisibleInStaffList($doctor['user_id'], 'pro', TestFixtures::PATIENT_A), 'accès retiré : patient retiré');
     }
 
     public function testRecipientWhoAlreadyFollowedThePatientKeepsFullAccessAndThePatient(): void

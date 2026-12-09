@@ -4,7 +4,7 @@
     <h1 class="text-2xl font-medium tracking-[-0.02em]">{{ isOpinion ? 'Demander un avis' : 'Partager la fiche patient' }}</h1>
     <p class="mb-5 text-sm text-ink-soft">
       <template v-if="appointmentLabel">{{ appointmentLabel }} · </template>
-      <template v-if="isOpinion">Le destinataire voit le prénom, l’âge, le sexe et le secteur du patient, votre message et vos photos.</template>
+      <template v-if="isOpinion">Le patient est ajouté à ses patients pour qu’il facture la téléexpertise : identité, carte Vitale, soins, rendez-vous, transmissions et ordonnances, avec votre message et vos photos. Ni modification, ni mutuelle, ni carnet de santé.</template>
       <template v-else>
         Le patient est ajouté à ses patients, « partagé par » vous : identité, soins, rendez-vous, transmissions et ordonnances.
         Ni modification, ni carte Vitale ou mutuelle, ni carnet de santé.
@@ -33,7 +33,6 @@
             <input type="file" accept="image/*" multiple class="block w-full text-sm" @change="onPhotos" />
             <p v-if="photos.length" class="mt-1 text-xs text-ink-soft">{{ photos.length }} photo(s) sélectionnée(s)</p>
           </UFormField>
-          <UCheckbox v-model="opinion.include_full_identity" label="Joindre l’identité complète (nom de famille)" />
         </section>
 
         <section class="space-y-3 rounded-xl border border-gray-100 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
@@ -121,7 +120,8 @@ const backTo = computed(() =>
 const reasonItems = OPINION_REASONS.map((r) => ({ label: r.label, value: r.value as string }));
 const urgencyItems = OPINION_URGENCIES.map((u) => ({ label: u.label, value: u.value as string }));
 
-const opinion = reactive({ reason: 'wound', urgency: 'none', reason_detail: '', message: '', include_full_identity: false });
+// Identité complète toujours transmise : le médecin facture la téléexpertise.
+const opinion = reactive({ reason: 'wound', urgency: 'none', reason_detail: '', message: '', include_full_identity: true });
 const recipient = ref<ShareRecipientForm>({ first_name: '', last_name: '', profession: '', phone: '', recipient_profile_id: null });
 const photos = ref<File[]>([]);
 const patientInformed = ref(false);
