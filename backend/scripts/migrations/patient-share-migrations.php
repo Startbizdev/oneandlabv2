@@ -56,9 +56,10 @@ function applyMigration141RegistrationInvitedViaShare(PDO $pdo, string $migratio
         return 'Migration 141 verified: invited_via_share_id and signup_linked present.';
     }
     // Le fichier contient deux instructions indépendantes : chacune n'est jouée que si elle manque.
-    $statements = array_values(array_filter(array_map('trim', explode(';', readMigrationSql($migrationsDir, '141_registration_requests_invited_via_share.sql')))));
+    // Commentaires retirés AVANT le découpage : un « ; » dans un commentaire coupait une instruction en deux.
+    $withoutComments = (string) preg_replace('/^\s*--.*$/m', '', readMigrationSql($migrationsDir, '141_registration_requests_invited_via_share.sql'));
+    $statements = array_values(array_filter(array_map('trim', explode(';', $withoutComments))));
     foreach ($statements as $sql) {
-        $sql = trim((string) preg_replace('/^\s*--.*$/m', '', $sql));
         if ($sql === '') {
             continue;
         }
