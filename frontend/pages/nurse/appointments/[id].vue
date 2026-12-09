@@ -120,10 +120,10 @@
       />
     </template>
 
-    <template #conversationCard="{ appointment }">
+    <template #conversationCard="{ appointment, fill }">
       <AppointmentConversationPanel
         v-if="appointment?.id"
-        :appointment-id="String(appointment.id)"
+        :appointment-id="String(appointment.id)" :fill="fill"
         title="Messages patient"
       />
     </template>

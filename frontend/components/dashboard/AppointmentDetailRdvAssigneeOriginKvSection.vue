@@ -33,7 +33,7 @@
               />
             </div>
           </div>
-          <div class="flex w-full min-w-0 flex-col gap-1.5 sm:w-auto">
+          <div class="flex w-full min-w-0 flex-col gap-1 pl-[2.625rem] sm:pl-[2.875rem]">
             <AppointmentDetailContactPhoneRow :phone="appointment.assigned_nurse_phone" />
             <a v-if="appointment.assigned_nurse_email" :href="`mailto:${appointment.assigned_nurse_email}`" class="break-all text-[13px] text-ink-soft underline-offset-2 hover:text-ink hover:underline">{{ appointment.assigned_nurse_email }}</a>
             <UButton
@@ -91,7 +91,7 @@
               />
             </div>
           </div>
-          <div class="flex w-full min-w-0 flex-col gap-1.5 sm:w-auto">
+          <div class="flex w-full min-w-0 flex-col gap-1 pl-[2.625rem] sm:pl-[2.875rem]">
             <AppointmentDetailContactPhoneRow :phone="appointment.assigned_lab_phone" />
             <a v-if="appointment.assigned_lab_email" :href="`mailto:${appointment.assigned_lab_email}`" class="break-all text-[13px] text-ink-soft underline-offset-2 hover:text-ink hover:underline">{{ appointment.assigned_lab_email }}</a>
             <p v-if="appointment.assigned_lab_address" class="text-xs text-muted">{{ appointment.assigned_lab_address }}</p>
@@ -297,7 +297,7 @@
               <UIcon name="i-lucide-stethoscope" class="w-4 h-4 text-muted" />
             </div>
           </div>
-          <div class="min-w-0 flex-1 space-y-3">
+          <div class="min-w-0 flex-1 space-y-2">
             <div>
               <p class="text-[13px] text-ink-soft">
                 {{ appointment.creator_origin.is_pharmacy ? 'Pharmacie' : 'Professionnel de santé' }}
@@ -313,34 +313,26 @@
               <CompactAssigneeRating
                 :summary="creatorOriginReviewSummary(appointment.creator_origin)"
               />
-              <div class="mt-2 flex flex-wrap items-center gap-2">
-                <UBadge
-                  color="neutral"
-                  variant="subtle"
-                  size="sm"
-                  class="max-w-[min(100%,18rem)] truncate font-normal"
-                >
-                  <span class="text-muted">Profession</span><span class="text-gray-900 dark:text-gray-100"> · {{ appointment.creator_origin.emploi || 'Non renseigné' }}</span>
-                </UBadge>
-                <UBadge
-                  color="neutral"
-                  variant="subtle"
-                  size="sm"
-                  class="max-w-[min(100%,18rem)] truncate font-normal"
-                >
-                  <span class="text-muted">N° Adeli</span><span class="text-gray-900 dark:text-gray-100 font-mono tabular-nums"> · {{ appointment.creator_origin.adeli || '—' }}</span>
-                </UBadge>
-              </div>
+              <!-- Métier et identifiant seulement s'ils sont connus : pas de badge « Non renseigné ». -->
+              <p
+                v-if="appointment.creator_origin.emploi || appointment.creator_origin.adeli"
+                class="mt-0.5 text-[13px] text-ink-soft"
+              >
+                <span v-if="appointment.creator_origin.emploi">{{ appointment.creator_origin.emploi }}</span>
+                <span v-if="appointment.creator_origin.emploi && appointment.creator_origin.adeli"> · </span>
+                <span v-if="appointment.creator_origin.adeli" class="tabular-nums">Adeli {{ appointment.creator_origin.adeli }}</span>
+              </p>
             </div>
-            <AppointmentDetailContactPhoneRow :phone="appointment.creator_origin.phone" />
-            <a v-if="appointment.creator_origin.email" :href="`mailto:${appointment.creator_origin.email}`" class="break-all text-[13px] text-ink-soft underline-offset-2 hover:text-ink hover:underline">{{ appointment.creator_origin.email }}</a>
-            <div class="flex flex-wrap gap-2 pt-1">
+            <div class="flex flex-col gap-1">
+              <AppointmentDetailContactPhoneRow :phone="appointment.creator_origin.phone" />
+              <a v-if="appointment.creator_origin.email" :href="`mailto:${appointment.creator_origin.email}`" class="break-all text-[13px] text-ink-soft underline-offset-2 hover:text-ink hover:underline">{{ appointment.creator_origin.email }}</a>
+            </div>
+            <div class="flex flex-wrap gap-2">
               <UButton
                 variant="outline"
-                color="primary"
-                size="sm"
+                color="neutral"
+                size="xs"
                 icon="i-lucide-id-card"
-                class="justify-center sm:min-w-[9rem]"
                 @click="($event) => { proCreatorProfileOpen = true }"
               >
                 Voir le profil

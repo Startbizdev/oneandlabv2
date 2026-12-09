@@ -1,6 +1,6 @@
 <template>
-  <div v-if="phoneDisplay" class="space-y-1.5 pt-1.5">
-    <p class="text-xs text-muted tabular-nums break-all">
+  <div v-if="phoneDisplay" class="space-y-1.5">
+    <p class="text-[13px] text-ink-soft tabular-nums break-all">
       {{ phoneDisplay }}
     </p>
     <div

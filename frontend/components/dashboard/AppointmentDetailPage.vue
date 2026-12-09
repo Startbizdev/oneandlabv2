@@ -25,7 +25,7 @@
           variant="ghost"
           size="sm"
           leading-icon="i-lucide-arrow-left"
-          class="-ml-2 w-fit md:hidden"
+          :class="['-ml-2 w-fit', isPatientPortal ? '' : 'md:hidden']"
           label="Retour aux rendez-vous"
         />
         <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -35,7 +35,7 @@
           <div v-if="appointment && !batchIsMulti" class="flex flex-wrap items-center gap-1.5">
             <PatientUrgencyBadge :appointment="appointment" />
             <UBadge
-              v-if="statusNeedsAttention(appointmentDisplayStatus(appointment, user))"
+              v-if="isPatientPortal || statusNeedsAttention(appointmentDisplayStatus(appointment, user))"
               :color="appointmentDetailBadgeStatusColor(appointmentDisplayStatus(appointment, user))"
               variant="subtle"
               :label="appointmentDetailBadgeStatusLabel(appointmentDisplayStatus(appointment, user))"
@@ -44,13 +44,10 @@
         </div>
       </div>
 
-      <div :class="['grid grid-cols-1 gap-6', hasRightColumn ? 'xl:grid-cols-3' : 'xl:grid-cols-1']">
-        <div
-          :class="[
-            'order-2 space-y-6 xl:order-none',
-            hasRightColumn ? 'xl:col-span-2' : 'xl:col-span-3',
-          ]"
-        >
+      <!-- Trois blocs : informations, colonne latérale (actions puis messagerie), reste de la fiche.
+           Mobile : actions repliées, informations, messagerie, reste. Grand écran : la colonne latérale reste visible au défilement. -->
+      <div :class="layout.grid">
+        <div :class="layout.top">
         <!-- Une carte fusionnée (tableau unique) si lot multi-RDV ; sinon une carte par soin -->
         <template v-if="!batchIsMulti">
           <template v-for="(appt, batchIdx) in batchAppointmentsSorted" :key="appt.id">
@@ -253,6 +250,40 @@
           </div>
         </UCard>
 
+          <!-- Contenu extra (alertes préleveur, avis patient, historique admin) -->
+          <slot v-if="$slots.mainExtra" name="mainExtra" :appointment="appointment" :load-appointment="loadAppointment" />
+        </div>
+
+        <div v-if="hasSideColumn" :class="layout.side">
+          <div v-if="hasRightColumn" class="order-1 flex min-w-0 shrink-0 flex-col gap-6 xl:order-none">
+        <UButton class="xl:hidden" color="neutral" variant="outline" block :aria-expanded="mobileActionsOpen" :aria-controls="actionsPanelId" :trailing-icon="mobileActionsOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" @click="() => { mobileActionsOpen = !mobileActionsOpen }">
+          {{ slots.assignationSection ? 'Actions et affectation' : 'Actions du rendez-vous' }}
+        </UButton>
+        <div :id="actionsPanelId" :class="mobileActionsOpen ? 'flex flex-col gap-6' : 'hidden flex-col gap-6 xl:flex'">
+        <UCard
+          v-if="slots.sidebarActions && showSidebarActionsCard"
+          class="overflow-hidden"
+          :ui="{ body: 'p-4 sm:p-4' }"
+        >
+          <slot name="sidebarActions" :appointment="appointment" :load-appointment="loadAppointment" />
+        </UCard>
+        <!-- Section Assignation (colonne de droite, pas dans la carte Actions) -->
+        <slot
+          v-if="$slots.assignationSection"
+          name="assignationSection"
+          :appointment="appointment"
+          :load-appointment="loadAppointment"
+          :batch-appointment-ids="batchAppointmentIds"
+          :batch-is-multi="batchIsMulti"
+        />
+        </div>
+          </div>
+          <div v-if="$slots.conversationCard" :class="layout.chat">
+            <slot name="conversationCard" :appointment="appointment" :fill="chatFill" />
+          </div>
+        </div>
+
+        <div :class="layout.rest">
         <ProviderPublicProfileSlideover
           v-if="creatorSheetSlug"
           v-model:open="creatorSheetOpen"
@@ -276,15 +307,6 @@
           :load-documents="loadDocuments"
         />
 
-        <!-- Contenu extra colonne principale (ex: historique statuts admin) -->
-        <slot v-if="$slots.mainExtra" name="mainExtra" :appointment="appointment" :load-appointment="loadAppointment" />
-
-        <slot
-          v-if="$slots.conversationCard"
-          name="conversationCard"
-          :appointment="appointment"
-        />
-
         <!-- Suivi pro ↔ infirmier (slot pro/nurse ; la carte est portée par le composant enfant) -->
         <RdvDocumentsEmbeddedProvide v-if="$slots.carePhotosCard">
           <slot
@@ -296,52 +318,18 @@
           />
         </RdvDocumentsEmbeddedProvide>
 
-        <!-- Documents : même chrome et liste type tableau que le bloc informations RDV -->
-        <UCard
-          v-if="$slots.documentsCard"
-          class="overflow-hidden"
-          :ui="{ body: 'p-0 sm:p-0' }"
-        >
-          <template #header>
-            <CardHeader title="Documents" description="Pièces du patient et documents liés à ce rendez-vous." />
-          </template>
-          <RdvDocumentsEmbeddedProvide>
+          <AppointmentDetailDocumentsCard v-if="$slots.documentsCard" :aside="isPatientPortal">
             <slot
               name="documentsCard"
               :appointment="appointment"
               :documents="documents"
               :documents-loading="documentsLoading"
               :load-documents="loadDocuments"
+              :aside="isPatientPortal"
             />
-          </RdvDocumentsEmbeddedProvide>
-        </UCard>
-      </div>
-
-      <!-- Colonne de droite (masquée si pas d’Actions ni d’assignation — ex. portail patient). -->
-      <div v-if="hasRightColumn" class="order-1 space-y-6 xl:order-none xl:col-span-1">
-        <UButton class="xl:hidden" color="neutral" variant="outline" block :aria-expanded="mobileActionsOpen" :aria-controls="actionsPanelId" :trailing-icon="mobileActionsOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'" @click="() => { mobileActionsOpen = !mobileActionsOpen }">
-          {{ slots.assignationSection ? 'Actions et affectation' : 'Actions du rendez-vous' }}
-        </UButton>
-        <div :id="actionsPanelId" :class="mobileActionsOpen ? 'space-y-6' : 'hidden space-y-6 xl:block'">
-        <UCard
-          v-if="slots.sidebarActions && showSidebarActionsCard"
-          class="overflow-hidden"
-          :ui="{ body: 'p-4 sm:p-4' }"
-        >
-          <slot name="sidebarActions" :appointment="appointment" :load-appointment="loadAppointment" />
-        </UCard>
-        <!-- Section Assignation (colonne de droite, pas dans la carte Actions) -->
-        <slot
-          v-if="$slots.assignationSection"
-          name="assignationSection"
-          :appointment="appointment"
-          :load-appointment="loadAppointment"
-          :batch-appointment-ids="batchAppointmentIds"
-          :batch-is-multi="batchIsMulti"
-        />
+          </AppointmentDetailDocumentsCard>
         </div>
       </div>
-    </div>
     </div>
   </div>
 </template>
@@ -350,11 +338,12 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue';
 import { apiFetch } from '~/utils/api';
 import { appointmentDisplayStatus } from '~/utils/appointment-display-status';
+import { patientRdvAppointmentTypeLabel, patientRdvTypeDeSoinLabel } from '~/utils/patient-rdv-list-display';
 import { parseAppointmentAccessResponse } from '~/utils/appointment-access-response';
 import { CANCELLATION_REASONS } from '~/config/cancellation-reasons';
 import { canViewCancellationPhoto } from '~/utils/appointment-cancellation';
 
-/** Pastille d'état seulement quand il demande l'attention (confirmé, terminé : rien à signaler). */
+/** Pastille d'état (pros) seulement quand il demande l'attention ; le patient voit toujours l'état de son rendez-vous. */
 function statusNeedsAttention(status: unknown): boolean {
   return !['confirmed', 'completed', 'planned'].includes(String(status ?? ''));
 }
@@ -375,6 +364,34 @@ const route = useRoute();
 const router = useRouter();
 
 const isPatientPortal = computed(() => props.basePath === '/patient');
+const hasSideColumn = computed(() => hasRightColumn.value || !!slots.conversationCard);
+const chatFill = computed<'lg' | 'xl'>(() => (isPatientPortal.value ? 'lg' : 'xl'));
+
+/**
+ * Grille de la fiche. Portail patient (sans barre latérale de navigation) : deux colonnes dès 1024 px ;
+ * espaces pros : dès 1280 px. En dessous, une colonne ordonnée : actions, informations, messagerie, reste.
+ */
+const layout = computed(() => {
+  if (!hasSideColumn.value) {
+    return { grid: 'grid grid-cols-1 gap-6', top: 'min-w-0 space-y-6', side: '', chat: '', rest: 'min-w-0 space-y-6' };
+  }
+  if (isPatientPortal.value) {
+    return {
+      grid: 'grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)] lg:grid-rows-[auto_1fr] lg:gap-x-8',
+      top: 'order-2 min-w-0 space-y-6 lg:order-none lg:col-start-1 lg:row-start-1',
+      side: 'contents lg:sticky lg:top-[84px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex lg:h-[calc(100dvh-108px)] lg:max-h-[880px] lg:flex-col lg:gap-6 lg:self-start',
+      chat: 'order-3 min-w-0 lg:order-none lg:min-h-0 lg:flex-1',
+      rest: 'order-4 min-w-0 space-y-6 lg:order-none lg:col-start-1 lg:row-start-2',
+    };
+  }
+  return {
+    grid: 'grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(340px,400px)] xl:grid-rows-[auto_1fr] xl:gap-x-8',
+    top: 'order-2 min-w-0 space-y-6 xl:order-none xl:col-start-1 xl:row-start-1',
+    side: 'contents xl:sticky xl:top-6 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:flex xl:max-h-[calc(100dvh-7rem)] xl:flex-col xl:gap-6 xl:self-start xl:overflow-y-auto',
+    chat: 'order-3 min-w-0 xl:order-none xl:min-h-[26rem] xl:flex-1',
+    rest: 'order-4 min-w-0 space-y-6 xl:order-none xl:col-start-1 xl:row-start-2',
+  };
+});
 /** Colonne droite : Actions et/ou assignation (toute la colonne masquée si aucun des deux). */
 const hasRightColumn = computed(
   () =>
@@ -624,6 +641,11 @@ const batchAppointmentsSorted = computed(() => {
 const batchIsMulti = computed(() => batchAppointmentsSorted.value.length > 1);
 /** Titre visible : la personne soignée (ou « Rendez-vous » si le nom manque ou pour un lot). */
 const detailTitle = computed(() => {
+  // Patient : le titre nomme le soin (son propre nom n'apporte rien) ; « Pour qui » reste dans la carte.
+  if (isPatientPortal.value && appointment.value) {
+    const a = appointment.value as any;
+    return (batchIsMulti.value ? '' : patientRdvTypeDeSoinLabel(a)) || patientRdvAppointmentTypeLabel(a);
+  }
   const label = breadcrumbDetailLabel.value;
   return label && label !== 'Détails' ? label : 'Rendez-vous';
 });

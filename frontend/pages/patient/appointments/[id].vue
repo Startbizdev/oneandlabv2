@@ -316,14 +316,15 @@
         </template>
       </template>
 
-      <template #conversationCard="{ appointment }">
-        <AppointmentConversationPanel v-if="appointment?.id" :appointment-id="String(appointment.id)" />
+      <template #conversationCard="{ appointment, fill }">
+        <AppointmentConversationPanel v-if="appointment?.id" :appointment-id="String(appointment.id)" :fill="fill" />
       </template>
-      <template #documentsCard="{ appointment, documents, documentsLoading, loadDocuments }">
+      <template #documentsCard="{ appointment, documents, documentsLoading, loadDocuments, aside }">
         <div id="resultats" class="scroll-mt-24">
           <AppointmentDocumentsSection
             :documents="patientDocumentsFilter(documents)"
             :loading="documentsLoading"
+            :flush="aside"
             empty-description="Aucun document médical n'a été déposé pour ce rendez-vous."
             :show-upload-area="canPatientUploadDocuments(appointment)"
             :upload-types="patientUploadDocumentTypes"

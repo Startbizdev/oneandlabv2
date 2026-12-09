@@ -156,7 +156,7 @@
             <div :class="docKvLeadingWrap">
               <UIcon :name="docType.icon || getDocTypeIcon(docType.value)" :class="docKvLeadingIcon" aria-hidden="true" />
               <div :class="docKvLabel">
-                {{ docType.label }}
+                {{ uploadRowLabel(docType) }}
               </div>
             </div>
             <div class="min-w-0">
@@ -311,7 +311,7 @@
             <div :class="docKvLeadingWrap">
               <UIcon :name="docType.icon || getDocTypeIcon('resultats')" :class="docKvLeadingIcon" aria-hidden="true" />
               <div :class="docKvLabel">
-                {{ docType.label }}
+                {{ uploadRowLabel(docType) }}
               </div>
             </div>
             <div class="min-w-0">
@@ -371,13 +371,13 @@
       <!-- Documents (les résultats d'analyse peuvent être fusionnés ici si mergeResultatsIntoDocumentsList) -->
       <div v-if="showStandardSection" class="space-y-2">
         <h3 v-if="showResultatsSection" class="text-[13px] font-semibold text-ink-soft">Documents</h3>
-        <div class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800">
+        <div :class="listFrameClass">
         <div
           v-for="doc in standardDocuments"
           :key="doc.id"
           :id="'rdv-doc-' + doc.id"
           :data-document-type="doc.document_type"
-          class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-mist/60 dark:hover:bg-gray-800/40"
+          class="flex items-center gap-3 py-3 transition-colors hover:bg-mist/60 dark:hover:bg-gray-800/40" :class="rowPadClass"
         >
           <div :class="docCardLeadingWrap">
             <UIcon :name="getDocTypeIcon(doc.document_type)" :class="docCardLeadingIcon" aria-hidden="true" />
@@ -463,14 +463,14 @@
           <div
             v-for="docType in standardUploadTypesWithoutDoc"
             :key="docType.value"
-            class="flex items-center gap-3 px-4 py-3"
+            class="flex items-center gap-3 py-3" :class="rowPadClass"
           >
             <div :class="docCardLeadingWrap">
               <UIcon :name="docType.icon" :class="docCardLeadingIcon" aria-hidden="true" />
             </div>
             <div class="flex-1 min-w-0">
               <p class="text-sm font-medium text-ink dark:text-white">
-                {{ docType.label }}
+                {{ uploadRowLabel(docType) }}
               </p>
             </div>
             <div
@@ -502,7 +502,7 @@
 
         <div
           v-if="!embeddedInRdvAccordion && enableCarePhotoUpload && carePhotoAppointmentId && omitCarePhotosInList !== true"
-          class="flex items-center gap-3 px-4 py-3"
+          class="flex items-center gap-3 py-3" :class="rowPadClass"
         >
           <div :class="docCardLeadingWrap">
             <UIcon :name="getDocTypeIcon('care_photo')" :class="docCardLeadingIcon" aria-hidden="true" />
@@ -545,13 +545,13 @@
           <h3 class="text-[13px] font-semibold text-ink-soft">Résultats d’analyses</h3>
           <p v-if="showUploadArea && resultatsUploadTypesWithoutDoc.length" class="text-[13px] text-ink-faint">PDF uniquement, 25 Mo au plus.</p>
         </div>
-        <div class="divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800">
+        <div :class="listFrameClass">
           <div
             v-for="doc in resultatsDocuments"
             :key="doc.id"
             :id="'rdv-doc-' + doc.id"
             :data-document-type="doc.document_type"
-            class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-mist/60 dark:hover:bg-gray-800/40"
+            class="flex items-center gap-3 py-3 transition-colors hover:bg-mist/60 dark:hover:bg-gray-800/40" :class="rowPadClass"
           >
             <div :class="docCardLeadingWrap">
               <UIcon name="i-lucide-flask-conical" :class="docCardLeadingIcon" aria-hidden="true" />
@@ -611,14 +611,14 @@
             <div
               v-for="docType in resultatsUploadTypesWithoutDoc"
               :key="docType.value"
-              class="flex items-center gap-3 px-4 py-3"
+              class="flex items-center gap-3 py-3" :class="rowPadClass"
             >
               <div :class="docCardLeadingWrap">
                 <UIcon :name="docType.icon || 'i-lucide-flask-conical'" :class="docCardLeadingIcon" aria-hidden="true" />
               </div>
               <div class="flex-1 min-w-0">
                 <p class="text-sm font-medium text-ink dark:text-white">
-                  {{ docType.label }}
+                  {{ uploadRowLabel(docType) }}
                 </p>
               </div>
               <div
@@ -691,9 +691,9 @@ const embeddedInRdvAccordion = inject<boolean>('rdvAppointmentDocumentsEmbedded'
 
 /** Fiche RDV : deux colonnes dès le mobile (libellé + actions sur une ligne), puis grille KV habituelle au ≥sm. */
 const docKvRow =
-  'grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-x-2 gap-y-0 px-4 py-3 sm:grid-cols-[minmax(9.5rem,11rem)_minmax(0,1fr)] sm:gap-x-4 sm:px-6 sm:py-2.5';
+  'grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-x-2 gap-y-0 px-4 py-3 sm:grid-cols-[minmax(9.5rem,15rem)_minmax(0,1fr)] sm:gap-x-4 sm:px-6 sm:py-2.5';
 const docKvLabel =
-  'min-w-0 truncate text-[13px] text-ink-soft shrink leading-none sm:self-center';
+  'min-w-0 text-[13px] leading-snug text-ink-soft shrink sm:self-center';
 /** Icônes Lucide outline grises à gauche des libellés (fiche RDV). */
 const docKvLeadingWrap =
   'flex min-w-0 max-w-[min(100%,11rem)] items-center gap-1.5 sm:max-w-none sm:gap-2 sm:self-center';
@@ -753,6 +753,8 @@ const props = withDefaults(
     carePhotoUploading?: boolean
     /** Fiche RDV (pro/nurse) : photos de soins affichées dans une carte séparée, pas mélangées aux documents */
     omitCarePhotosInList?: boolean
+    /** Liste posée à plat dans une carte (bords de la carte, sans second cadre arrondi). */
+    flush?: boolean
   }>(),
   {
     loading: false,
@@ -768,8 +770,17 @@ const props = withDefaults(
     enableCarePhotoUpload: false,
     carePhotoUploading: false,
     omitCarePhotosInList: false,
+    flush: false,
   }
 );
+
+/** Cadre de liste : arrondi et bordé seul ; à plat (séparateurs simples, comme les autres listes) quand une carte l'encadre déjà. */
+const listFrameClass = computed(() =>
+  props.flush
+    ? '-my-2 divide-y divide-line dark:divide-gray-800'
+    : 'divide-y divide-line overflow-hidden rounded-[18px] ring-1 ring-line dark:divide-gray-800 dark:ring-gray-800',
+);
+const rowPadClass = computed(() => (props.flush ? 'px-0' : 'px-4'));
 
 const emit = defineEmits<{
   download: [doc: any]
@@ -880,6 +891,11 @@ const standardDocuments = computed(() =>
   }),
 );
 const resultatsDocuments = computed(() => (props.documents || []).filter((d: any) => d.document_type === 'resultats'));
+
+/** Ligne d'ajout : « Nouvelle ordonnance » quand une ordonnance est déjà listée au-dessus (évite deux lignes « Ordonnance »). */
+function uploadRowLabel(docType: { value: string; label: string }): string {
+  return docType.value === 'ordonnance' && getDocsByType('ordonnance').length > 0 ? 'Nouvelle ordonnance' : docType.label;
+}
 
 const standardUploadTypesWithoutDoc = computed(() => {
   if (!standardUploadTypes.value.length) return [];
