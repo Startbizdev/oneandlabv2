@@ -200,7 +200,7 @@ export function PatientShareDetailScreen({ shareId }: Props) {
             ) : null}
           </View>
           {/* Actions de gestion, plus rares : en rangées sous les actions principales, et non en boutons empilés. */}
-          {manageItems.length > 0 ? <SettingsSection title="Gérer le partage" items={manageItems} /> : null}
+          {manageItems.length > 0 ? <SettingsSection title={content.opinion ? 'Gérer la demande' : 'Gérer le partage'} items={manageItems} /> : null}
           <PatientShareJournalCard shareId={content.share.id} />
         </View>
       )}
