@@ -1,7 +1,30 @@
 <template>
   <div class="space-y-4">
+    <!-- Photo en ligne (profil patient) : vignette, texte et actions côte à côte. -->
+    <div v-if="compact" class="flex items-center gap-4">
+      <button
+        type="button"
+        class="relative size-16 shrink-0 overflow-hidden rounded-full bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
+        :aria-label="profileImage ? 'Changer la photo de profil' : 'Ajouter une photo de profil'"
+        @click="triggerProfileInput"
+      >
+        <img v-if="profileImage" :src="profileImage" alt="" class="size-full object-cover" />
+        <span v-else class="flex size-full items-center justify-center text-ink-faint">
+          <UIcon :name="profileIcon" class="size-7" />
+        </span>
+      </button>
+      <div class="min-w-0 flex-1">
+        <p class="text-[13px] leading-snug text-ink-soft">JPEG, PNG ou WebP. Enregistrée avec votre profil.</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-upload" @click="triggerProfileInput">
+            {{ profileImage ? 'Changer' : 'Ajouter une photo' }}
+          </UButton>
+          <UButton v-if="profileImage" size="sm" color="neutral" variant="ghost" icon="i-lucide-trash-2" aria-label="Retirer la photo de profil" @click="removeProfile" />
+        </div>
+      </div>
+    </div>
     <!-- Photo de profil -->
-    <div class="flex flex-col items-center">
+    <div v-else class="flex flex-col items-center">
       <button
         type="button"
         class="group relative rounded-full overflow-hidden w-28 h-28 sm:w-32 sm:h-32 border-2 border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900 transition-shadow"
@@ -80,6 +103,8 @@ interface Props {
   profileIcon?: string
   /** Afficher le bloc image de couverture (false pour préleveur : photo uniquement) */
   showCover?: boolean
+  /** Vignette en ligne avec ses actions (profil patient) au lieu du grand médaillon centré */
+  compact?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {

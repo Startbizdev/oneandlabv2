@@ -18,6 +18,12 @@ async function changeProfile(page: Page, query: string) {
   }, query);
 }
 
+async function openAdministrativeDocuments(page: Page) {
+  // Les documents administratifs sont un onglet secondaire de la fiche, dans « Plus ».
+  await page.getByRole('tab', { name: /^Plus/ }).click();
+  await page.getByRole('menuitem', { name: /^Documents administratifs/ }).click();
+}
+
 test('patient dossier: unavailable documents have a retry, without a false empty library', async ({ page }) => {
   await authenticate(page);
   let failed = true;
@@ -30,9 +36,10 @@ test('patient dossier: unavailable documents have a retry, without a false empty
     return route.fulfill({ json: { success: true, user, data: path.endsWith('/auth/me') ? user : [] } });
   });
   await page.goto('/profile?userId=fixture-patient');
+  await expect(page.getByRole('heading', { level: 1, name: 'Louise Exemple' })).toBeVisible();
+  await openAdministrativeDocuments(page);
   await expect(page.getByText('Documents indisponibles', { exact: true })).toBeVisible();
   await expect(page.getByText('Aucun document de couverture enregistré.', { exact: true })).toBeHidden();
-  await expect(page.getByRole('textbox', { name: /^Prénom/ })).toHaveValue('Louise');
   failed = false;
   await page.getByRole('button', { name: 'Réessayer', exact: true }).click();
   await expect(page.locator('#rdv-doc-fixture-Couverture')).toBeVisible();
@@ -63,7 +70,8 @@ test('patient dossier: delayed documents cannot cross profiles or survive the cr
   await page.goto('/profile?userId=fixture-first');
   await expect.poll(() => firstRequested).toBe(true);
   await changeProfile(page, 'userId=fixture-second');
-  await expect(page.getByRole('textbox', { name: /^Prénom/ })).toHaveValue('Seconde');
+  await expect(page.getByRole('heading', { level: 1, name: 'Seconde Exemple' })).toBeVisible();
+  await openAdministrativeDocuments(page);
   await expect(page.locator('#rdv-doc-fixture-Actuelle')).toBeVisible();
   const oldResponse = page.waitForResponse(response => response.url().includes('patient-documents?user_id=fixture-first'));
   releaseFirst();

@@ -1,6 +1,6 @@
 <template>
-  <UCard class="overflow-hidden min-w-0">
-    <template #header>
+  <UCard class="overflow-hidden min-w-0" :ui="embedded ? EMBEDDED_CARD_UI : undefined">
+    <template v-if="!embedded" #header>
       <CardHeader
         icon="i-lucide-file-text"
         title="Documents médicaux"
@@ -35,6 +35,7 @@
       :documents="documentsList"
       :loading="false"
       empty-description="Aucun document de couverture enregistré."
+      :flush="!embedded"
       :show-upload-area="!readOnly"
       :upload-types="readOnly ? [] : [...profileUploadTypes]"
       :can-replace="!readOnly"
@@ -59,6 +60,7 @@
 <script setup lang="ts">
 import type { PatientDocument, DocumentType } from '~/types/profile'
 import AppointmentDocumentsSection from '~/components/dashboard/AppointmentDocumentsSection.vue'
+import { EMBEDDED_CARD_UI } from '~/utils/embedded-card'
 
 interface Props {
   documents: Record<string, PatientDocument>
@@ -70,6 +72,8 @@ interface Props {
   downloadingDocumentId?: string | null
   /** Consultation seule (pharmacie destinataire d'une commande) : ni ajout, ni remplacement. */
   readOnly?: boolean
+  /** Dans un onglet de fiche : sans cadre ni titre. */
+  embedded?: boolean
 }
 
 interface Emits {
@@ -82,6 +86,7 @@ interface Emits {
 const props = withDefaults(defineProps<Props>(), {
   downloadingDocumentId: null,
   readOnly: false,
+  embedded: false,
 })
 
 const emit = defineEmits<Emits>()

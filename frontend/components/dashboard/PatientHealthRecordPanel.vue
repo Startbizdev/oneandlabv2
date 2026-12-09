@@ -1,8 +1,7 @@
 <template>
-  <UCard class="overflow-hidden">
-    <template #header>
-      <h2 class="text-lg font-normal flex items-center gap-2">
-        <UIcon name="i-lucide-heart-pulse" class="w-5 h-5 text-primary shrink-0" />
+  <UCard class="overflow-hidden" :ui="embedded ? EMBEDDED_CARD_UI : undefined">
+    <template v-if="!embedded" #header>
+      <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">
         Carnet de santé
       </h2>
     </template>
@@ -20,114 +19,85 @@
     />
 
     <template v-else-if="recap">
-      <UAlert
-        color="warning"
-        variant="soft"
-        class="mb-4"
-        title="Données déclarées par le patient"
-        :description="
-          editable
-            ? 'Vous pouvez les compléter ou corriger ici.'
-            : 'À confirmer en consultation — lecture seule.'
-        "
-      />
-
-      <div class="mb-4 flex items-center gap-4 rounded-xl border border-default bg-elevated/30 p-4">
-        <div class="relative flex h-16 w-16 shrink-0 items-center justify-center">
-          <svg width="64" height="64" class="absolute inset-0 -rotate-90" aria-hidden="true">
-            <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="5" class="text-default/15" />
+      <!-- En-tête : avancement et origine des données, sans bandeau d'alerte (ce n'est pas une erreur). -->
+      <div class="flex items-center gap-4 border-b border-line pb-4 dark:border-gray-800">
+        <div class="relative flex size-12 shrink-0 items-center justify-center">
+          <svg width="48" height="48" class="absolute inset-0 -rotate-90" aria-hidden="true">
+            <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="4" class="text-mist dark:text-gray-800" />
             <circle
-              cx="32"
-              cy="32"
-              r="26"
+              cx="24"
+              cy="24"
+              r="20"
               fill="none"
               stroke="currentColor"
-              stroke-width="5"
-              :stroke-dasharray="`${ringCirc} ${ringCirc}`"
-              :stroke-dashoffset="ringOffset"
+              stroke-width="4"
+              :stroke-dasharray="`${smallRingCirc} ${smallRingCirc}`"
+              :stroke-dashoffset="smallRingOffset"
               stroke-linecap="round"
-              class="text-primary"
+              class="text-ink dark:text-white"
             />
           </svg>
-          <span class="relative text-sm font-bold text-default">{{ percent }}%</span>
+          <span class="relative text-[12px] font-bold tabular-nums text-ink dark:text-white">{{ percent }}%</span>
         </div>
         <div class="min-w-0">
-          <p class="font-semibold text-default">Carnet de santé</p>
-          <p class="text-sm text-muted">{{ heroSubtitle }}</p>
+          <p class="text-sm font-semibold text-ink dark:text-white">{{ heroSubtitle }}</p>
+          <p class="text-[13px] text-ink-soft">
+            Déclaré par le patient · {{ editable ? 'vous pouvez compléter ou corriger' : 'à confirmer en consultation' }}
+          </p>
         </div>
       </div>
 
       <PatientClinicalVitalsPanel
         v-if="clinicalVitals"
-        class="mb-4"
+        class="mt-4"
         :patient-id="patientId"
         :context="clinicalVitalContext"
       />
 
-      <div class="space-y-4">
-        <div
+      <div class="divide-y divide-line dark:divide-gray-800">
+        <section
           v-for="section in recap.sections ?? []"
           :key="section.id"
-          class="rounded-xl border border-default/50 p-4 space-y-3"
+          class="py-4 last:pb-0"
+          :aria-label="section.label_fr"
         >
-          <component
-            :is="editable ? 'button' : 'div'"
-            :type="editable ? 'button' : undefined"
-            class="w-full text-left space-y-2"
-            :class="editable ? 'hover:opacity-90 transition' : ''"
-            @click="editable ? openSection(section.id) : undefined"
-          >
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-sm font-semibold text-default flex items-center gap-2">
-                <span aria-hidden="true">{{ sectionEmoji(section.id) }}</span>
-                {{ section.label_fr }}
-              </p>
-              <UIcon v-if="editable" name="i-lucide-chevron-right" class="size-5 shrink-0 text-muted" />
-            </div>
-            <div class="flex items-center gap-2">
-              <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-default/10">
-                <div
-                  class="h-full rounded-full bg-success transition-all"
-                  :style="{ width: `${sectionProgress(section)}%` }"
-                />
-              </div>
-              <UBadge
-                :color="sectionFilled(section) >= section.items.length ? 'success' : 'warning'"
-                variant="subtle"
-                size="sm"
+          <div class="mb-2 flex items-center justify-between gap-3">
+            <h3 class="text-sm font-semibold text-ink dark:text-white">
+              {{ section.label_fr }}
+              <span class="ml-1.5 text-[13px] font-normal tabular-nums text-ink-faint">
+                {{ sectionFilled(section) }}/{{ section.items.length }}
+              </span>
+            </h3>
+            <UButton
+              v-if="editable"
+              color="neutral"
+              variant="ghost"
+              size="xs"
+              :icon="sectionFilled(section) ? 'i-lucide-pencil' : 'i-lucide-plus'"
+              :aria-label="`${sectionFilled(section) ? 'Modifier' : 'Compléter'} : ${section.label_fr}`"
+              @click="openSection(section.id)"
+            >
+              {{ sectionFilled(section) ? 'Modifier' : 'Compléter' }}
+            </UButton>
+          </div>
+          <dl class="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+            <template v-for="item in section.items" :key="item.key">
+              <dt class="text-[13px] text-ink-soft sm:py-0.5">{{ item.label_fr }}</dt>
+              <dd
+                class="mb-2 text-sm sm:mb-0 sm:py-0.5"
+                :class="isEmptyDisplay(item.display) ? 'text-ink-faint' : 'font-medium text-ink dark:text-white'"
               >
-                {{
-                  sectionFilled(section) >= section.items.length
-                    ? 'Complet'
-                    : `${sectionFilled(section)}/${section.items.length}`
-                }}
-              </UBadge>
-            </div>
-          </component>
-
-          <ul class="space-y-3">
-            <li v-for="item in section.items" :key="item.key" class="space-y-1">
-              <p class="text-xs font-medium text-muted">{{ item.label_fr }}</p>
-              <div
-                v-if="!isEmptyDisplay(item.display)"
-                class="flex items-start gap-2 rounded-lg border border-success/25 bg-success/10 px-3 py-2.5"
-              >
-                <UIcon name="i-lucide-circle-check" class="mt-0.5 size-4 shrink-0 text-success" />
-                <span class="text-sm font-semibold text-default">{{ formatItemDisplay(item.display) }}</span>
-              </div>
-              <div
-                v-else
-                class="flex items-center gap-2 rounded-xl border border-dashed border-default bg-elevated/40 px-3 py-2.5"
-              >
-                <UIcon name="i-lucide-circle-dashed" class="size-4 shrink-0 text-muted" />
-                <span class="text-sm text-muted">{{ HEALTH_RECORD_EMPTY_LABEL }}</span>
-              </div>
-            </li>
-          </ul>
-        </div>
+                <template v-if="isEmptyDisplay(item.display)">
+                  —<span class="sr-only">{{ HEALTH_RECORD_EMPTY_LABEL }}</span>
+                </template>
+                <template v-else>{{ formatItemDisplay(item.display) }}</template>
+              </dd>
+            </template>
+          </dl>
+        </section>
       </div>
 
-      <p v-if="recap.disclaimer_fr" class="mt-4 text-xs text-muted">
+      <p v-if="recap.disclaimer_fr" class="mt-4 border-t border-line pt-3 text-[12px] text-ink-faint dark:border-gray-800">
         {{ recap.disclaimer_fr }}
       </p>
     </template>
@@ -144,6 +114,8 @@
 
 <script setup lang="ts">
 import { healthRecordStaffHeroSubtitle } from '~/utils/health-record-display';
+import { apiFetch } from '~/utils/api';
+import { EMBEDDED_CARD_UI } from '~/utils/embedded-card';
 import PatientHealthRecordSectionModal from '~/components/dashboard/PatientHealthRecordSectionModal.vue';
 import PatientClinicalVitalsPanel from '~/components/dashboard/PatientClinicalVitalsPanel.vue';
 import type { ClinicalVitalContext } from '@oneandlab/shared-types';
@@ -154,6 +126,8 @@ const props = defineProps<{
   /** Afficher les constantes médicales (infirmier / pro). */
   clinicalVitals?: boolean;
   clinicalVitalContext?: ClinicalVitalContext;
+  /** Dans un onglet de fiche : sans cadre ni titre. */
+  embedded?: boolean;
 }>();
 
 interface HealthRecordRecap {
@@ -167,9 +141,6 @@ interface HealthRecordRecap {
   disclaimer_fr?: string;
 }
 
-const config = useRuntimeConfig();
-const apiBase = config.public.apiBase || '/api';
-
 const loading = ref(true);
 const error = ref<string | null>(null);
 const recap = ref<HealthRecordRecap | null>(null);
@@ -177,32 +148,18 @@ const sectionModalOpen = ref(false);
 const editSectionId = ref<string | null>(null);
 
 const HEALTH_RECORD_EMPTY_LABEL = 'Non renseigné';
-const ringCirc = 2 * Math.PI * 26;
+/** Anneau compact de l'en-tête (rayon 20). */
+const smallRingCirc = 2 * Math.PI * 20;
+const smallRingOffset = computed(() => smallRingCirc * (1 - Math.min(100, Math.max(0, percent.value)) / 100));
 
-const SECTION_EMOJI: Record<string, string> = {
-  general: '📏',
-  cardio: '💓',
-  metabolic: '🍎',
-  allergies: '🤧',
-  treatments: '💊',
-  lifestyle: '🌿',
-  surgical: '🩹',
-  family: '🧬',
-  gynecology: '🤰',
-};
 
 const percent = computed(() => recap.value?.completion?.percent ?? 0);
-const ringOffset = computed(() => ringCirc - (percent.value / 100) * ringCirc);
 const heroSubtitle = computed(() =>
   healthRecordStaffHeroSubtitle(
     percent.value,
     recap.value?.completion?.missing_count ?? 0,
   ),
 );
-
-function sectionEmoji(sectionId: string): string {
-  return SECTION_EMOJI[sectionId] ?? '📋';
-}
 
 function isEmptyDisplay(display: string | undefined): boolean {
   if (!display?.trim()) return true;
@@ -218,11 +175,6 @@ function sectionFilled(section: { items: Array<{ display: string }> }): number {
   return section.items.filter((item) => !isEmptyDisplay(item.display)).length;
 }
 
-function sectionProgress(section: { items: Array<{ display: string }> }): number {
-  if (!section.items.length) return 0;
-  return Math.round((sectionFilled(section) / section.items.length) * 100);
-}
-
 function openSection(sectionId: string) {
   editSectionId.value = sectionId;
   sectionModalOpen.value = true;
@@ -233,9 +185,8 @@ async function load() {
   loading.value = true;
   error.value = null;
   try {
-    const res = await $fetch<{ success: boolean; data?: HealthRecordRecap; error?: string }>(
-      `${apiBase}/patients/${encodeURIComponent(props.patientId)}/health-record`,
-      { credentials: 'include' },
+    const res = await apiFetch<{ success: boolean; data?: HealthRecordRecap; error?: string }>(
+      `/patients/${encodeURIComponent(props.patientId)}/health-record`,
     );
     if (!res.success || !res.data) {
       throw new Error(res.error ?? 'Carnet indisponible');
@@ -243,7 +194,7 @@ async function load() {
     recap.value = res.data;
   } catch (e) {
     recap.value = null;
-    error.value = e instanceof Error ? e.message : 'Erreur de chargement';
+    error.value = 'Le carnet de santé n’a pas pu être chargé. Réessayez dans un instant.';
   } finally {
     loading.value = false;
   }

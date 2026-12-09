@@ -1,17 +1,17 @@
 <template>
-  <UCard>
-    <template #header>
+  <UCard :ui="embedded ? { root: 'rounded-none bg-transparent shadow-none ring-0 divide-y-0', body: 'p-0 sm:p-0' } : undefined">
+    <template v-if="!embedded" #header>
       <CardHeader
         icon="i-lucide-user"
         title="Informations personnelles"
-        description="Vos coordonnées et informations de contact"
+        :description="description ?? 'Vos coordonnées et informations de contact.'"
       />
     </template>
 
     <UForm
       :state="form"
       @submit="handleSubmit"
-      class="space-y-6"
+      class="space-y-4"
     >
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <FormInput
@@ -95,15 +95,18 @@
           :maxlength="11"
         />
 
-        <ProEmploiField
-          v-if="isPro"
-          :model-value="form.emploi ?? ''"
-          :disabled="emploiLocked"
-          @update:model-value="form.emploi = $event"
-        />
-        <p v-if="isPro && emploiLocked" class="text-sm text-muted -mt-2">
-          La profession ne peut être modifiée que par un administrateur.
-        </p>
+        <!-- La note reste collée à son champ (dans la grille à 2 colonnes, elle partait dans la colonne voisine). -->
+        <div v-if="isPro" class="flex flex-col gap-1">
+          <ProEmploiField
+            :model-value="form.emploi ?? ''"
+            :disabled="emploiLocked"
+            :placeholder="emploiLocked ? 'Non renseignée' : undefined"
+            @update:model-value="form.emploi = $event"
+          />
+          <p v-if="emploiLocked" class="text-xs text-ink-soft">
+            Modifiable uniquement par l’équipe Cary.
+          </p>
+        </div>
 
         <FormInput
           v-if="isPro"
@@ -124,37 +127,45 @@
         />
       </div>
 
-      <UFormField
-        v-if="isPatient"
-        label="Date de naissance"
-        name="birth_date"
-      >
-        <BirthdayPicker v-model="form.birth_date" />
-      </UFormField>
+      <!-- Patient : naissance et genre côte à côte, NIR sur toute la largeur (même grille que l'identité). -->
+      <div v-if="isPatient" class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <UFormField label="Date de naissance" name="birth_date">
+          <BirthdayPicker v-model="form.birth_date" />
+        </UFormField>
+        <UFormField label="Genre" name="gender">
+          <USelect
+            :model-value="form.gender ?? undefined"
+            @update:model-value="form.gender = $event ?? null"
+            :items="[...GENDER_OPTIONS] as Array<{ label: string; value: string }>"
+            placeholder="Facultatif"
+            size="xl"
+            class="w-full"
+          />
+        </UFormField>
+        <FormInput
+          v-model="form.nir"
+          class="md:col-span-2"
+          label="N° de sécurité sociale (NIR)"
+          name="nir"
+          placeholder="15 chiffres, sur votre carte Vitale"
+        />
+      </div>
 
-      <FormInput
-        v-if="isPatient"
-        v-model="form.nir"
-        label="N° de sécurité sociale (NIR)"
-        name="nir"
-        placeholder="1 85 08 75 123 45 67"
-      />
-
       <UFormField
-        v-if="isPatient || isNurse"
+        v-if="isNurse"
         label="Genre"
         name="gender"
-        :required="isNurse"
+        :required="true"
       >
         <USelect
           :model-value="form.gender ?? undefined"
           @update:model-value="form.gender = $event ?? null"
           :items="[...GENDER_OPTIONS] as Array<{ label: string; value: string }>"
-          :placeholder="isNurse ? 'Homme, femme ou autre (matching des RDV soins)' : 'Sélectionner votre genre (optionnel)'"
+          placeholder="Homme, femme ou autre (matching des RDV soins)"
           size="xl"
           class="w-full"
         />
-        <template v-if="isNurse" #hint>
+        <template #hint>
           <span class="text-xs text-gray-500 dark:text-gray-400">
             Utilisé pour proposer votre profil lorsque le patient demande une infirmière ou un infirmier.
           </span>
@@ -216,6 +227,10 @@ interface Props {
   emailOptional?: boolean
   /** La profession ne peut plus être changée après inscription, sauf admin. */
   emploiLocked?: boolean
+  /** Sous-titre de la carte (fiche d'un tiers : pas de « Vos »). */
+  description?: string
+  /** Dans un panneau latéral : sans cadre ni en-tête de carte. */
+  embedded?: boolean
 }
 
 interface Emits {
@@ -224,7 +239,7 @@ interface Emits {
   (e: 'reset'): void
 }
 
-const props = withDefaults(defineProps<Props>(), { emailReadonly: true, emailOptional: false, emploiLocked: false })
+const props = withDefaults(defineProps<Props>(), { emailReadonly: true, emailOptional: false, emploiLocked: false, embedded: false })
 const emit = defineEmits<Emits>()
 
 const defaultForm = (): ProfileForm => ({

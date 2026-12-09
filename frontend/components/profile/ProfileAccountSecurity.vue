@@ -1,12 +1,10 @@
 <template>
   <UCard>
     <template #header>
-      <div>
-        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Connexion et sécurité</h2>
-        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Mot de passe optionnel — vous pouvez toujours utiliser le code par email.
-        </p>
-      </div>
+      <CardHeader
+        title="Connexion et sécurité"
+        description="Le mot de passe est facultatif : vous pouvez toujours vous connecter avec un code reçu par email."
+      />
     </template>
 
     <UAlert
@@ -22,30 +20,27 @@
         <PasswordInput v-model="currentPassword" autocomplete="current-password" />
       </UFormField>
 
-      <UFormField :label="hasPassword ? 'Nouveau mot de passe' : 'Mot de passe'" name="new_password">
-        <PasswordInput v-model="newPassword" autocomplete="new-password" />
-      </UFormField>
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <UFormField :label="hasPassword ? 'Nouveau mot de passe' : 'Mot de passe'" name="new_password">
+          <PasswordInput v-model="newPassword" autocomplete="new-password" />
+        </UFormField>
 
-      <UFormField label="Confirmation" name="confirm_password">
-        <PasswordInput v-model="confirmPassword" autocomplete="new-password" />
-      </UFormField>
+        <UFormField label="Confirmation" name="confirm_password">
+          <PasswordInput v-model="confirmPassword" autocomplete="new-password" />
+        </UFormField>
+      </div>
 
-      <p v-if="validationError" class="text-sm text-red-600">{{ validationError }}</p>
+      <p v-if="validationError" role="alert" class="text-sm text-error">{{ validationError }}</p>
 
       <div class="flex flex-wrap items-center gap-3">
-        <UButton type="submit" :loading="loading">
-          {{ hasPassword ? 'Mettre à jour' : 'Enregistrer mon mot de passe' }}
+        <UButton type="submit" color="neutral" variant="outline" :loading="loading">
+          {{ hasPassword ? 'Changer le mot de passe' : 'Créer mon mot de passe' }}
         </UButton>
-        <UButton v-if="hasPassword" variant="ghost" type="button" :loading="resetLoading" @click="sendResetEmail">
+        <UButton v-if="hasPassword" color="neutral" variant="link" class="px-1" type="button" :loading="resetLoading" @click="sendResetEmail">
           Mot de passe oublié ?
         </UButton>
       </div>
     </form>
-
-    <p class="mt-4 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-      <UIcon name="i-lucide-lock" class="h-3.5 w-3.5" />
-      Connexion possible par code email ou mot de passe
-    </p>
   </UCard>
 </template>
 

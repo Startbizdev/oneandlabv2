@@ -1,13 +1,13 @@
 <template>
-  <UCard class="min-h-0 overflow-hidden">
-    <template #header>
+  <UCard class="min-h-0 overflow-hidden" :ui="embedded ? EMBEDDED_CARD_UI : undefined">
+    <template v-if="!embedded" #header>
       <div class="flex items-start justify-between gap-3">
         <div class="flex min-w-0 items-center gap-2">
           <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 ring-1 ring-primary-100 dark:bg-primary-950/40 dark:text-primary-300 dark:ring-primary-900/50">
             <UIcon name="i-lucide-pill" class="h-4 w-4" />
           </span>
           <div class="min-w-0">
-            <h2 class="text-lg font-normal text-gray-950 dark:text-white">
+            <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">
               Commandes pharmacie
             </h2>
             <p class="text-xs text-gray-500 dark:text-gray-400">
@@ -114,15 +114,19 @@ import type { PharmacyOrder, PharmacyOrderStatus } from '@oneandlab/shared-types
 import { PHARMACY_FULFILLMENT_LABELS, PHARMACY_ORDER_STATUS_LABELS } from '@oneandlab/shared-constants';
 import { parseAppointmentDateFrance } from '@oneandlab/shared-utils';
 import { apiFetch } from '~/utils/api';
+import { EMBEDDED_CARD_UI } from '~/utils/embedded-card';
 
 const props = withDefaults(defineProps<{
   patientId?: string | null;
   relativeId?: string | null;
   limit?: number;
+  /** Dans un onglet de fiche : sans cadre ni titre. */
+  embedded?: boolean;
 }>(), {
   patientId: null,
   relativeId: null,
   limit: 5,
+  embedded: false,
 });
 
 const NuxtLink = resolveComponent('NuxtLink');

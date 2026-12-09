@@ -1,13 +1,91 @@
 <template>
+  <!-- La session (et donc le rôle) n'existe que dans le navigateur : sans elle, le serveur afficherait
+       la mise en page d'un autre espace avant la bascule. Page blanche neutre jusqu'à la lecture du rôle. -->
+  <ClientOnly>
+    <template #fallback>
+      <div class="min-h-dvh bg-white dark:bg-gray-950" aria-busy="true" />
+    </template>
   <NuxtLayout :name="user?.role === 'patient' ? 'patient' : 'dashboard'">
     <AppPageShell class="space-y-6" :header-bleed="user?.role === 'patient' ? 'patient' : 'dashboard'">
     <template #pageHeader>
-    <AppPageHeader :edge-bleed="false" 
-      :title="profilePageTitle"
-      :description="profilePageDescription"
+    <AppPageHeader :edge-bleed="false"
+      :title="recordHeaderTitle"
+      :description="isPatientRecordView || isAdminUserView ? undefined : profilePageDescription"
+      :badge="isPatientRecordView && isAdmin ? 'Patient' : isAdminUserView ? adminUserRoleLabel : undefined"
+      :wide-actions="isPatientRecordView || isAdminUserView"
+      badge-color="neutral"
     >
+      <template v-if="isAdminUserView" #description>
+        <span class="flex flex-wrap gap-x-2.5 gap-y-1 tabular-nums">
+          <span v-for="(part, i) in adminUserMetaParts" :key="part" class="inline-flex items-center gap-2.5">
+            <span v-if="i > 0" class="text-gray-300 dark:text-gray-600" aria-hidden="true">·</span>{{ part }}
+          </span>
+        </span>
+      </template>
+      <template v-else-if="isPatientRecordView" #description>
+        <span class="flex flex-wrap gap-x-2.5 gap-y-1 tabular-nums">
+          <span v-for="(part, i) in recordMetaParts" :key="part" class="inline-flex items-center gap-2.5">
+            <span v-if="i > 0" class="text-gray-300 dark:text-gray-600" aria-hidden="true">·</span>{{ part }}
+          </span>
+        </span>
+        <span v-if="recordAllergies" class="mt-2.5 flex">
+          <UBadge color="warning" variant="subtle" icon="i-lucide-triangle-alert" class="whitespace-normal">
+            Allergies : {{ recordAllergies }}
+          </UBadge>
+        </span>
+      </template>
       <template #actions>
-        <div class="flex items-center gap-2">
+        <div v-if="isPatientRecordView" class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <template v-if="shareRestricted">
+            <UButton v-if="newAppointmentPath" color="neutral" variant="outline" icon="i-lucide-calendar-plus" :to="newAppointmentPath" class="max-sm:order-1">
+              Créer un rendez-vous
+            </UButton>
+            <UButton
+              v-if="receivedShare"
+              color="primary"
+              icon="i-lucide-message-circle"
+              class="max-sm:w-full max-sm:justify-center"
+              @click="openShareChat(receivedShare.share_id, receivedShare.shared_by)"
+            >
+              Discuter avec {{ receivedShare.shared_by.split(',')[0] }}
+            </UButton>
+          </template>
+          <template v-else>
+            <UButton v-if="canEditPatientRecord" color="neutral" variant="outline" icon="i-lucide-pencil" @click="openRecordEdit">
+              Modifier
+            </UButton>
+            <UButton v-if="canShareRecord" color="neutral" variant="outline" icon="i-lucide-share-2" :to="`/partages/nouveau?patient=${encodeURIComponent(effectiveUserId)}&kind=record`">
+              <span class="sm:hidden">Partager</span><span class="max-sm:hidden">Partager le dossier</span>
+            </UButton>
+            <UDropdownMenu v-if="recordMoreItems.length" :items="recordMoreItems" :content="{ align: 'end' }">
+              <UButton color="neutral" variant="outline" square icon="i-lucide-ellipsis" aria-label="Plus d’actions" />
+            </UDropdownMenu>
+            <UButton
+              v-if="recordPrimaryAction"
+              color="primary"
+              :icon="recordPrimaryAction.icon"
+              :to="recordPrimaryAction.to"
+              class="max-sm:order-first max-sm:w-full max-sm:justify-center"
+            >
+              {{ recordPrimaryAction.label }}
+            </UButton>
+          </template>
+        </div>
+        <div v-else-if="isAdminUserView" class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <UDropdownMenu :items="adminUserMoreItems" :content="{ align: 'end' }">
+            <UButton color="neutral" variant="outline" square icon="i-lucide-ellipsis" aria-label="Plus d’actions" />
+          </UDropdownMenu>
+          <UButton
+            color="primary"
+            icon="i-lucide-check"
+            :loading="saving"
+            class="max-sm:order-first max-sm:flex-1 max-sm:justify-center"
+            @click="() => { void saveAll() }"
+          >
+            Enregistrer les modifications
+          </UButton>
+        </div>
+        <div v-else class="flex items-center gap-2">
           <UButton
             v-if="(editingUserId || newPreleveurMode) && user?.role === 'super_admin'"
             variant="ghost"
@@ -61,19 +139,12 @@
 
       <ClientOnly>
         <template #fallback>
-          <div class="flex flex-col items-center justify-center py-16 sm:py-24">
-            <UIcon name="i-lucide-loader-2" class="w-10 h-10 animate-spin text-primary mb-4" />
-            <p class="text-sm text-gray-500 dark:text-gray-400">Chargement de votre profil...</p>
-          </div>
+          <ProfileLoadingSkeleton />
         </template>
         <div>
-      <!-- Chargement -->
-      <div v-if="loading" class="flex flex-col items-center justify-center py-16 sm:py-24">
-        <UIcon name="i-lucide-loader-2" class="w-10 h-10 animate-spin text-primary mb-4" />
-        <p class="text-sm text-gray-500 dark:text-gray-400">Chargement de votre profil...</p>
-      </div>
+      <ProfileLoadingSkeleton v-if="loading" />
 
-      <UAlert v-else-if="profileLoadError" title="Profil indisponible" :description="profileLoadError" color="error" :actions="[{ label: 'Réessayer', onClick: loadProfile }]" />
+      <ListLoadError v-else-if="profileLoadError" title="Profil indisponible" :description="profileLoadError" :loading="loading" @retry="loadProfile" />
       <!-- Pro : création d'un patient (POST /patients) — colonne gauche formulaire, droite documents + bouton -->
       <div v-else-if="newPatientMode" class="w-full space-y-6">
         <UAlert v-if="createdPatientId" color="info" title="Patient enregistré" description="Les informations du patient sont enregistrées. Terminez l’envoi des documents pour poursuivre vers le rendez-vous." />
@@ -143,8 +214,216 @@
         </div>
       </div>
 
+      <!-- Fiche patient vue par un soignant, un labo, une pharmacie ou l'admin : lecture d'abord, onglets + colonne d'infos. -->
+      <template v-else-if="isPatientRecordView">
+        <div class="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
+          <section class="min-w-0 overflow-hidden rounded-[18px] bg-white ring ring-line dark:bg-gray-900 dark:ring-gray-800" aria-label="Dossier du patient">
+            <RecordTabs v-model="recordTab" :tabs="recordTabs" label="Dossier du patient" />
+            <RecordAppointmentsTable
+              v-if="recordTab === 'rdv'"
+              :appointments="recordHistory.appointments.value"
+              :loading="recordHistory.loading.value"
+              :error="recordHistory.error.value"
+              :detail-base-path="shareRestricted ? null : recordAppointmentBasePath"
+              @retry="recordHistory.reload"
+            />
+            <PatientTransmissionsPanel
+              v-else-if="recordTab === 'trans'"
+              embedded
+              :read-only="shareRestricted"
+              :patient-id="effectiveUserId"
+            />
+            <template v-else-if="recordTab === 'ordo'">
+              <RecordDocumentsTable
+                :appointments="recordHistory.appointments.value"
+                :loading="recordHistory.loading.value"
+                :compact-empty="showStaffCareTeamPanels && !shareRestricted"
+              />
+              <div v-if="showStaffCareTeamPanels && !shareRestricted" class="border-t border-default">
+                <PatientPrescriptionsSection
+                  embedded
+                  :patient-id="effectiveUserId"
+                  :role-base="staffPrescriptionsRoleBase"
+                  :prescription-kind="staffPrescriptionKind"
+                />
+              </div>
+            </template>
+            <PatientHealthRecordPanel
+              v-else-if="recordTab === 'carnet'"
+              embedded
+              :patient-id="effectiveUserId"
+              :editable="showStaffPatientHealthRecord"
+              :clinical-vitals="showStaffClinicalVitals"
+            />
+            <ProfileDocuments
+              v-else-if="recordTab === 'docs'"
+              embedded
+              :read-only="pharmacyUiFlags?.is_pharmacy_account === true"
+              :documents="documents"
+              :is-loading="loadingDocuments"
+              :uploading-type="uploadingDocument"
+              :downloading-document-id="downloadingDocumentId"
+              :error="documentError"
+              :load-error="documentsLoadError"
+              @retry="loadDocuments"
+              @upload="handleDocumentUpload"
+              @download="(id, fileName) => downloadDocument(id, fileName)"
+              @update:error="documentError = $event"
+            />
+            <PatientPharmacyOrdersSection
+              v-else-if="recordTab === 'pharma'"
+              embedded
+              :limit="10"
+              :patient-id="effectiveUserId"
+              :relative-id="editingRelativeId"
+            />
+          </section>
+
+          <aside class="grid grid-cols-1 gap-5 md:grid-cols-2 md:items-start xl:sticky xl:top-6 xl:grid-cols-1" aria-label="Informations du patient">
+            <AdminAccountCard
+              v-if="isAdmin"
+              :status="adminAccountStatus"
+              :created-at="adminEditedUser?.created_at ?? null"
+              :last-incident-at="adminEditedUser?.last_incident_at ?? null"
+              :incidents="adminIncidents"
+              :incident-label="adminGetIncidentLabel"
+              :banned="adminIsBanned"
+              :loading="adminModerationLoading"
+              @suspend="() => { void adminSuspendUser(7) }"
+              @ban="() => { void adminBanUser() }"
+              @unban="() => { void adminUnbanUser() }"
+            />
+            <RecordContactCard
+              ref="recordContactRef"
+              :address="profileFormSafe.address?.label ?? null"
+              :complement="profileFormSafe.address_complement"
+              :phone="profileFormSafe.phone"
+              :phone-label="editingRelativeId ? null : 'Patient'"
+              :email="profileFormSafe.email"
+              :phones-patient-id="showStaffPatientClinicalFile ? effectiveUserId : null"
+            />
+            <RecordSharesCard
+              v-if="patientShare && (patientShare.received.length || patientShare.sent.length)"
+              :shares="patientShare"
+              @changed="onShareChanged"
+              @chat="openShareChat"
+            />
+          </aside>
+        </div>
+
+        <USlideover
+          v-model:open="recordEditOpen"
+          :title="isAdmin ? 'Modifier le compte' : 'Modifier la fiche'"
+          :description="recordHeaderTitle"
+          :ui="{ content: 'w-full sm:max-w-xl', body: 'space-y-6', footer: 'justify-end gap-2' }"
+        >
+          <template #body>
+            <ProfilePersonalInfo
+              ref="personalInfoRef"
+              embedded
+              :model-value="profileFormSafe"
+              :role="role ?? ''"
+              :no-actions="true"
+              :email-readonly="true"
+              :emploi-locked="!isAdmin"
+              @update:model-value="onProfileFormUpdate"
+              @save="onSavePersonalInfo"
+              @reset="resetForm"
+            />
+            <PatientPhonesPanel
+              v-if="showStaffPatientClinicalFile"
+              :patient-id="effectiveUserId"
+              :editable="canEditPatientPhones"
+            />
+            <div v-if="isProEditingPatient && isEditingRelativeProfile" class="rounded-xl border border-default bg-elevated/40 p-4">
+              <UCheckbox
+                v-model="relativeEditBookingConsent"
+                :disabled="saving"
+                :label="STAFF_PATIENT_BOOKING_CONSENT_LABEL"
+                :ui="{ label: 'text-sm font-medium leading-snug text-default' }"
+              />
+            </div>
+          </template>
+          <template #footer>
+            <UButton color="neutral" variant="outline" :disabled="saving" @click="() => { resetForm(); recordEditOpen = false }">Annuler</UButton>
+            <UButton
+              color="primary"
+              icon="i-lucide-check"
+              :loading="saving"
+              :disabled="isProEditingPatient && isEditingRelativeProfile && !relativeEditBookingConsent"
+              @click="saveRecordEdit"
+            >
+              Enregistrer
+            </UButton>
+          </template>
+        </USlideover>
+
+        <PatientShareChatSheet
+          v-model:open="shareChatOpen"
+          :share-id="shareChat?.id ?? null"
+          :peer="shareChat?.peer ?? ''"
+          :patient-short-name="recordShortName"
+        />
+      </template>
+
+      <!-- Patient, son propre profil : identité et sécurité à gauche ; photo, documents et soignants à droite ;
+           un seul enregistrement (photo, informations, documents en attente) dans une barre toujours visible. -->
+      <template v-else-if="isPatient && !editingUserId">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:items-start">
+          <div class="min-w-0 lg:col-start-1 lg:row-start-1">
+            <ProfilePersonalInfo
+              ref="personalInfoRef"
+              :model-value="profileFormSafe"
+              @update:model-value="onProfileFormUpdate"
+              :role="role ?? ''"
+              :no-actions="true"
+              :email-readonly="true"
+              :emploi-locked="true"
+              @save="onSavePersonalInfo"
+              @reset="resetForm"
+            />
+          </div>
+          <div class="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <UCard id="photo" class="scroll-mt-20 overflow-hidden">
+              <template #header>
+                <CardHeader title="Photo de profil" description="Visible par les soignants qui vous suivent." />
+              </template>
+              <ProfileImagesBlock
+                v-model:profile-image="publicProfileForm.profile_image_url"
+                v-model:cover-image="publicProfileForm.cover_image_url"
+                :show-cover="false"
+                compact
+              />
+            </UCard>
+            <ProfileDocuments
+              :documents="documents"
+              :is-loading="loadingDocuments"
+              :uploading-type="uploadingDocument"
+              :downloading-document-id="downloadingDocumentId"
+              :error="documentError"
+              :load-error="documentsLoadError"
+              @retry="loadDocuments"
+              @upload="handleDocumentUpload"
+              @download="(id, fileName) => downloadDocument(id, fileName)"
+              @update:error="documentError = $event"
+            />
+            <PatientCareOriginSettings />
+          </div>
+          <div id="securite" class="min-w-0 scroll-mt-20 lg:col-start-1 lg:row-start-2">
+            <ProfileAccountSecurity />
+          </div>
+        </div>
+        <div class="sticky bottom-0 z-20 -mx-4 -mb-4 mt-6 border-t border-line md:-mb-6 bg-white/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-white/80 md:-mx-6 md:px-6 dark:bg-gray-950/95">
+          <div class="flex items-center justify-end gap-3">
+            <UButton color="primary" size="lg" icon="i-lucide-save" :loading="saving" class="max-sm:w-full max-sm:justify-center" @click="() => { void saveAll() }">
+              Enregistrer mon profil
+            </UButton>
+          </div>
+        </div>
+      </template>
+
       <template v-else>
-        <PatientCareOriginSettings v-if="user?.role === 'patient' && !editingUserId" class="mb-6" />
+        <ProfileSectionNav v-if="showProfileSectionNav" :items="profileSectionNavItems" />
         <!-- Grille : pro seul → 100 %. Édition patient avec historique → rail historique gauche | formulaire centre | docs / modération droite -->
         <div
           class="grid grid-cols-1 gap-6 lg:gap-8"
@@ -167,29 +446,36 @@
             </div>
           </aside>
 
-          <!-- Colonne formulaire et sections principales -->
-          <div class="order-1 min-w-0 space-y-6 lg:order-2 lg:space-y-8">
+          <!-- Colonne formulaire et sections principales (gap : les marges space-y étaient annulées par le fieldset m-0) -->
+          <div class="order-1 flex min-w-0 flex-col gap-6 lg:order-2 lg:gap-8">
             <RelativePhotoManager
               v-if="isAdmin && editingRelativeId"
               :relative-id="editingRelativeId"
               :first-name="profileFormSafe.first_name"
               :last-name="profileFormSafe.last_name"
             />
+            <!-- Patient partagé par un confrère : identité en lecture seule (le serveur refuse aussi la modification). -->
+            <fieldset id="identite" :disabled="shareRestricted" class="scroll-mt-20 m-0 min-w-0 border-0 p-0">
             <ProfilePersonalInfo
               ref="personalInfoRef"
               :model-value="profileFormSafe"
               @update:model-value="onProfileFormUpdate"
               :role="role ?? ''"
               :no-actions="true"
+              :description="editingUserId || newPreleveurMode ? 'Coordonnées et informations de contact.' : undefined"
               :email-readonly="!newPreleveurMode"
               :emploi-locked="!isAdmin"
               @save="onSavePersonalInfo"
               @reset="resetForm"
             />
+            </fieldset>
 
             <!-- Zone de couverture (nurse, lab, subaccount) — colonne principale, grande carte + édition plein écran -->
             <ProfileCoverageZonePanel
               v-if="hasCoverageZone"
+              id="secteur"
+              class="scroll-mt-20"
+              :third-person="!!editingUserId"
               :lat="profileForm.address?.lat != null ? Number(profileForm.address.lat) : null"
               :lng="profileForm.address?.lng != null ? Number(profileForm.address.lng) : null"
               :half-side-km="coverageHalfSideKm"
@@ -201,11 +487,11 @@
               @save="onCoverageEditorSave"
             />
 
-            <div id="securite">
+            <div id="securite" class="scroll-mt-20">
               <ProfileAccountSecurity v-if="!editingUserId && !newPatientMode && !newPreleveurMode" />
             </div>
             <template v-if="isProOwnProfile">
-              <UCard class="overflow-hidden">
+              <UCard id="photo" class="scroll-mt-20 overflow-hidden">
                 <template #header>
                   <CardHeader
                     icon="i-lucide-image"
@@ -222,15 +508,12 @@
                 />
               </UCard>
 
-              <UCard class="overflow-hidden">
+              <UCard id="presentation" class="scroll-mt-20 overflow-hidden">
                 <template #header>
                   <div class="flex items-start gap-3">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                      <UIcon name="i-lucide-file-text" class="h-5 w-5 text-primary" />
-                    </div>
                     <div>
-                      <h2 class="text-lg font-normal">Présentation</h2>
-                      <p class="text-sm text-muted mt-0.5">
+                      <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">Présentation</h2>
+                      <p class="mt-0.5 text-[13px] text-ink-soft dark:text-gray-400">
                         Quelques lignes sur votre activité ou votre cabinet (facultatif).
                       </p>
                     </div>
@@ -247,15 +530,12 @@
                 </UFormField>
               </UCard>
 
-              <UCard class="overflow-hidden">
+              <UCard id="liens" class="scroll-mt-20 overflow-hidden">
                 <template #header>
                   <div class="flex items-start gap-3">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                      <UIcon name="i-lucide-globe" class="h-5 w-5 text-primary" />
-                    </div>
                     <div>
-                      <h2 class="text-lg font-normal">Site web et réseaux</h2>
-                      <p class="text-sm text-muted mt-0.5">
+                      <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">Site web et réseaux</h2>
+                      <p class="mt-0.5 text-[13px] text-ink-soft dark:text-gray-400">
                         Liens optionnels (cabinet, LinkedIn, etc.).
                       </p>
                     </div>
@@ -305,38 +585,6 @@
                 </div>
               </UCard>
 
-              <UCard class="overflow-hidden">
-                <template #header>
-                  <div class="flex items-start gap-2">
-                    <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                      <UIcon name="i-lucide-settings" class="h-4 w-4 text-primary" />
-                    </div>
-                    <div>
-                      <h2 class="text-base font-medium text-gray-900 dark:text-white">Paramètres</h2>
-                      <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                        Visibilité de votre fiche publique Cary
-                      </p>
-                    </div>
-                  </div>
-                </template>
-                <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 transition-colors" :class="publicProfileForm.is_public_profile_enabled ? 'bg-primary-50/50 dark:bg-primary-900/10 border-primary-200 dark:border-primary-800' : 'bg-gray-50/50 dark:bg-gray-800/30'">
-                  <div class="flex items-center justify-between gap-3">
-                    <div class="min-w-0 flex-1">
-                      <div class="flex items-center gap-2">
-                        <span class="text-sm font-medium text-gray-900 dark:text-white">Profil public</span>
-                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium" :class="publicProfileForm.is_public_profile_enabled ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'bg-gray-200 text-gray-600 dark:bg-gray-600 dark:text-gray-400'">{{ publicProfileForm.is_public_profile_enabled ? 'Activé' : 'Désactivé' }}</span>
-                      </div>
-                      <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                        {{ publicProfileForm.is_public_profile_enabled ? 'Votre fiche est visible sur Cary.' : 'Votre fiche n’est pas visible publiquement.' }}
-                      </p>
-                      <p v-if="publicProfileForm.public_slug" class="text-xs text-muted mt-1 truncate">
-                        {{ publicProfileSlugPrefix }}{{ publicProfileForm.public_slug }}
-                      </p>
-                    </div>
-                    <USwitch :model-value="publicProfileForm.is_public_profile_enabled" class="shrink-0" :disabled="savingPublicProfile" @update:model-value="onPublicProfileToggle($event)" />
-                  </div>
-                </div>
-              </UCard>
             </template>
 
             <!-- Lab : rattacher le préleveur au lab ou à un sous-compte (création + édition) -->
@@ -390,16 +638,13 @@
             </UCard>
 
             <!-- Section Présentation (nurse, subaccount) : biographie + infirmier: expérience & diplômes -->
-            <UCard v-if="hasPublicProfile || isPreleveur" class="overflow-hidden">
+            <UCard v-if="(hasPublicProfile || isPreleveur) && !isProOwnProfile" id="presentation" class="scroll-mt-20 overflow-hidden">
               <template #header>
                 <div class="flex items-start gap-3">
-                  <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                    <UIcon name="i-lucide-file-text" class="h-5 w-5 text-primary" />
-                  </div>
                   <div>
-                    <h2 class="text-lg font-normal">Présentation</h2>
-                    <p class="text-sm text-muted mt-0.5">
-                      Biographie pour votre fiche publique
+                    <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">Présentation</h2>
+                    <p class="mt-0.5 text-[13px] text-ink-soft dark:text-gray-400">
+                      {{ editingUserId ? 'Biographie affichée sur la fiche publique' : 'Biographie pour votre fiche publique' }}
                     </p>
                   </div>
                 </div>
@@ -493,15 +738,12 @@
             </UCard>
 
             <!-- Lab / sous-compte : 4 champs (site + 3 réseaux), icônes colorées sans fond, placeholders courts -->
-            <UCard v-if="(role === 'lab' || role === 'subaccount') && !newPreleveurMode" class="overflow-hidden">
+            <UCard v-if="(role === 'lab' || role === 'subaccount') && !newPreleveurMode" id="liens" class="scroll-mt-20 overflow-hidden">
               <template #header>
                 <div class="flex items-start gap-3">
-                  <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                    <UIcon name="i-lucide-globe" class="h-5 w-5 text-primary" />
-                  </div>
                   <div>
-                    <h2 class="text-lg font-normal">Site web et réseaux</h2>
-                    <p class="text-sm text-muted mt-0.5">
+                    <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">Site web et réseaux</h2>
+                    <p class="mt-0.5 text-[13px] text-ink-soft dark:text-gray-400">
                       Affichés sur votre fiche publique
                     </p>
                   </div>
@@ -552,15 +794,12 @@
             </UCard>
 
             <!-- Lab / sous-compte : Horaires d'ouverture (fiche publique) -->
-            <UCard v-if="(role === 'lab' || role === 'subaccount') && !newPreleveurMode" class="overflow-hidden">
+            <UCard v-if="(role === 'lab' || role === 'subaccount') && !newPreleveurMode" id="horaires" class="scroll-mt-20 overflow-hidden">
               <template #header>
                 <div class="flex items-start gap-3">
-                  <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                    <UIcon name="i-lucide-clock" class="h-5 w-5 text-primary" />
-                  </div>
                   <div>
-                    <h2 class="text-lg font-normal">Horaires d'ouverture</h2>
-                    <p class="text-sm text-muted mt-0.5">
+                    <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">Horaires d'ouverture</h2>
+                    <p class="mt-0.5 text-[13px] text-ink-soft dark:text-gray-400">
                       Horaires affichés sur votre fiche publique
                     </p>
                   </div>
@@ -595,16 +834,13 @@
             </UCard>
 
             <!-- Types de soins (nurse, lab, sous-compte) -->
-            <UCard v-if="isNurse || isDisplayedProfileLab || isSubaccount" class="overflow-hidden">
+            <UCard v-if="isNurse || isDisplayedProfileLab || isSubaccount" id="soins" class="scroll-mt-20 overflow-hidden">
           <template #header>
             <div class="flex items-start gap-3">
-              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                <UIcon name="i-lucide-heart-pulse" class="h-5 w-5 text-primary" />
-              </div>
               <div>
-                <h2 class="text-lg font-normal">Types de soins acceptés</h2>
-                <p class="text-sm text-muted mt-0.5">
-                  Activez ou désactivez les types de soins que vous acceptez
+                <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">Types de soins acceptés</h2>
+                <p class="mt-0.5 text-[13px] text-ink-soft dark:text-gray-400">
+                  {{ editingUserId ? 'Types de soins acceptés par ce compte' : 'Activez ou désactivez les types de soins que vous acceptez' }}
                 </p>
               </div>
             </div>
@@ -633,8 +869,8 @@
               :class="[
                 'group relative flex items-center gap-4 p-4 rounded-2xl border text-left transition-all duration-200',
                 pref.is_enabled
-                  ? 'bg-primary-50/50 dark:bg-primary-950/20 border-primary-200 dark:border-primary-800 shadow-sm'
-                  : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                  ? 'bg-white dark:bg-gray-900 border-ink dark:border-white'
+                  : 'bg-white dark:bg-gray-900 border-line dark:border-gray-700 hover:border-ink-faint dark:hover:border-gray-600'
               ]"
               @click="updateCategoryPreference(pref.category_id, !pref.is_enabled)"
             >
@@ -642,8 +878,8 @@
                 :class="[
                   'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-colors',
                   pref.is_enabled
-                    ? 'bg-primary-100 dark:bg-primary-900/50 text-primary-600 dark:text-primary-400'
-                    : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'
+                    ? 'bg-mist dark:bg-gray-800 text-ink dark:text-white'
+                    : 'bg-mist dark:bg-gray-800 text-ink-faint dark:text-gray-500'
                 ]"
               >
                 <CareCategoryVisual
@@ -654,10 +890,10 @@
                 />
               </div>
               <div class="min-w-0 flex-1">
-                <h3 class="font-normal text-gray-900 dark:text-white line-clamp-1">
+                <h3 class="font-display text-[15px] font-bold text-ink dark:text-white line-clamp-1">
                   {{ pref.name }}
                 </h3>
-                <p v-if="pref.description" class="text-sm text-gray-500 dark:text-gray-400 line-clamp-2 mt-0.5">
+                <p v-if="pref.description" class="mt-0.5 line-clamp-2 text-[13px] text-ink-soft dark:text-gray-400">
                   {{ pref.description }}
                 </p>
               </div>
@@ -676,12 +912,12 @@
             </UCard>
 
             <!-- Historique RDV (lab, subaccount, nurse, préleveur ; pas patient) -->
-            <UCard v-if="hasAppointmentsSection" class="overflow-hidden">
+            <UCard v-if="hasAppointmentsSection" id="historique" class="scroll-mt-20 overflow-hidden">
               <template #header>
                 <CardHeader
                   icon="i-lucide-calendar-days"
                   title="Historique des rendez-vous"
-                  description="RDV assignés ou pris par ce profil"
+                  description="Les rendez-vous confiés à ce profil ou pris par lui."
                 />
               </template>
               <div class="px-4 pb-4">
@@ -698,12 +934,6 @@
                     :key="apt.id"
                     class="group flex items-center gap-2 py-2.5 first:pt-0"
                   >
-                    <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                      <UIcon
-                        :name="apt.type === 'blood_test' ? 'i-lucide-droplets' : 'i-lucide-stethoscope'"
-                        class="h-4 w-4 text-primary"
-                      />
-                    </div>
                     <NuxtLink
                       :to="`${appointmentDetailBasePath}/${apt.id}`"
                       class="min-w-0 flex-1 rounded-md outline-none ring-primary/50 focus-visible:ring-2"
@@ -748,15 +978,12 @@
             </UCard>
 
             <!-- Section Paramètres (en bas de la colonne gauche) -->
-            <UCard v-if="hasSettingsCard" class="overflow-hidden">
+            <UCard v-if="hasSettingsCard" id="parametres" class="scroll-mt-20 overflow-hidden">
               <template #header>
                 <div class="flex items-start gap-2">
-                  <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                    <UIcon name="i-lucide-settings" class="h-4 w-4 text-primary" />
-                  </div>
                   <div>
-                    <h2 class="text-base font-medium text-gray-900 dark:text-white">Paramètres</h2>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                    <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">Paramètres</h2>
+                    <p class="mt-0.5 text-[13px] text-ink-soft dark:text-gray-400">
                       Visibilité et rendez-vous
                     </p>
                   </div>
@@ -764,56 +991,53 @@
               </template>
               <div class="space-y-4">
                 <!-- Toggle Profil public -->
-                <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 transition-colors" :class="publicProfileForm.is_public_profile_enabled ? 'bg-primary-50/50 dark:bg-primary-900/10 border-primary-200 dark:border-primary-800' : 'bg-gray-50/50 dark:bg-gray-800/30'">
+                <div class="rounded-xl border border-line p-3 dark:border-gray-700">
                   <div class="flex items-center justify-between gap-3">
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-2">
-                        <span class="text-sm font-medium text-gray-900 dark:text-white">Profil public</span>
-                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium" :class="publicProfileForm.is_public_profile_enabled ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'bg-gray-200 text-gray-600 dark:bg-gray-600 dark:text-gray-400'">{{ publicProfileForm.is_public_profile_enabled ? 'Activé' : 'Désactivé' }}</span>
+                        <span class="text-sm font-semibold text-ink dark:text-white">Profil public</span>
                       </div>
-                      <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ publicProfileForm.is_public_profile_enabled ? 'Fiche visible sur Cary.' : "Fiche non visible." }}</p>
+                      <p class="mt-0.5 text-[13px] text-ink-soft dark:text-gray-400">{{ publicProfileForm.is_public_profile_enabled ? 'Votre fiche est visible sur Cary.' : 'Votre fiche n’est pas visible publiquement.' }}</p>
+                    <p v-if="publicProfileForm.public_slug" class="mt-0.5 truncate text-[13px] text-ink-faint">{{ publicProfileSlugPrefix }}{{ publicProfileForm.public_slug }}</p>
                     </div>
-                    <USwitch :model-value="publicProfileForm.is_public_profile_enabled" class="shrink-0" :disabled="savingPublicProfile" @update:model-value="onPublicProfileToggle($event)" />
+                    <USwitch :model-value="publicProfileForm.is_public_profile_enabled" aria-label="Profil public" class="shrink-0" :disabled="savingPublicProfile" @update:model-value="onPublicProfileToggle($event)" />
                   </div>
                 </div>
 
                 <!-- Toggle Je prends des rendez-vous -->
-                <div v-if="isNurse || isSubaccount || (isDisplayedProfileLab && !newPreleveurMode)" class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 transition-colors" :class="isAcceptingAppointments ? 'bg-primary-50/50 dark:bg-primary-900/10 border-primary-200 dark:border-primary-800' : 'bg-gray-50/50 dark:bg-gray-800/30'">
+                <div v-if="isNurse || isSubaccount || (isDisplayedProfileLab && !newPreleveurMode)" class="rounded-xl border border-line p-3 dark:border-gray-700">
                   <div class="flex items-center justify-between gap-3">
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-2">
-                        <span class="text-sm font-medium text-gray-900 dark:text-white">Je prends des rendez-vous</span>
-                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium" :class="isAcceptingAppointments ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'bg-gray-200 text-gray-600 dark:bg-gray-600 dark:text-gray-400'">{{ isAcceptingAppointments ? 'Activé' : 'Désactivé' }}</span>
+                        <span class="text-sm font-semibold text-ink dark:text-white">{{ editingUserId ? 'Prend des rendez-vous' : 'Je prends des rendez-vous' }}</span>
                       </div>
-                      <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ isAcceptingAppointments ? 'Demandes de créneaux acceptées.' : "Pas de nouveaux RDV." }}</p>
+                      <p class="mt-0.5 text-[13px] text-ink-soft dark:text-gray-400">{{ isAcceptingAppointments ? 'Demandes de créneaux acceptées.' : "Pas de nouveaux RDV." }}</p>
                     </div>
                     <USwitch :model-value="isAcceptingAppointments" class="shrink-0" :disabled="savingAccepting" @update:model-value="onAcceptingToggle($event)" />
                   </div>
                 </div>
 
                 <!-- Toggle RDV le samedi (lab, subaccount) - même design que les autres -->
-                <div v-if="(isDisplayedProfileLab || isSubaccount) && !newPreleveurMode" class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 transition-colors" :class="acceptRdvSaturday ? 'bg-primary-50/50 dark:bg-primary-900/10 border-primary-200 dark:border-primary-800' : 'bg-gray-50/50 dark:bg-gray-800/30'">
+                <div v-if="(isDisplayedProfileLab || isSubaccount) && !newPreleveurMode" class="rounded-xl border border-line p-3 dark:border-gray-700">
                   <div class="flex items-center justify-between gap-3">
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-2">
-                        <span class="text-sm font-medium text-gray-900 dark:text-white">RDV le samedi</span>
-                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium" :class="acceptRdvSaturday ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'bg-gray-200 text-gray-600 dark:bg-gray-600 dark:text-gray-400'">{{ acceptRdvSaturday ? 'Activé' : 'Désactivé' }}</span>
+                        <span class="text-sm font-semibold text-ink dark:text-white">RDV le samedi</span>
                       </div>
-                      <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Les patients pourront choisir un samedi depuis votre fiche ou les demandes envoyées à tous les labs.</p>
+                      <p class="mt-0.5 text-[13px] text-ink-soft dark:text-gray-400">Les patients pourront choisir un samedi depuis votre fiche ou les demandes envoyées à tous les labs.</p>
                     </div>
                     <USwitch v-model="acceptRdvSaturday" class="shrink-0" />
                   </div>
                 </div>
 
                 <!-- Toggle RDV le dimanche (lab, subaccount) - même design que les autres -->
-                <div v-if="(isDisplayedProfileLab || isSubaccount) && !newPreleveurMode" class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 transition-colors" :class="acceptRdvSunday ? 'bg-primary-50/50 dark:bg-primary-900/10 border-primary-200 dark:border-primary-800' : 'bg-gray-50/50 dark:bg-gray-800/30'">
+                <div v-if="(isDisplayedProfileLab || isSubaccount) && !newPreleveurMode" class="rounded-xl border border-line p-3 dark:border-gray-700">
                   <div class="flex items-center justify-between gap-3">
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-2">
-                        <span class="text-sm font-medium text-gray-900 dark:text-white">RDV le dimanche</span>
-                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium" :class="acceptRdvSunday ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'bg-gray-200 text-gray-600 dark:bg-gray-600 dark:text-gray-400'">{{ acceptRdvSunday ? 'Activé' : 'Désactivé' }}</span>
+                        <span class="text-sm font-semibold text-ink dark:text-white">RDV le dimanche</span>
                       </div>
-                      <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Les patients pourront choisir un dimanche depuis votre fiche ou les demandes envoyées à tous les labs.</p>
+                      <p class="mt-0.5 text-[13px] text-ink-soft dark:text-gray-400">Les patients pourront choisir un dimanche depuis votre fiche ou les demandes envoyées à tous les labs.</p>
                     </div>
                     <USwitch v-model="acceptRdvSunday" class="shrink-0" />
                   </div>
@@ -821,11 +1045,11 @@
 
                 <!-- Commandes pharmacie (compte officine) -->
                 <template v-if="isPharmacyOwnProfile">
-                  <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 transition-colors" :class="pharmacyAcceptsClickCollect ? 'bg-primary-50/50 dark:bg-primary-900/10 border-primary-200 dark:border-primary-800' : 'bg-gray-50/50 dark:bg-gray-800/30'">
+                  <div class="rounded-xl border border-line p-3 dark:border-gray-700">
                     <div class="flex items-center justify-between gap-3">
                       <div class="min-w-0 flex-1">
-                        <span class="text-sm font-medium text-gray-900 dark:text-white">Click &amp; collect</span>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Retrait en officine</p>
+                        <span class="text-sm font-semibold text-ink dark:text-white">Click &amp; collect</span>
+                        <p class="mt-0.5 text-[13px] text-ink-soft dark:text-gray-400">Retrait en officine</p>
                       </div>
                       <USwitch v-model="pharmacyAcceptsClickCollect" class="shrink-0" />
                     </div>
@@ -842,11 +1066,11 @@
                       >{{ day.label }}</UButton>
                     </div>
                   </div>
-                  <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 transition-colors" :class="pharmacyAcceptsHomeDelivery ? 'bg-primary-50/50 dark:bg-primary-900/10 border-primary-200 dark:border-primary-800' : 'bg-gray-50/50 dark:bg-gray-800/30'">
+                  <div class="rounded-xl border border-line p-3 dark:border-gray-700">
                     <div class="flex items-center justify-between gap-3">
                       <div class="min-w-0 flex-1">
-                        <span class="text-sm font-medium text-gray-900 dark:text-white">Livraison à domicile</span>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Livraison au patient</p>
+                        <span class="text-sm font-semibold text-ink dark:text-white">Livraison à domicile</span>
+                        <p class="mt-0.5 text-[13px] text-ink-soft dark:text-gray-400">Livraison au patient</p>
                       </div>
                       <USwitch v-model="pharmacyAcceptsHomeDelivery" class="shrink-0" />
                     </div>
@@ -863,11 +1087,11 @@
                       >{{ day.label }}</UButton>
                     </div>
                   </div>
-                  <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 transition-colors" :class="!pharmacyOrdersPaused ? 'bg-primary-50/50 dark:bg-primary-900/10 border-primary-200 dark:border-primary-800' : 'bg-gray-50/50 dark:bg-gray-800/30'">
+                  <div class="rounded-xl border border-line p-3 dark:border-gray-700">
                     <div class="flex items-center justify-between gap-3">
                       <div class="min-w-0 flex-1">
-                        <span class="text-sm font-medium text-gray-900 dark:text-white">Recevoir des commandes</span>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Désactivez pour mettre en pause</p>
+                        <span class="text-sm font-semibold text-ink dark:text-white">Recevoir des commandes</span>
+                        <p class="mt-0.5 text-[13px] text-ink-soft dark:text-gray-400">Désactivez pour mettre en pause</p>
                       </div>
                       <USwitch :model-value="!pharmacyOrdersPaused" class="shrink-0" @update:model-value="pharmacyOrdersPaused = !$event" />
                     </div>
@@ -875,15 +1099,15 @@
                 </template>
 
                 <!-- Délai minimum (lab, subaccount) -->
-                <div v-if="(isDisplayedProfileLab || isSubaccount) && !newPreleveurMode" class="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
-                  <p class="text-sm font-medium text-gray-900 dark:text-white">Délai minimum de réservation</p>
-                  <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Date min. pour votre fiche et pour les demandes « à tous ».</p>
+                <div v-if="(isDisplayedProfileLab || isSubaccount) && !newPreleveurMode" class="rounded-xl border border-line p-3 dark:border-gray-700">
+                  <p class="text-sm font-semibold text-ink dark:text-white">Délai minimum de réservation</p>
+                  <p class="mt-0.5 text-[13px] text-ink-soft dark:text-gray-400">Date min. pour votre fiche et pour les demandes « à tous ».</p>
                   <div class="flex flex-wrap gap-1.5 mt-2">
                     <button
                       v-for="opt in MIN_LEAD_TIME_OPTIONS"
                       :key="opt.value"
                       type="button"
-                      :class="['flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-medium transition-colors', minBookingLeadTimeHours === opt.value ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300 dark:border-primary-500' : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-gray-600']"
+                      :class="['flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 font-display text-xs font-semibold transition-colors', minBookingLeadTimeHours === opt.value ? 'border-ink bg-ink text-white dark:border-white dark:bg-white dark:text-ink' : 'border-line bg-white text-ink-soft hover:border-ink-faint hover:text-ink dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400']"
                       @click="minBookingLeadTimeHours = opt.value"
                     >
                       <UIcon v-if="minBookingLeadTimeHours === opt.value" name="i-lucide-check" class="w-3.5 h-3.5 shrink-0" />
@@ -902,7 +1126,7 @@
                 icon="i-lucide-save"
                 :loading="saving"
                 class="font-medium text-base py-4 rounded-xl min-w-[200px]"
-                @click="saveAll"
+                @click="() => { void saveAll() }"
               >
                 Enregistrer mon profil
               </UButton>
@@ -930,13 +1154,19 @@
             />
             <!-- Staff / admin édition patient : documents médicaux + bouton Enregistrer en dessous -->
             <template v-if="isProEditingPatient || (isAdmin && editingUserId && role === 'patient')">
+              <PatientFileSharePanel
+                v-if="isProEditingPatient && showStaffCareTeamPanels"
+                :patient-id="effectiveUserId"
+                :shares="patientShare"
+                @changed="onShareChanged"
+              />
               <PatientPhonesPanel
                 v-if="showStaffPatientClinicalFile"
                 :patient-id="effectiveUserId"
                 :editable="canEditPatientPhones"
               />
               <ProfileDocuments
-                :read-only="pharmacyUiFlags?.is_pharmacy_account === true"
+                :read-only="pharmacyUiFlags?.is_pharmacy_account === true || shareRestricted"
                 :documents="documents"
                 :is-loading="loadingDocuments"
                 :uploading-type="uploadingDocument"
@@ -972,7 +1202,10 @@
                   :ui="{ label: 'text-sm font-medium leading-snug text-default' }"
                 />
               </div>
-              <div class="pt-2 w-full shrink-0">
+              <p v-if="shareRestricted" class="text-sm text-ink-soft">
+                Fiche partagée : seul le soignant qui suit ce patient peut la modifier.
+              </p>
+              <div v-else class="pt-2 w-full shrink-0">
                 <UButton
                   size="xl"
                   color="primary"
@@ -980,113 +1213,59 @@
                   :loading="saving"
                   :disabled="isProEditingPatient && isEditingRelativeProfile && !relativeEditBookingConsent"
                   class="w-full justify-center font-medium text-base py-4 rounded-xl"
-                  @click="saveAll"
+                  @click="() => { void saveAll() }"
                 >
                   Enregistrer
                 </UButton>
               </div>
             </template>
             <template v-else>
-            <!-- Admin : Modération (colonne de droite, boutons empilés) -->
-            <UCard v-if="isAdmin && editingUserId" class="overflow-hidden">
-              <template #header>
-                <CardHeader
-                  icon="i-lucide-shield"
-                  title="Modération"
-                  description="Statut et actions"
-                />
-              </template>
-              <div class="space-y-4">
-                <div class="flex items-center gap-2">
-                  <span class="text-sm text-muted">Statut</span>
-                  <UBadge
-                    v-if="adminEditedUser?.banned_until && new Date(adminEditedUser.banned_until) > new Date('9999-12-30')"
-                    color="error"
-                    variant="soft"
-                    size="sm"
-                  >
-                    Banni
-                  </UBadge>
-                  <UBadge
-                    v-else-if="adminEditedUser && adminIsSuspended(adminEditedUser)"
-                    color="warning"
-                    variant="soft"
-                    size="sm"
-                  >
-                    Suspendu
-                  </UBadge>
-                  <UBadge v-else color="success" variant="soft" size="sm">
-                    Actif
-                  </UBadge>
-                </div>
-                <p class="text-sm text-muted">
-                  Incidents : {{ adminIncidents.length }}
-                  <span v-if="adminEditedUser?.last_incident_at"> · Dernier : {{ formatDateShort(adminEditedUser.last_incident_at) }}</span>
-                </p>
-                <div
-                  v-if="role === 'pro' || role === 'nurse'"
-                  class="rounded-lg border border-default/50 bg-muted/10 p-3 space-y-2"
-                >
-                  <div class="flex items-start justify-between gap-3">
-                    <div class="min-w-0">
-                      <p class="text-sm font-medium text-gray-900 dark:text-white">
-                        Génération d'ordonnances
-                      </p>
-                      <p class="text-xs text-muted mt-0.5 leading-relaxed">
-                        Si désactivé, le compte ne peut plus créer des ordonnances (onglet Prescriptions masqué).
-                      </p>
-                    </div>
-                    <USwitch
-                      :model-value="adminEditedUser?.prescription_generation_enabled !== false"
-                      :loading="adminPrescriptionToggleLoading"
-                      @update:model-value="adminTogglePrescriptionGeneration"
-                    />
+            <!-- Admin : compte et modération (la suppression est dans le menu ⋯ de l'en-tête) -->
+            <AdminAccountCard
+              v-if="isAdmin && editingUserId"
+              id="compte"
+              class="scroll-mt-20"
+              :status="adminAccountStatus"
+              :created-at="adminEditedUser?.created_at ?? null"
+              :last-incident-at="adminEditedUser?.last_incident_at ?? null"
+              :incidents="adminIncidents"
+              :incident-label="adminGetIncidentLabel"
+              :banned="adminIsBanned"
+              :loading="adminModerationLoading"
+              @suspend="() => { void adminSuspendUser(7) }"
+              @ban="() => { void adminBanUser() }"
+              @unban="() => { void adminUnbanUser() }"
+            >
+              <div v-if="role === 'pro' || role === 'nurse'" class="border-t border-default px-5 py-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0 text-sm">
+                    <p class="font-medium text-gray-900 dark:text-white">Génération d’ordonnances</p>
+                    <p class="mt-0.5 text-[13px] leading-relaxed text-gray-500">
+                      Désactivée, le compte ne peut plus rédiger d’ordonnances.
+                    </p>
                   </div>
-                </div>
-                <div v-if="adminIncidents.length > 0" class="space-y-2 max-h-40 overflow-y-auto rounded-lg border border-default/50 p-3 bg-muted/10">
-                  <div
-                    v-for="incident in adminIncidents"
-                    :key="incident.id"
-                    class="p-2 rounded-xl border border-default bg-default text-sm"
-                  >
-                    <div class="font-medium text-foreground">{{ adminGetIncidentLabel(incident.action) }}</div>
-                    <div class="text-muted text-xs mt-0.5">{{ formatDateShort(incident.created_at) }}</div>
-                    <div v-if="incident.details?.reason" class="text-muted text-xs mt-0.5">Raison : {{ incident.details.reason }}</div>
-                  </div>
-                </div>
-                <div class="flex flex-col gap-2">
-                  <template v-if="adminEditedUser?.banned_until && new Date(adminEditedUser.banned_until) > new Date()">
-                    <UButton block variant="outline" color="primary" size="md" :loading="adminModerationLoading" :on-click="adminUnbanUser">
-                      Débannir
-                    </UButton>
-                  </template>
-                  <template v-else>
-                    <UButton block variant="outline" color="warning" size="md" :loading="adminModerationLoading" :on-click="() => adminSuspendUser(7)">
-                      Suspendre 7 jours
-                    </UButton>
-                    <UButton block variant="outline" color="error" size="md" :loading="adminModerationLoading" :on-click="adminBanUser">
-                      Bannir
-                    </UButton>
-                  </template>
-                  <UButton block variant="outline" color="error" size="md" :loading="adminModerationLoading" :on-click="adminDeleteUser">
-                    Supprimer l'utilisateur
-                  </UButton>
+                  <USwitch
+                    :model-value="adminEditedUser?.prescription_generation_enabled !== false"
+                    :loading="adminPrescriptionToggleLoading"
+                    aria-label="Génération d’ordonnances"
+                    @update:model-value="adminTogglePrescriptionGeneration"
+                  />
                 </div>
               </div>
-            </UCard>
+            </AdminAccountCard>
 
             <!-- Photo (+ couverture pour nurse/subaccount ; préleveur : photo uniquement) -->
-            <UCard v-if="hasProfilePhotoCard" class="overflow-hidden">
+            <UCard v-if="hasProfilePhotoCard" id="photo" class="scroll-mt-20 overflow-hidden">
               <template #header>
                 <CardHeader
                   icon="i-lucide-image"
-                  :title="isPreleveur ? 'Photo de profil' : 'Photo de profil'"
+                  :title="'Photo de profil'"
                   :description="
                     isPatient
-                      ? 'Photo affichée sur votre compte'
+                      ? 'Photo affichée sur votre compte.'
                       : isPreleveur
-                        ? 'Votre photo pour votre compte'
-                        : 'Image de couverture pour votre fiche publique'
+                        ? (editingUserId ? 'Photo du compte.' : 'Votre photo, visible par les patients.')
+                        : (editingUserId ? 'Photo et couverture de la fiche publique.' : 'Photo et image de couverture de votre fiche publique.')
                   "
                 />
               </template>
@@ -1100,6 +1279,8 @@
             </UCard>
 
             <PrescriptionSignatureProfileBlock
+              id="signature"
+              class="scroll-mt-20"
               v-if="canManagePrescriptionSignature && user?.id"
               :user-id="user.id"
               :signature-png="prescriptionSignaturePng"
@@ -1109,15 +1290,15 @@
 
             <!-- Zone de couverture : voir colonne principale (ProfileCoverageZonePanel) -->
 
-            <!-- Bouton Enregistrer mon profil (en bas de la colonne droite, pleine largeur) -->
-            <div class="pt-2 w-full flex-shrink-0">
+            <!-- Bouton Enregistrer mon profil (en bas de la colonne droite, pleine largeur) ; admin : dans l'en-tête -->
+            <div v-if="!isAdminUserView" class="pt-2 w-full flex-shrink-0">
               <UButton
                 size="xl"
                 color="primary"
                 icon="i-lucide-save"
                 :loading="saving"
                 class="w-full justify-center font-medium text-base py-4 rounded-xl"
-                :on-click="saveAll"
+                :on-click="() => { void saveAll() }"
               >
                 Enregistrer mon profil
               </UButton>
@@ -1131,6 +1312,7 @@
       </ClientOnly>
     </AppPageShell>
   </NuxtLayout>
+  </ClientOnly>
 </template>
 
 <script setup lang="ts">
@@ -1140,6 +1322,8 @@ import { nextTick } from 'vue'
 import { splitProfessionalId, validateProfessionalId, isProIpaEmploi } from '@oneandlab/shared-types'
 import { coverageZoneSaveErrorMessage } from '@oneandlab/shared-api'
 import { apiErrorMessage, apiFetch } from '~/utils/api'
+import type { PatientFileShares } from '@oneandlab/shared-constants'
+import type { RecordTab } from '~/utils/patient-record'
 import {
   STAFF_PATIENT_BOOKING_CONSENT_LABEL,
 } from '~/constants/staff-patient-booking-consent'
@@ -1149,7 +1333,7 @@ definePageMeta({
   middleware: ['auth'],
 })
 
-useHead({ title: 'Mon profil' })
+useHead({ title: 'Mon profil – Cary' })
 
 const route = useRoute()
 const { user, fetchCurrentUser } = useAuth()
@@ -1227,8 +1411,8 @@ const profilePageDescription = computed(() => {
   if (editingUserId.value && user.value?.role === 'super_admin') return 'Consultez et modifiez les informations de cet utilisateur.'
   if (editingUserId.value && staffManagesPatients.value) return 'Consultez et modifiez les informations de ce patient.'
   if (editingUserId.value && effectiveRole.value === 'subaccount') return 'Consultez et modifiez les informations de ce sous-compte.'
-  if (editingUserId.value) return 'Consultez et modifiez les informations de ce préleveur'
-  return 'Consultez et modifiez vos informations personnelles'
+  if (editingUserId.value) return 'Consultez et modifiez les informations de ce préleveur.'
+  return 'Consultez et modifiez vos informations personnelles.'
 })
 
 function getRelativeRelationshipLabel(r: string) {
@@ -1523,9 +1707,22 @@ const showStaffCareTeamPanels = computed(
     (user.value?.role === 'pro' || user.value?.role === 'nurse') &&
     pharmacyUiFlags.value?.is_pharmacy_account !== true
 )
+/** Partages de la fiche entre professionnels (GET /users/{id}) ; destinataire = accès limité. */
+const patientShare = ref<PatientFileShares | null>(null)
+const shareRestricted = computed(() => patientShare.value?.restricted === true)
+async function onShareChanged(action: 'decline' | 'revoke') {
+  // Refus : le patient a quitté la liste du destinataire, retour à « Mes patients ».
+  if (action === 'decline') {
+    await navigateTo(patientsListPath.value)
+    return
+  }
+  await loadProfile()
+}
 const showStaffPatientHealthRecord = computed(
   () =>
     showStaffPatientClinicalFile.value &&
+    // Patient partagé par un confrère : pas de carnet de santé (refusé par le serveur).
+    !shareRestricted.value &&
     ['pro', 'nurse', 'lab', 'subaccount', 'preleveur'].includes(user.value?.role ?? '') &&
     // Pharmacie : documents seulement, pas de carnet de santé (refusé par le serveur).
     pharmacyUiFlags.value?.is_pharmacy_account !== true
@@ -1533,6 +1730,7 @@ const showStaffPatientHealthRecord = computed(
 /** Autres numéros du patient : ajout / suppression par infirmier, pro et admin (comme le serveur), pas une pharmacie. */
 const canEditPatientPhones = computed(
   () =>
+    !shareRestricted.value &&
     ['nurse', 'pro', 'super_admin'].includes(user.value?.role ?? '') &&
     pharmacyUiFlags.value?.is_pharmacy_account !== true
 )
@@ -2095,6 +2293,7 @@ const loadProfile = async () => {
     if (!userData || (targetId && userData.id !== targetId)) throw new Error('Impossible de charger ce profil. Réessayez.')
 
     editedUserRole.value = userData.role ?? null
+    patientShare.value = (userData.patient_share as PatientFileShares | undefined) ?? null
     if (user.value?.role === 'super_admin' && editingUserId.value) {
       adminEditedUser.value = userData
       try {
@@ -2545,6 +2744,258 @@ function onProfileFormUpdate(v: import('~/types/profile').ProfileForm | null | u
   profileForm.value = { ...base, ...v }
 }
 
+// ============================
+// Fiche patient (soignant, labo, pharmacie, admin) : lecture d'abord, onglets, « Modifier » en panneau
+// ============================
+
+const isPatientRecordView = computed(
+  () =>
+    !!editingUserId.value &&
+    role.value === 'patient' &&
+    !newPatientMode.value &&
+    !newPreleveurMode.value &&
+    (staffManagesPatients.value || isAdmin.value),
+)
+const isPharmacyViewer = computed(() => pharmacyUiFlags.value?.is_pharmacy_account === true)
+const receivedShare = computed(() => patientShare.value?.received?.[0] ?? null)
+const showRecordHistory = computed(
+  () => isPatientRecordView.value && !isPharmacyViewer.value && (showPatientProfileHistory.value || shareRestricted.value),
+)
+const recordHistory = usePatientRecordHistory(effectiveUserId, editingRelativeId, showRecordHistory)
+
+const recordFullName = computed(() => {
+  const f = profileFormSafe.value
+  if ((role.value === 'lab' || role.value === 'subaccount') && f.name?.trim()) return f.name.trim()
+  return [f.first_name, f.last_name].filter(Boolean).join(' ').trim()
+})
+const recordHeaderTitle = computed(() =>
+  (isPatientRecordView.value || isAdminUserView.value) && recordFullName.value ? recordFullName.value : profilePageTitle.value,
+)
+/** « Simone L. » : discussion et fil d'Ariane sans le nom complet. */
+const recordShortName = computed(() => {
+  const first = profileFormSafe.value.first_name?.trim() ?? ''
+  const last = profileFormSafe.value.last_name?.trim() ?? ''
+  return [first, last ? `${last.charAt(0)}.` : ''].filter(Boolean).join(' ')
+})
+
+/** « Femme, 85 ans · Née le 17/02/1941 · Marseille » (+ lien pour un proche). */
+const recordMetaParts = computed(() => {
+  const f = profileFormSafe.value
+  const parts: string[] = []
+  const female = f.gender === 'female'
+  const genderLabel = f.gender === 'female' ? 'Femme' : f.gender === 'male' ? 'Homme' : ''
+  const birth = f.birth_date ? new Date(`${String(f.birth_date).slice(0, 10)}T12:00:00`) : null
+  const validBirth = birth && !Number.isNaN(birth.getTime()) ? birth : null
+  let age = ''
+  if (validBirth) {
+    const now = new Date()
+    let years = now.getFullYear() - validBirth.getFullYear()
+    const m = now.getMonth() - validBirth.getMonth()
+    if (m < 0 || (m === 0 && now.getDate() < validBirth.getDate())) years--
+    age = `${years} ans`
+  }
+  const first = [genderLabel, age].filter(Boolean).join(', ')
+  if (first) parts.push(first)
+  if (validBirth) parts.push(`${female ? 'Née' : 'Né'} le ${validBirth.toLocaleDateString('fr-FR')}`)
+  const city = String(f.address?.label ?? '').match(/\b\d{5}\s+([^,]+)/)?.[1]?.trim()
+  if (city) parts.push(city)
+  if (isEditingRelativeProfile.value) {
+    const rel = editingRelativeRelationship.value
+    parts.push(rel ? `Proche · ${getRelativeRelationshipLabel(rel)}` : 'Proche du titulaire')
+  }
+  return parts
+})
+
+/** Allergies déclarées (carnet de santé), rappelées sous le nom : information de sécurité pour les soins. */
+const recordAllergies = ref('')
+async function loadRecordAllergies() {
+  recordAllergies.value = ''
+  if (!isPatientRecordView.value || !showStaffPatientHealthRecord.value || !effectiveUserId.value) return
+  const patientId = effectiveUserId.value
+  try {
+    const res = await apiFetch<{
+      success: boolean
+      data?: { sections?: Array<{ id: string; items: Array<{ display?: string }> }> }
+    }>(`/patients/${encodeURIComponent(patientId)}/health-record`)
+    if (patientId !== effectiveUserId.value) return
+    const items = res.data?.sections?.find((s) => s.id === 'allergies')?.items ?? []
+    const values = items
+      .map((i) => String(i.display ?? '').trim())
+      .filter((v) => v && v !== '—' && v !== 'Non renseigné' && !/^(non|aucune?)$/i.test(v))
+    recordAllergies.value = values.join(', ')
+  } catch {
+    // Pas d'alerte si le carnet n'est pas lisible : l'onglet Carnet affiche l'erreur.
+  }
+}
+watch([effectiveUserId, showStaffPatientHealthRecord, isPatientRecordView], () => { void loadRecordAllergies() }, { immediate: true })
+
+const recordTab = ref('rdv')
+const recordTabs = computed<RecordTab[]>(() => {
+  const tabs: (RecordTab & { secondary?: boolean })[] = []
+  const pharmacy = isPharmacyViewer.value
+  const labViewer = ['lab', 'subaccount', 'preleveur'].includes(user.value?.role ?? '')
+  if (showRecordHistory.value) {
+    tabs.push({ id: 'rdv', label: labViewer ? 'Prélèvements' : 'Rendez-vous', count: recordHistory.total.value || null })
+  }
+  if (showStaffCareTeamPanels.value) tabs.push({ id: 'trans', label: 'Transmissions' })
+  if (showRecordHistory.value && !isAdmin.value) {
+    tabs.push({ id: 'ordo', label: 'Ordonnances et résultats', count: recordHistory.documentsCount.value || null })
+  }
+  if (showStaffPatientHealthRecord.value) tabs.push({ id: 'carnet', label: 'Carnet de santé' })
+  const ordersTab = { id: 'pharma', label: 'Commandes pharmacie', secondary: !pharmacy }
+  if (pharmacy) tabs.unshift(ordersTab)
+  if (!shareRestricted.value && shouldLoadPatientDossierDocuments.value) {
+    tabs.push({ id: 'docs', label: 'Documents administratifs', count: Object.keys(documents.value).length || null, secondary: true })
+  }
+  if (!pharmacy && !shareRestricted.value && showPatientProfileHistory.value) tabs.push(ordersTab)
+  // Au-delà de quatre onglets, les secondaires passent dans « Plus » (barre lisible jusqu'à 1280 px).
+  const overflow = tabs.length > 4
+  return tabs.map(({ secondary, ...t }) => ({ ...t, more: overflow && secondary }))
+})
+watch(recordTabs, (tabs) => {
+  if (tabs.length && !tabs.some((t) => t.id === recordTab.value)) recordTab.value = tabs[0]!.id
+}, { immediate: true })
+
+const recordAppointmentBasePath = computed(() => {
+  const r = user.value?.role
+  if (r === 'super_admin') return '/admin/appointments'
+  if (r === 'pro' && !isPharmacyViewer.value) return '/pro/appointments'
+  if (r === 'nurse' || r === 'lab' || r === 'subaccount' || r === 'preleveur') return `/${r}/appointments`
+  return null
+})
+const newAppointmentPath = computed(() => {
+  const r = user.value?.role
+  if (editingRelativeId.value || !r || isPharmacyViewer.value) return null
+  if (!['pro', 'nurse', 'lab', 'subaccount', 'preleveur'].includes(r)) return null
+  return `/${r}/appointments/new?patient_id=${encodeURIComponent(effectiveUserId.value)}`
+})
+const pharmacyOrderPath = computed(() => {
+  const r = user.value?.role
+  return r === 'pro' || r === 'nurse' ? `/${r}/commandes-pharmacie/new?patient_id=${encodeURIComponent(effectiveUserId.value)}` : null
+})
+const recordPrimaryAction = computed(() => {
+  if (isPharmacyViewer.value && pharmacyOrderPath.value) {
+    return { label: 'Nouvelle commande', icon: 'i-lucide-pill', to: pharmacyOrderPath.value }
+  }
+  if (newAppointmentPath.value) return { label: 'Créer un rendez-vous', icon: 'i-lucide-calendar-plus', to: newAppointmentPath.value }
+  return null
+})
+const canEditPatientRecord = computed(
+  () => !shareRestricted.value && !isPharmacyViewer.value && (staffManagesPatients.value || isAdmin.value),
+)
+const canShareRecord = computed(() => showStaffCareTeamPanels.value && !shareRestricted.value)
+const recordMoreItems = computed(() => {
+  if (isAdmin.value) {
+    return [[{ label: 'Supprimer le compte', icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => { void adminDeleteUser() } }]]
+  }
+  const items: { label: string; icon: string; onSelect: () => void }[] = []
+  if (canShareRecord.value) {
+    items.push({
+      label: 'Demander un avis',
+      icon: 'i-lucide-stethoscope',
+      onSelect: () => { void navigateTo(`/partages/nouveau?patient=${encodeURIComponent(effectiveUserId.value)}&kind=opinion`) },
+    })
+  }
+  if (!isPharmacyViewer.value && pharmacyOrderPath.value) {
+    const to = pharmacyOrderPath.value
+    items.push({ label: 'Nouvelle commande pharmacie', icon: 'i-lucide-pill', onSelect: () => { void navigateTo(to) } })
+  }
+  return items.length ? [items] : []
+})
+
+/** Navigation par sections : profil d'un soignant, labo, préleveur (le sien ou vu par l'admin). */
+const showProfileSectionNav = computed(
+  () => role.value !== 'patient' && !isPatientRecordView.value && !newPatientMode.value && !newPreleveurMode.value,
+)
+const profileSectionNavItems = computed(() => [
+  { id: 'identite', label: 'Identité' },
+  { id: 'compte', label: 'Compte' },
+  { id: 'secteur', label: 'Secteur' },
+  { id: 'presentation', label: 'Présentation' },
+  { id: 'liens', label: 'Site et réseaux' },
+  { id: 'horaires', label: 'Horaires' },
+  { id: 'soins', label: 'Soins proposés' },
+  { id: 'historique', label: 'Rendez-vous' },
+  { id: 'parametres', label: 'Paramètres' },
+  { id: 'photo', label: 'Photo' },
+  { id: 'signature', label: 'Signature' },
+  { id: 'securite', label: 'Sécurité' },
+])
+
+/** Admin sur la fiche d'un soignant, labo, préleveur ou sous-compte (pas un patient). */
+const isAdminUserView = computed(
+  () => isAdmin.value && !!editingUserId.value && !isPatientRecordView.value && !newPreleveurMode.value && !isEditingRelativeProfile.value,
+)
+const ADMIN_ROLE_LABELS: Record<string, string> = {
+  nurse: 'Infirmier(ère)',
+  pro: 'Professionnel de santé',
+  lab: 'Laboratoire',
+  subaccount: 'Site de laboratoire',
+  preleveur: 'Préleveur',
+  super_admin: 'Administrateur',
+}
+const adminUserRoleLabel = computed(() => ADMIN_ROLE_LABELS[role.value ?? ''] ?? 'Utilisateur')
+/** « Médecin généraliste · RPPS 10101010101 · Marseille · Inscrit le 2 déc. 2026 ». */
+const adminUserMetaParts = computed(() => {
+  const f = profileFormSafe.value
+  const parts: string[] = []
+  if (f.emploi?.trim()) parts.push(f.emploi.trim())
+  if (f.rpps?.trim()) parts.push(`RPPS ${f.rpps.trim()}`)
+  const city = String(f.address?.label ?? '').match(/\b\d{5}\s+([^,]+)/)?.[1]?.trim()
+  if (city) parts.push(city)
+  if (adminEditedUser.value?.created_at) parts.push(`Inscription le ${formatDateShort(adminEditedUser.value.created_at)}`)
+  return parts
+})
+const adminUserMoreItems = computed(() => [
+  [{ label: 'Supprimer l’utilisateur', icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => { void adminDeleteUser() } }],
+])
+const adminIsBanned = computed(() => {
+  const until = adminEditedUser.value?.banned_until
+  return !!until && new Date(until) > new Date()
+})
+
+const adminAccountStatus = computed(() => {
+  const u = adminEditedUser.value
+  if (u?.banned_until && new Date(u.banned_until) > new Date('9999-12-30')) return { label: 'Banni', color: 'error' as const }
+  if (u && adminIsSuspended(u)) return { label: 'Suspendu', color: 'warning' as const }
+  return { label: 'Actif', color: 'success' as const }
+})
+
+const recordEditOpen = ref(false)
+const recordContactRef = ref<{ reloadPhones: () => Promise<void> } | null>(null)
+function openRecordEdit() {
+  recordEditOpen.value = true
+}
+async function saveRecordEdit() {
+  if (!(await saveAll())) return
+  recordEditOpen.value = false
+  void recordContactRef.value?.reloadPhones()
+}
+
+const shareChat = ref<{ id: string; peer: string } | null>(null)
+const shareChatOpen = ref(false)
+function openShareChat(shareId: string, peer: string) {
+  shareChat.value = { id: shareId, peer }
+  shareChatOpen.value = true
+}
+// Notification « nouveau message » (?discussion=1) : la discussion du partage reçu s'ouvre directement.
+watch(
+  () => [route.query.discussion, receivedShare.value?.share_id] as const,
+  ([discussion]) => {
+    const r = receivedShare.value
+    if (discussion === '1' && r && !shareChatOpen.value && shareChat.value === null) openShareChat(r.share_id, r.shared_by)
+  },
+  { immediate: true },
+)
+
+// Fil d'Ariane « Patients › Simone Leroy » (layout dashboard).
+const breadcrumbDetailLabel = useState<string>('breadcrumbDetailLabel', () => '')
+watch([isPatientRecordView, isAdminUserView, recordFullName], ([onRecord, onUser, name]) => {
+  const on = onRecord || onUser
+  breadcrumbDetailLabel.value = on ? name : ''
+}, { immediate: true })
+onBeforeUnmount(() => { breadcrumbDetailLabel.value = '' })
+
 function onSavePersonalInfo(formData: import('~/types/profile').ProfileForm) {
   if (formData == null || typeof formData !== 'object') return
   const base = profileForm.value != null && typeof profileForm.value === 'object' ? profileForm.value : getDefaultProfileForm()
@@ -2552,7 +3003,8 @@ function onSavePersonalInfo(formData: import('~/types/profile').ProfileForm) {
   saveProfile()
 }
 
-async function saveAll() {
+/** Enregistre identité, zone et fiche publique ; renvoie false à la première erreur (déjà affichée). */
+async function saveAll(): Promise<boolean> {
   const data = personalInfoRef.value?.getFormData?.()
   if (data != null && typeof data === 'object') {
     const base = profileForm.value != null && typeof profileForm.value === 'object' ? profileForm.value : getDefaultProfileForm()
@@ -2562,13 +3014,15 @@ async function saveAll() {
   saving.value = true
   try {
     // Chaque étape affiche déjà son erreur : on s'arrête à la première, sans faux « Enregistré ».
-    if (!(await saveProfile(true))) return
-    if (hasCoverageZone.value && hasValidAddress.value && !(await saveCoverage(true))) return
-    if (hasPublicProfile.value && !(await savePublicProfile(true))) return
+    if (!(await saveProfile(true))) return false
+    if (hasCoverageZone.value && hasValidAddress.value && !(await saveCoverage(true))) return false
+    if (hasPublicProfile.value && !(await savePublicProfile(true))) return false
     if (!editingUserId.value) await loadProfile()
     toast.add({ title: 'Enregistré', description: 'Toutes les modifications ont été enregistrées.', color: 'green' })
+    return true
   } catch {
     // Erreurs déjà affichées par les sous-fonctions
+    return false
   } finally {
     saving.value = false
   }

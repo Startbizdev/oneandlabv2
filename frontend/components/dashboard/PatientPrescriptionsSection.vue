@@ -1,8 +1,7 @@
 <template>
-  <UCard class="overflow-hidden">
-    <template #header>
-      <h2 class="text-lg font-normal flex items-center gap-2">
-        <UIcon name="i-lucide-file-pen-line" class="w-5 h-5 text-primary shrink-0" />
+  <UCard class="overflow-hidden" :ui="embedded ? EMBEDDED_CARD_UI : undefined">
+    <template v-if="!embedded" #header>
+      <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">
         Ordonnances
       </h2>
     </template>
@@ -98,12 +97,15 @@
 <script setup lang="ts">
 import { canReplacePrescriptionRole } from '@oneandlab/shared-utils';
 import { apiFetch } from '~/utils/api';
+import { EMBEDDED_CARD_UI } from '~/utils/embedded-card';
 import type { Appointment } from '~/types/appointments';
 
 const props = defineProps<{
   patientId: string;
   roleBase: string;
   prescriptionKind: 'medical' | 'nursing';
+  /** Dans un onglet de fiche : sans cadre ni titre. */
+  embedded?: boolean;
 }>();
 
 interface PrescriptionRow {

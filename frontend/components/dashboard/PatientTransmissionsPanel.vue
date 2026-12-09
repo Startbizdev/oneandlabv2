@@ -1,14 +1,17 @@
 <template>
-  <UCard id="patient-transmissions" class="overflow-hidden">
-    <template #header>
+  <UCard id="patient-transmissions" class="overflow-hidden" :ui="embedded ? EMBEDDED_CARD_UI : undefined">
+    <template v-if="!embedded" #header>
       <div class="flex items-center justify-between gap-2">
-        <h2 class="flex items-center gap-2 text-lg font-normal">
-          <UIcon name="i-lucide-notebook-pen" class="size-5 shrink-0 text-primary" />
+        <h2 class="font-display text-[17px] font-bold text-ink dark:text-white">
           Transmissions
         </h2>
-        <UButton v-if="groups.length" size="sm" icon="i-lucide-plus" @click="openEntry(null)">Nouvelle</UButton>
+        <UButton v-if="groups.length && !readOnly" size="sm" icon="i-lucide-plus" @click="openEntry(null)">Nouvelle</UButton>
       </div>
     </template>
+
+    <div v-if="embedded && groups.length && !readOnly" class="mb-4 flex justify-end">
+      <UButton size="sm" icon="i-lucide-plus" @click="openEntry(null)">Nouvelle transmission</UButton>
+    </div>
 
     <div v-if="loading && !items.length" class="flex justify-center py-10">
       <UIcon name="i-lucide-loader-2" class="size-8 animate-spin text-primary" />
@@ -22,9 +25,9 @@
       v-else-if="!items.length"
       icon="i-lucide-notebook-pen"
       title="Aucune transmission"
-      description="Notez l'évolution et les soins réalisés pour toute l'équipe soignante."
+      :description="readOnly ? 'L’équipe qui suit ce patient n’a encore rien noté.' : 'Notez l’évolution et les soins réalisés pour toute l’équipe soignante.'"
     >
-      <template #actions>
+      <template v-if="!readOnly" #actions>
         <UButton icon="i-lucide-plus" @click="openEntry(null)">Nouvelle transmission</UButton>
       </template>
     </UEmpty>
@@ -80,8 +83,15 @@ import {
 } from '@oneandlab/shared-utils';
 import PatientTransmissionModal from '~/components/dashboard/PatientTransmissionModal.vue';
 import { apiFetch } from '~/utils/api';
+import { EMBEDDED_CARD_UI } from '~/utils/embedded-card';
 
-const props = defineProps<{ patientId: string }>();
+const props = defineProps<{
+  patientId: string;
+  /** Dans un onglet de fiche : sans cadre ni titre. */
+  embedded?: boolean;
+  /** Dossier partagé par un confrère : consultation seule (le serveur refuse aussi l'ajout). */
+  readOnly?: boolean;
+}>();
 
 const items = ref<PatientTransmission[]>([]);
 const nextBefore = ref<string | null>(null);

@@ -21,7 +21,8 @@ for (const relative of [false, true]) {
     await expect(page.getByRole('textbox', { name: /^Prénom/ })).toBeHidden();
     failed = false;
     await page.getByRole('button', { name: 'Réessayer', exact: true }).click();
-    await expect(page.getByRole('textbox', { name: /^Prénom/ })).toHaveValue(relative ? 'Proche' : 'Titulaire');
+    // La fiche se lit d'abord (titre = la personne) ; la modification s'ouvre ensuite par « Modifier ».
+    await expect(page.getByRole('heading', { level: 1, name: relative ? 'Proche Exemple' : 'Titulaire Exemple' })).toBeVisible();
     if (relative) await expect(page).toHaveURL(/relativeId=fixture-relative/);
   });
 }

@@ -1,36 +1,46 @@
 <template>
-  <UCard v-if="items.length">
+  <UCard v-if="items.length" class="overflow-hidden min-w-0">
     <template #header>
-      <div>
-        <h2 class="font-medium">Mes donneurs de soins</h2>
-        <p class="text-sm text-muted">Touchez un professionnel activé pour prendre rendez-vous uniquement avec lui.</p>
-      </div>
+      <CardHeader title="Mes donneurs de soins" description="Les professionnels qui vous suivent." />
     </template>
-    <div class="space-y-3">
-      <div v-for="item in items" :key="item.id" class="flex items-center justify-between gap-4">
-        <div class="min-w-0">
-          <NuxtLink
-            v-if="bookingHref(item)"
-            :to="bookingHref(item)!"
-            class="font-medium text-primary hover:underline"
-          >
-            {{ item.display_name }}
-          </NuxtLink>
-          <p v-else class="font-medium">{{ item.display_name }}</p>
-          <p class="text-sm text-muted">{{ item.emploi || 'Professionnel de santé' }}</p>
-          <p v-if="bookingHref(item)" class="text-xs text-muted">Prendre rendez-vous uniquement avec ce professionnel</p>
+    <ul class="-my-2 divide-y divide-line">
+      <li v-for="item in items" :key="item.id" class="flex items-center gap-3 py-3">
+        <span
+          class="flex size-10 shrink-0 items-center justify-center rounded-full bg-mist font-display text-[13px] font-bold text-ink-soft"
+          aria-hidden="true"
+        >{{ initials(item.display_name) }}</span>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-[15px] font-semibold text-ink" :class="{ 'text-ink-faint': item.hidden_by_patient }">{{ item.display_name }}</p>
+          <p class="truncate text-[13px] text-ink-soft">{{ roleLabel(item) }}</p>
         </div>
+        <UButton
+          v-if="bookingHref(item)"
+          :to="bookingHref(item)!"
+          size="sm"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-calendar-plus"
+          :aria-label="`Prendre rendez-vous avec ${item.display_name}`"
+          class="shrink-0"
+        />
         <USwitch
           :model-value="!item.hidden_by_patient"
-          aria-label="Afficher comme donneur de soins"
+          :aria-label="`${item.display_name} reçoit mes demandes`"
+          class="shrink-0"
           @update:model-value="(visible) => updateVisibility(item, visible)"
         />
-      </div>
-    </div>
+      </li>
+    </ul>
+    <template #footer>
+      <p class="text-[13px] leading-relaxed text-ink-soft">
+        Un professionnel désactivé ne reçoit plus vos demandes ni vos résultats. Le bouton calendrier réserve uniquement avec lui.
+      </p>
+    </template>
   </UCard>
 </template>
 
 <script setup lang="ts">
+import { ROLE_LABELS } from '@oneandlab/shared-constants';
 import { directedProviderTypeForRole } from '@oneandlab/shared-utils';
 import { apiFetch } from '~/utils/api';
 
@@ -52,6 +62,15 @@ function bookingHref(item: CareOrigin): string | null {
     provider_type: providerType,
   });
   return `/rendez-vous/nouveau?${params.toString()}`;
+}
+
+/** Même règle que l'app mobile : métier saisi, sinon libellé du rôle. */
+function roleLabel(item: CareOrigin): string {
+  return item.emploi?.trim() || (item.role && item.role !== 'pro' ? ROLE_LABELS[item.role] : null) || 'Professionnel de santé';
+}
+
+function initials(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
 }
 
 const items = ref<CareOrigin[]>([]);
