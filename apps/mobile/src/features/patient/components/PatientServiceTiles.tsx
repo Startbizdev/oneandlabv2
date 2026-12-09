@@ -17,7 +17,7 @@ const TILES: Tile[] = [
   },
   {
     key: 'soins',
-    label: 'Soins à domicile',
+    label: 'Infirmier',
     image: require('../../../assets/home-tiles/soins-domicile.png'),
     href: bookingNewHref('/(patient)', { care_type: 'nursing' }),
     hint: 'Réserver un soin infirmier à domicile',
@@ -57,7 +57,7 @@ export function PatientServiceTiles() {
         style={styles.scroller}
         contentContainerStyle={styles.row}
         decelerationRate="fast"
-        snapToInterval={TILE + GAP}
+        snapToInterval={TILE + spacing[2] + GAP}
         snapToAlignment="start"
       >
         {TILES.map((tile) => (
@@ -75,7 +75,7 @@ export function PatientServiceTiles() {
             <View style={styles.tile}>
               <Image source={tile.image} style={styles.image} resizeMode="contain" />
             </View>
-            <AppText variant="secondary" numberOfLines={2} style={styles.label}>
+            <AppText variant="caption" numberOfLines={1} style={styles.label}>
               {tile.label}
             </AppText>
           </Pressable>
@@ -85,8 +85,9 @@ export function PatientServiceTiles() {
   );
 }
 
-const TILE = 104;
-const GAP = spacing[3];
+/** Cercle de la tuile ; l'icône 3D le remplit presque entièrement. */
+const TILE = 96;
+const GAP = spacing[4];
 /** Marge horizontale de la liste des rendez-vous : le carrousel déborde jusqu'aux bords de l'écran. */
 const EDGE = spacing[4];
 
@@ -96,17 +97,17 @@ function buildStyles({ colors: c }: Theme) {
     title: { color: c.textPrimary },
     scroller: { marginHorizontal: -EDGE },
     row: { paddingHorizontal: EDGE, gap: GAP },
-    item: { width: TILE, gap: spacing[2] },
+    item: { width: TILE + spacing[2], alignItems: 'center', gap: spacing[2] },
     pressed: { opacity: 0.7, transform: [{ scale: 0.97 }] },
     tile: {
       width: TILE,
       height: TILE,
-      borderRadius: radius.xl,
-      backgroundColor: c.primaryLight,
+      borderRadius: radius.full,
+      backgroundColor: c.surfaceAlt,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    image: { width: TILE - spacing[3], height: TILE - spacing[3] },
+    image: { width: TILE - spacing[2], height: TILE - spacing[2] },
     label: { color: c.textPrimary, textAlign: 'center', fontWeight: '600' },
   } as const;
 }
