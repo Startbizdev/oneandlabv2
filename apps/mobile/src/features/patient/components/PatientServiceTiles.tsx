@@ -115,7 +115,7 @@ export function PatientServiceTiles() {
 
 /** Cercle de la tuile ; l'icône 3D y est centrée avec une marge régulière. */
 const TILE = 68;
-const ITEM = 84;
+const ITEM = 92;
 const GAP = spacing[1];
 /** Marge horizontale de la liste des rendez-vous : le carrousel déborde jusqu'aux bords de l'écran. */
 const EDGE = spacing[4];
