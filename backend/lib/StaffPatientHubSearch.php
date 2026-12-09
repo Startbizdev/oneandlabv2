@@ -726,11 +726,17 @@ final class StaffPatientHubSearch
         return self::DOCUMENT_TYPE_LABELS[$type] ?? str_replace('_', ' ', $type);
     }
 
+    /** Minuscules et sans accents : « helene » trouve « Hélène », « francois » trouve « François ». */
     private function normalizeText(string $value): string
     {
-        $value = trim(mb_strtolower($value));
-
-        return $value;
+        return strtr(trim(mb_strtolower($value)), [
+            'à' => 'a', 'â' => 'a', 'ä' => 'a', 'á' => 'a', 'ã' => 'a', 'å' => 'a',
+            'ç' => 'c', 'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e',
+            'î' => 'i', 'ï' => 'i', 'í' => 'i', 'ì' => 'i', 'ñ' => 'n',
+            'ô' => 'o', 'ö' => 'o', 'ó' => 'o', 'ò' => 'o', 'õ' => 'o',
+            'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ú' => 'u', 'ÿ' => 'y',
+            'œ' => 'oe', 'æ' => 'ae', '’' => "'",
+        ]);
     }
 
     private function truncate(string $value, int $max): string
