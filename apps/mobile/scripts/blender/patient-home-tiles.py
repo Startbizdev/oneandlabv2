@@ -1,5 +1,6 @@
 """
-Icônes 3D des tuiles de l'accueil patient (prise de sang, soins à domicile, pharmacie, résultats).
+Icônes 3D des tuiles de l'accueil patient (prise de sang, soins, pharmacie, résultats, carnet, proches,
+documents, assistant).
 
 Style des illustrations de soins existantes (src/assets/care-art) : objets lisses façon pâte à modeler,
 blanc cassé, turquoise Cary, bleu marine, ombre douce sur fond transparent.
@@ -77,13 +78,13 @@ def finish(obj, mat, bevel=0.0, segments=6):
     return obj
 
 
-def box(name, size, loc, mat, bevel=0.06, rot=(0, 0, 0)):
+def box(name, size, loc, mat, bevel=0.06, rot=(0, 0, 0), segments=6):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot)
     o = bpy.context.active_object
     o.name = name
     o.scale = size
     bpy.ops.object.transform_apply(scale=True)
-    return finish(o, mat, bevel)
+    return finish(o, mat, bevel, segments)
 
 
 def cyl(name, r, h, loc, mat, bevel=0.03, rot=(0, 0, 0), verts=96):
@@ -217,11 +218,79 @@ def icon_resultats():
         p.parent = pivot
 
 
+def heart(name, center, size, depth, mat):
+    """Cœur : deux sphères et un losange arrondi, aplatis, face à la caméra (-Y)."""
+    cx, cy, cz = center
+    s = size
+    parts = [
+        sphere(f'{name}_l', 0.25 * s, (cx - 0.19 * s, cy, cz + 0.1 * s), mat, scale=(1, depth, 1)),
+        sphere(f'{name}_r', 0.25 * s, (cx + 0.19 * s, cy, cz + 0.1 * s), mat, scale=(1, depth, 1)),
+        box(f'{name}_tip', (0.4 * s, 0.5 * s * depth, 0.4 * s), (cx, cy, cz - 0.08 * s), mat, bevel=0.05 * s, rot=(0, math.radians(45), 0)),
+    ]
+    return parts
+
+
+def icon_carnet():
+    teal, paper = material('teal', coat=0.35), material('paper')
+    box('pages', (1.36, 0.34, 1.78), (0.04, 0, 0.92), paper, bevel=0.04)
+    box('front', (1.5, 0.09, 1.92), (0, -0.21, 0.96), teal, bevel=0.06)
+    box('back', (1.5, 0.09, 1.92), (0, 0.21, 0.96), teal, bevel=0.06)
+    box('spine', (0.14, 0.5, 1.92), (-0.72, 0, 0.96), teal, bevel=0.07)
+    box('band', (1.52, 0.1, 0.16), (0, -0.215, 0.35), material('navy', coat=0.3), bevel=0.03)
+    heart('heart', (0.05, -0.29, 1.1), 1.35, 0.35, material('paper'))
+
+
+def person(name, x, y, scale, body_key):
+    s = scale
+    cyl(f'{name}_body', 0.42 * s, 0.95 * s, (x, y, 0.475 * s), material(body_key, coat=0.35), bevel=0.32 * s)
+    sphere(f'{name}_head', 0.3 * s, (x, y, 1.27 * s), material('white'))
+
+
+def icon_proches():
+    person('a', -0.5, 0.2, 1.0, 'teal')
+    person('b', 0.5, 0.25, 1.05, 'navy')
+    person('c', 0.02, -0.55, 0.68, 'teal_light')
+
+
+def icon_documents():
+    navy, teal = material('navy', coat=0.3), material('teal', coat=0.35)
+    box('back', (2.0, 0.1, 1.45), (0, 0.15, 0.73), navy, bevel=0.07)
+    box('tab', (0.7, 0.1, 0.3), (-0.62, 0.15, 1.5), navy, bevel=0.06)
+    box('paper1', (1.7, 0.04, 1.35), (0.05, 0.05, 0.86), material('paper'), bevel=0.02)
+    box('paper2', (1.6, 0.04, 1.25), (-0.05, 0.0, 0.8), material('white'), bevel=0.02)
+    box('front', (2.0, 0.1, 1.12), (0, -0.16, 0.56), teal, bevel=0.07, rot=(math.radians(-10), 0, 0))
+    box('label', (0.62, 0.03, 0.12), (0, -0.24, 0.82), material('paper'), bevel=0.02, rot=(math.radians(-10), 0, 0))
+
+
+def icon_assistant():
+    teal, paper = material('teal', coat=0.4), material('paper')
+    box('bubble', (2.0, 0.5, 1.4), (0, 0, 1.1), teal, bevel=0.42, segments=10)
+    # Pointe : prisme triangulaire de l'épaisseur de la bulle, sa base noyée dans le bas de la bulle.
+    tri = [(-0.78, 0.75), (-0.18, 0.75), (-0.88, 0.02)]
+    half = 0.2
+    verts = [(x, -half, z) for x, z in tri] + [(x, half, z) for x, z in tri]
+    faces = [(2, 1, 0), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)]
+    mesh_obj('tail', verts, faces, teal, bevel=0.07)
+    for i, x in enumerate((-0.48, 0, 0.48)):
+        sphere(f'dot{i}', 0.15, (x, -0.24, 1.1), paper, scale=(1, 0.6, 1))
+    # Étincelle à quatre branches, en haut à droite.
+    r, k = 0.36, 0.09
+    pts = [(0, r), (k, k), (r, 0), (k, -k), (0, -r), (-k, -k), (-r, 0), (-k, k)]
+    verts = [(x, -0.08, z) for x, z in pts] + [(x, 0.08, z) for x, z in pts]
+    faces = [tuple(range(8))[::-1], tuple(range(8, 16))] + [(i, (i + 1) % 8, (i + 1) % 8 + 8, i + 8) for i in range(8)]
+    star = mesh_obj('spark', verts, faces, material('navy', coat=0.4), bevel=0.03)
+    star.location = (1.05, -0.1, 2.0)
+
+
 ICONS = {
     'prise-de-sang': icon_prise_de_sang,
     'soins-domicile': icon_soins_domicile,
     'pharmacie': icon_pharmacie,
     'resultats': icon_resultats,
+    'carnet': icon_carnet,
+    'proches': icon_proches,
+    'documents': icon_documents,
+    'assistant': icon_assistant,
 }
 
 
@@ -312,7 +381,11 @@ def frame(scene, cam, objects):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    # Clés facultatives après le dossier : ne rendre que ces icônes.
+    only = sys.argv[sys.argv.index('--') + 2:] if '--' in sys.argv else []
     for key, build in ICONS.items():
+        if only and key not in only:
+            continue
         scene, cam = setup_scene()
         before = set(bpy.data.objects)
         build()

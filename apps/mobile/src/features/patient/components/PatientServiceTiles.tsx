@@ -36,6 +36,34 @@ const TILES: Tile[] = [
     href: '/(patient)/(tabs)/results',
     hint: 'Voir mes résultats d’analyses',
   },
+  {
+    key: 'carnet',
+    label: 'Carnet',
+    image: require('../../../assets/home-tiles/carnet.png'),
+    href: '/(patient)/health-record',
+    hint: 'Ouvrir mon carnet de santé',
+  },
+  {
+    key: 'proches',
+    label: 'Proches',
+    image: require('../../../assets/home-tiles/proches.png'),
+    href: '/(patient)/relatives',
+    hint: 'Gérer les proches pour qui je réserve',
+  },
+  {
+    key: 'documents',
+    label: 'Documents',
+    image: require('../../../assets/home-tiles/documents.png'),
+    href: '/profile/documents',
+    hint: 'Ordonnances, carte Vitale, mutuelle',
+  },
+  {
+    key: 'assistant',
+    label: 'Assistant',
+    image: require('../../../assets/home-tiles/assistant.png'),
+    href: '/(patient)/(tabs)/ai',
+    hint: 'Poser une question à l’assistant Cary',
+  },
 ];
 
 /**
@@ -57,7 +85,7 @@ export function PatientServiceTiles() {
         style={styles.scroller}
         contentContainerStyle={styles.row}
         decelerationRate="fast"
-        snapToInterval={TILE + spacing[2] + GAP}
+        snapToInterval={ITEM + GAP}
         snapToAlignment="start"
       >
         {TILES.map((tile) => (
@@ -86,8 +114,9 @@ export function PatientServiceTiles() {
 }
 
 /** Cercle de la tuile ; l'icône 3D le remplit presque entièrement. */
-const TILE = 96;
-const GAP = spacing[4];
+const TILE = 68;
+const ITEM = 84;
+const GAP = spacing[1];
 /** Marge horizontale de la liste des rendez-vous : le carrousel déborde jusqu'aux bords de l'écran. */
 const EDGE = spacing[4];
 
@@ -96,8 +125,8 @@ function buildStyles({ colors: c }: Theme) {
     wrap: { gap: spacing[3] },
     title: { color: c.textPrimary },
     scroller: { marginHorizontal: -EDGE },
-    row: { paddingHorizontal: EDGE, gap: GAP },
-    item: { width: TILE + spacing[2], alignItems: 'center', gap: spacing[2] },
+    row: { paddingHorizontal: EDGE - spacing[2], gap: GAP },
+    item: { width: ITEM, alignItems: 'center', gap: spacing[1.5] },
     pressed: { opacity: 0.7, transform: [{ scale: 0.97 }] },
     tile: {
       width: TILE,
@@ -107,7 +136,7 @@ function buildStyles({ colors: c }: Theme) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    image: { width: TILE - spacing[2], height: TILE - spacing[2] },
+    image: { width: TILE, height: TILE },
     label: { color: c.textPrimary, textAlign: 'center', fontWeight: '600' },
   } as const;
 }
