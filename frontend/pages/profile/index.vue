@@ -308,6 +308,7 @@
               @changed="onShareChanged"
               @chat="openShareChat"
             />
+            <RecordOpinionsCard v-if="patientShare?.opinions?.length" :opinions="patientShare.opinions" />
           </aside>
         </div>
 

@@ -9,6 +9,7 @@ require_once __DIR__ . '/../TestDatabase.php';
 require_once __DIR__ . '/../fixtures/TestFixtures.php';
 require_once __DIR__ . '/../fixtures/RestoresPatientIdentity.php';
 require_once __DIR__ . '/../../lib/patient-share/OpinionRequestService.php';
+require_once __DIR__ . '/../../lib/patient-share/OpinionRequestHistory.php';
 require_once __DIR__ . '/../../lib/patient-share/PatientShareContent.php';
 require_once __DIR__ . '/../../lib/patient-share/PatientShareConversation.php';
 require_once __DIR__ . '/../../models/User.php';
@@ -170,6 +171,42 @@ final class OpinionRequestServiceTest extends TestCase
         $this->assertSame([], array_filter(
             $this->db()->query("SELECT patient_id FROM patient_professional_access WHERE professional_id = '" . TestFixtures::PRO . "' AND source = 'patient_share'")->fetchAll(PDO::FETCH_COLUMN)
         ), 'une demande d\'avis n\'ajoute pas le patient à la liste');
+    }
+
+    public function testRequestStaysFindableInPatientFileAndInRecipientListAfterTheAnswer(): void
+    {
+        [$requestId, $share, $token] = $this->sharedRequest();
+        $shareId = (string) $share['id'];
+        $dossier = $this->db()->prepare('SELECT patient_dossier_id FROM opinion_requests WHERE id = ?');
+        $dossier->execute([$requestId]);
+        $dossierId = (string) $dossier->fetchColumn();
+        $history = new OpinionRequestHistory($this->db(), $this->shares());
+
+        $mine = array_values(array_filter($history->forDossier(self::NURSE, $dossierId), fn ($o) => $o['share_id'] === $shareId));
+        $this->assertCount(1, $mine, 'le demandeur la voit dans la fiche du patient');
+        $this->assertSame('sent', $mine[0]['direction']);
+        $this->assertSame('waiting', $mine[0]['status']);
+        $this->assertSame('Plaie / cicatrisation', $mine[0]['reason_label']);
+        $this->assertArrayNotHasKey('message', $mine[0], 'ni le message ni la réponse dans la liste');
+        $this->assertSame([], $history->received(self::PRO), "rien tant que le lien n'est pas ouvert");
+
+        $this->shares()->openByToken(self::PRO, $token);
+        $this->opinions()->answer(self::PRO, $shareId, 'Pansement hydrocolloïde, revoir dans 48 h.');
+        $mine = array_values(array_filter($history->forDossier(self::NURSE, $dossierId), fn ($o) => $o['share_id'] === $shareId));
+        $this->assertSame('answered', $mine[0]['status']);
+        $this->assertStringStartsWith('Pierre M.', $mine[0]['counterpart']);
+
+        $received = array_values(array_filter($history->received(self::PRO), fn ($o) => $o['share_id'] === $shareId));
+        $this->assertCount(1, $received, 'le destinataire la retrouve dans son espace');
+        $this->assertSame('received', $received[0]['direction']);
+        $this->assertSame('Robert', $received[0]['patient']['first_name']);
+        $this->assertNull($received[0]['patient']['last_name'], 'identité réduite comme dans la demande');
+        $this->assertSame([], array_filter($history->forDossier(self::OTHER, $dossierId), fn ($o) => $o['share_id'] === $shareId), "personne d'autre");
+
+        $this->opinions()->close(self::NURSE, $shareId);
+        $this->assertSame('closed', array_values(array_filter($history->forDossier(self::NURSE, $dossierId), fn ($o) => $o['share_id'] === $shareId))[0]['status']);
+        $this->shares()->revoke(self::NURSE, $shareId);
+        $this->assertSame([], array_filter($history->received(self::PRO), fn ($o) => $o['share_id'] === $shareId), 'révoquée : plus chez le destinataire');
     }
 
     public function testRegisteredRecipientIsNotifiedInAppWithoutPatientData(): void

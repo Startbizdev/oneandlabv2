@@ -114,6 +114,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             if (PatientShareFollowUp::available($shareDb)) {
                 $shareService = new PatientShareService($shareDb);
                 $userData['patient_share'] = $shareService->followUp()->forPatientFile($user, (string) $id, $shareService->profiles());
+                // Demandes d'avis sur cette fiche (envoyées ou reçues) : retrouvables une fois l'avis donné.
+                require_once __DIR__ . '/../../lib/patient-share/OpinionRequestHistory.php';
+                $userData['patient_share']['opinions'] = (new OpinionRequestHistory($shareDb, $shareService))->forDossier($user, (string) $id);
                 $shareService->followUp()->recordView($user, (string) $id);
             }
         }

@@ -163,6 +163,36 @@ export interface PatientFileShares {
   sent: { share_id: string; shared_with: string; since: string; last_viewed_at?: string | null }[];
   /** Destinataire d'un partage : ni modification, ni documents administratifs, ni carnet de santé. */
   restricted: boolean;
+  /** Demandes d'avis sur cette fiche, envoyées ou reçues (absent avant la mise à jour du serveur). */
+  opinions?: OpinionHistoryItem[];
+}
+
+export type OpinionHistoryStatus = 'waiting' | 'answered' | 'closed' | 'revoked' | 'declined' | 'expired';
+
+export const OPINION_HISTORY_STATUS_LABELS: Record<OpinionHistoryStatus, string> = {
+  waiting: 'En attente',
+  answered: 'Avis donné',
+  closed: 'Close',
+  revoked: 'Révoquée',
+  declined: 'Refusée',
+  expired: 'Lien expiré',
+};
+
+/** Demande d'avis retrouvée après coup : fiche du patient, ou liste des demandes reçues (sans message ni réponse). */
+export interface OpinionHistoryItem {
+  share_id: string;
+  direction: 'sent' | 'received';
+  /** « Prénom N., profession » de l'autre professionnel. */
+  counterpart: string;
+  reason_label: string;
+  urgency: 'none' | '48h' | 'urgent';
+  urgency_label: string;
+  status: OpinionHistoryStatus;
+  requested_at: string;
+  answered_at: string | null;
+  closed_at: string | null;
+  /** Demandes reçues : identité montrée par la demande (nom seulement si l'identité complète est jointe). */
+  patient?: { first_name: string; last_name: string | null };
 }
 
 /** Professionnel inscrit proposé par la recherche de destinataire. */
