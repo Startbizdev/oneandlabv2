@@ -1,12 +1,8 @@
-import { useAppColors } from '@/theme/use-app-colors';
-import { Clock } from 'lucide-react-native';
 import { View } from 'react-native';
-import { Cluster, Row } from '@/components/layout/primitives';
+import { Cluster } from '@/components/layout/primitives';
 import { StatusBadge } from '@/components/ui/Badge';
 import { buildRdvListCardTypography } from '@/features/appointments/components/rdv-list-card-typography';
-import { ICON_STROKE_WIDTH, spacing, AppText, useStyles, type Theme } from '@/theme';
-
-const CLOCK_SIZE = 14;
+import { spacing, AppText, useStyles, type Theme } from '@/theme';
 
 interface Props {
   label: string;
@@ -14,7 +10,6 @@ interface Props {
 }
 
 export function RdvListCardCreneauRow({ label, status }: Props) {
-  const c = useAppColors();
   const styles = useStyles(buildStyles);
 
   return (
@@ -29,14 +24,7 @@ export function RdvListCardCreneauRow({ label, status }: Props) {
       }
     >
       {label ? (
-        <Row gap={spacing[1.5]} align="start">
-          <View style={styles.iconWrap}>
-            <Clock size={CLOCK_SIZE} color={c.textTertiary} strokeWidth={ICON_STROKE_WIDTH} />
-          </View>
-          <AppText style={styles.label}>
-            {label}
-          </AppText>
-        </Row>
+        <AppText style={styles.label}>{label}</AppText>
       ) : null}
     </Cluster>
   );
@@ -44,16 +32,11 @@ export function RdvListCardCreneauRow({ label, status }: Props) {
 
 function buildStyles(t: Theme) {
   const type = buildRdvListCardTypography(t);
-  const labelLine = type.slot.lineHeight;
 
   return {
     row: {
       minWidth: 0,
       width: '100%' as const,
-    },
-    iconWrap: {
-      flexShrink: 0,
-      marginTop: Math.max(0, (labelLine - CLOCK_SIZE) / 2 - 1),
     },
     label: {
       ...type.slot,

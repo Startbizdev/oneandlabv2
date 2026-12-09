@@ -13,12 +13,35 @@ import Animated, {
 import { Cluster, Row } from '@/components/layout/primitives';
 import { ProfileAvatar } from '@/components/ui/ProfileAvatar';
 import { CompactAssigneeRating } from '@/features/appointments/detail/components/CompactAssigneeRating';
+import {
+  formatReviewsCount,
+  type AssigneeReviewSummary,
+} from '@/features/appointments/detail/utils/assignee-review-display';
 import type { RdvMaquetteCounterparty } from '@/utils/rdv-maquette-card-display';
 import { radius, spacing, AppText, useStyles, font, type Theme } from '@/theme';
 import { lh } from '@/theme/typography';
 
 /** Ligne intervenant — compact (legacy) ou pied de carte (avatar + nom). */
 const AVATAR_BY_SIZE = { compact: 28, footer: 36 } as const;
+/** Avatar du pied de carte : sert aussi à centrer le chevron de la carte. */
+export const RDV_LIST_CARD_FOOTER_AVATAR = AVATAR_BY_SIZE.footer;
+
+/** Pied de carte : « Infirmier(e) · Nouveau sur Cary » ou « Infirmier(e) · 4,8 · 12 avis ». */
+export function rdvListCardPersonSubline(
+  subtitle: string | undefined,
+  showRating: boolean | undefined,
+  summary: AssigneeReviewSummary | null | undefined,
+): string {
+  const parts = [subtitle?.trim() ?? ''];
+  if (showRating) {
+    parts.push(
+      summary && summary.reviewsCount > 0
+        ? `${summary.averageRating.toFixed(1).replace('.', ',')} · ${formatReviewsCount(summary.reviewsCount)}`
+        : 'Nouveau sur Cary',
+    );
+  }
+  return parts.filter(Boolean).join(' · ');
+}
 const ASSIGNMENT_LABEL = 'Assignation en cours';
 const DOT_SIZE = 5;
 const DOT_STAGGER_MS = 180;
@@ -146,6 +169,8 @@ export function RdvListCardPersonRow({
   const name = person.name?.trim();
   if (!name) return null;
   const roleLabel = person.subtitle?.trim();
+  const subline =
+    size === 'footer' ? rdvListCardPersonSubline(roleLabel, person.showRating, person.reviewSummary) : '';
 
   return (
     <Cluster
@@ -161,6 +186,18 @@ export function RdvListCardPersonRow({
         />
       }
     >
+      {size === 'footer' ? (
+        <View style={styles.metaCol}>
+          <AppText style={styles.name} numberOfLines={1}>
+            {name}
+          </AppText>
+          {subline ? (
+            <AppText style={styles.subline} numberOfLines={1}>
+              {subline}
+            </AppText>
+          ) : null}
+        </View>
+      ) : (
       <View style={styles.metaCol}>
         <AppText style={styles.nameLine}>
           <AppText style={styles.name}>{name}</AppText>
@@ -175,6 +212,7 @@ export function RdvListCardPersonRow({
           <CompactAssigneeRating summary={person.reviewSummary} showNewWhenEmpty />
         ) : null}
       </View>
+      )}
     </Cluster>
   );
 }
@@ -236,17 +274,24 @@ function buildPersonStyles({ colors: c, fontSize }: Theme, size: keyof typeof AV
       borderColor: c.borderLight,
     },
     metaCol: {
-      gap: spacing[0.5],
+      gap: isFooter ? 0 : spacing[0.5],
+      minWidth: 0,
     },
     nameLine: {
       minWidth: 0,
     },
     name: {
       ...font.semiBold,
-      fontSize: isFooter ? fontSize.base : fontSize.sm,
-      lineHeight: lh(isFooter ? fontSize.base : fontSize.sm),
+      fontSize: fontSize.sm,
+      lineHeight: isFooter ? lh(fontSize.sm, 1.35) : lh(fontSize.sm),
       color: c.textPrimary,
       letterSpacing: -0.1,
+    },
+    subline: {
+      ...font.regular,
+      fontSize: fontSize.xs,
+      lineHeight: lh(fontSize.xs, 1.35),
+      color: c.textTertiary,
     },
     roleInline: {
       ...font.medium,

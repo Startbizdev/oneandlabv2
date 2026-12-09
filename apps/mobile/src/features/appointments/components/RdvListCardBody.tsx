@@ -11,7 +11,10 @@ import {
   isNursingOnlyBatchRow,
 } from '@/utils/appointment-batch';
 import { offerAppointmentNotes } from '@/features/appointments/detail/utils/offer-appointment-display';
-import { RdvListCardPersonRow } from '@/features/appointments/components/RdvListCardPersonRow';
+import {
+  RDV_LIST_CARD_FOOTER_AVATAR,
+  RdvListCardPersonRow,
+} from '@/features/appointments/components/RdvListCardPersonRow';
 import { RdvScheduleCompactRow } from '@/features/appointments/components/RdvScheduleCompactRow';
 import {
   rdvMaquetteAvatarCounterparty,
@@ -150,20 +153,21 @@ function buildStyles(t: Theme) {
     },
     block: {},
     personSection: {
-      marginTop: spacing[3],
+      marginTop: spacing[3.5],
       marginHorizontal: -LIST_CARD_INSET_X,
       paddingTop: spacing[2.5],
       paddingHorizontal: LIST_CARD_INSET_X,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: c.borderLight,
     },
+    // Centré sur l'avatar du pied de carte.
     chevronCorner: {
       position: 'absolute' as const,
       right: 0,
-      bottom: 0,
+      bottom: (RDV_LIST_CARD_FOOTER_AVATAR - iconSize.md) / 2,
     },
     chevronIcon: {
-      opacity: 0.58,
+      opacity: 0.7,
     },
     demandeNotes: {
       ...type.meta,

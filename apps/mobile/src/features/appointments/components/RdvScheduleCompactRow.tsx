@@ -10,7 +10,7 @@ import { rdvMaquetteTimeLabel } from '@/utils/rdv-maquette-card-display';
 import { buildRdvListCardTypography } from '@/features/appointments/components/rdv-list-card-typography';
 import { spacing, AppText, useStyles, type Theme } from '@/theme';
 
-const CALENDAR_SIZE = 'xs' as const;
+const CALENDAR_SIZE = '2xs' as const;
 const CALENDAR_PX = miniDateCalendarOuterSize(CALENDAR_SIZE);
 
 export type RdvScheduleDensity = 'compact' | 'relaxed';
@@ -46,7 +46,7 @@ export function RdvScheduleCompactRow({
   const creneau = (creneauLabel ?? rdvMaquetteTimeLabel(apt)).trim();
   const status = statusProp ?? String(apt.status ?? '');
   const rowGap = density === 'relaxed' ? spacing[3] : spacing[2.5];
-  const mainColGap = density === 'relaxed' ? spacing[2] : spacing[1.5];
+  const mainColGap = density === 'relaxed' ? spacing[2.5] : spacing[2];
 
   return (
     <Row gap={rowGap} align="start" style={styles.root}>

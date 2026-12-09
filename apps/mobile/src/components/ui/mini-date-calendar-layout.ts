@@ -1,7 +1,7 @@
 import { radius } from '@/theme';
 import { FONT_SIZE_BASE, lh, lineHeight } from '@/theme/typography';
 
-export type MiniDateCalendarSize = 'xs' | 'sm' | 'md';
+export type MiniDateCalendarSize = '2xs' | 'xs' | 'sm' | 'md';
 
 /** Poids relatifs des 3 bandes (jour / chiffre / mois) dans le carré. */
 const BAND_WEIGHTS = {
@@ -67,6 +67,8 @@ function buildLayout(
 }
 
 const LAYOUT_BY_SIZE: Record<MiniDateCalendarSize, MiniDateCalendarLayout> = {
+  /** Carte RDV des listes — 56 pt. */
+  '2xs': buildLayout(56, FONT_SIZE_BASE['2xs'], FONT_SIZE_BASE.lg, FONT_SIZE_BASE['2xs'], radius.md, 2),
   /** Liste RDV — carré compact, ne pas agrandir avec la colonne. */
   xs: buildLayout(64, FONT_SIZE_BASE['2xs'], FONT_SIZE_BASE.lg, FONT_SIZE_BASE['2xs'], radius.sm, 2),
   sm: buildLayout(76, FONT_SIZE_BASE['2xs'], FONT_SIZE_BASE.lg, FONT_SIZE_BASE['2xs'], radius.md, 2),
