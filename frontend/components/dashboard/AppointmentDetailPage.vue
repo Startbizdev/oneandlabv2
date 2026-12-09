@@ -59,6 +59,7 @@
               :hide-map-actions="isPatientPortal"
               :hide-address-block="isPatientPortal"
               :hide-audit-dates="isPatientPortal"
+              :hide-single-care="titleNamesCare"
             >
               <template v-if="batchIdx === 0 && !isPatientPortal" #infoExtras>
                 <AppointmentDetailRdvPatientKvSection
@@ -650,6 +651,12 @@ const detailTitle = computed(() => {
   return label && label !== 'Détails' ? label : 'Rendez-vous';
 });
 useHead({ title: 'Rendez-vous – Cary' });
+
+/** Patient, RDV simple : le titre nomme déjà le soin, la carte ne le répète pas. */
+const titleNamesCare = computed(() => {
+  if (!isPatientPortal.value || batchIsMulti.value || !appointment.value) return false;
+  return Boolean(patientRdvTypeDeSoinLabel(appointment.value as any));
+});
 
 /** Lot tout prélèvement : titres uniformes (#) patient + pro/admin/nurse/lab. */
 const mergedHomogeneousBloodBatch = computed(

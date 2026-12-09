@@ -32,6 +32,7 @@
           :is-admin="isAdmin"
           :hide-map-actions="hideMapActions"
           :hide-address-block="hideAddressBlock"
+          :hide-single-care="hideSingleCare"
           variant="default"
         />
         <slot name="assignee" />
@@ -97,10 +98,12 @@ const props = withDefaults(
     /** Patient sur sa propre fiche : pas de boutons Carte / Waze sous l’adresse. */
     hideMapActions?: boolean;
     hideAddressBlock?: boolean;
+    /** Soin unique déjà nommé dans le titre (patient). */
+    hideSingleCare?: boolean;
     /** Masquer les lignes Créé le / Modifié le (ex. portail patient). */
     hideAuditDates?: boolean;
   }>(),
-  { hideMapActions: false, hideAddressBlock: false, hideAuditDates: false },
+  { hideMapActions: false, hideAddressBlock: false, hideAuditDates: false, hideSingleCare: false },
 );
 
 const kvRow =

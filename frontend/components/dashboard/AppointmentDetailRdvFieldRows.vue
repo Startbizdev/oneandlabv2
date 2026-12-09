@@ -69,7 +69,7 @@
 
       <template v-for="(nItem, nIdx) in nursingItems" :key="`ndet-grp-${String(nItem?.id ?? '')}-${nIdx}`">
         <div>
-          <div :class="kvRow">
+          <div v-if="nursingItems.length > 1 || !hideSingleCare" :class="kvRow">
             <div :class="kvLabel">{{ nursingItems.length > 1 ? `Soins prévus #${nIdx + 1}` : 'Soins prévus' }}</div>
             <div class="min-w-0 flex flex-wrap gap-1.5">
               <UBadge
@@ -354,15 +354,14 @@
         </UBadge>
       </div>
     </div>
-    <div
-      v-else-if="appt.type === 'nursing' && nursingItems.length === 1"
-      :class="kvRow"
-    >
-      <div :class="kvLabel">Soins prévus</div>
-      <p class="min-w-0 text-sm font-medium text-ink dark:text-white">
-        {{ nursingItems.map((item) => nursingItemDisplayLabel(item)).join(', ') }}
-      </p>
-    </div>
+    <template v-else-if="appt.type === 'nursing' && nursingItems.length === 1">
+      <div v-if="!hideSingleCare" :class="kvRow">
+        <div :class="kvLabel">Soins prévus</div>
+        <p class="min-w-0 text-sm font-medium text-ink dark:text-white">
+          {{ nursingItems.map((item) => nursingItemDisplayLabel(item)).join(', ') }}
+        </p>
+      </div>
+    </template>
     <div
       v-else-if="appt.category_name && showAppointmentCategoryNameRow"
       :class="kvRow"
@@ -633,11 +632,14 @@ const props = withDefaults(
     hideMapActions?: boolean;
     /** Masquer la ligne adresse (patient sur sa fiche). */
     hideAddressBlock?: boolean;
+    /** Soin unique déjà nommé dans le titre de la page (patient) : ligne « Soins prévus » omise. */
+    hideSingleCare?: boolean;
   }>(),
   {
     variant: 'default',
     hideMapActions: false,
     hideAddressBlock: false,
+    hideSingleCare: false,
   },
 );
 
