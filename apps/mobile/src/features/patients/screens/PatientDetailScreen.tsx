@@ -302,7 +302,7 @@ function PatientDossier({ rolePrefix, patientId }: { rolePrefix: StaffRoutePrefi
           <Button
             title="Créer un rendez-vous"
             fullWidth
-            variant={user?.role === 'nurse' ? 'secondary' : undefined}
+            variant={user?.role === 'nurse' ? 'outline' : undefined}
             onPress={() => router.push(bookingNewHref(rolePrefix, { patient_id: patientId }))}
           />
           {contactActions.length > 0 ? (
@@ -312,8 +312,8 @@ function PatientDossier({ rolePrefix, patientId }: { rolePrefix: StaffRoutePrefi
                   <Button
                     title={label}
                     size="sm"
-                    variant="secondary"
-                    leftIcon={<Icon size={iconSize.sm} color={c.textPrimary} strokeWidth={ICON_STROKE_WIDTH} />}
+                    variant="muted"
+                    leftIcon={<Icon size={iconSize.sm} color={c.textSecondary} strokeWidth={ICON_STROKE_WIDTH} />}
                     onPress={() => openContact(url)}
                   />
                 </View>
