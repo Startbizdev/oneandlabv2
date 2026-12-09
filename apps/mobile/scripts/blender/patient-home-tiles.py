@@ -1,0 +1,326 @@
+"""
+Icônes 3D des tuiles de l'accueil patient (prise de sang, soins à domicile, pharmacie, résultats).
+
+Style des illustrations de soins existantes (src/assets/care-art) : objets lisses façon pâte à modeler,
+blanc cassé, turquoise Cary, bleu marine, ombre douce sur fond transparent.
+
+Rendu : D:\\blender\\blender.exe -b -P scripts/blender/patient-home-tiles.py -- <dossier de sortie>
+Sortie : un PNG transparent 512 × 512 par icône (nom = clé de la tuile).
+"""
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Vector
+
+OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else os.path.join(os.getcwd(), 'tiles')
+SIZE = 512
+
+# Palette Cary (src/theme/colors.ts).
+HEX = {
+    'teal': '#1CC7B5',
+    'teal_dark': '#149E90',
+    'teal_light': '#A8EFE8',
+    'navy': '#1E3354',
+    'white': '#EEF1F0',
+    'paper': '#FFFFFF',
+    'line': '#9AA9BC',
+    'blood': '#B3122E',
+    'lavender': '#B9A6E8',
+    'metal': '#C9D1D9',
+    'glass': '#D5ECE9',
+}
+
+
+def srgb_to_linear(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def rgba(hex_color, alpha=1.0):
+    h = hex_color.lstrip('#')
+    return tuple(srgb_to_linear(int(h[i:i + 2], 16) / 255) for i in (0, 2, 4)) + (alpha,)
+
+
+_materials = {}
+
+
+def material(key, rough=0.42, glass=False, coat=0.0):
+    name = f'{key}{"_glass" if glass else ""}'
+    if name in _materials:
+        return _materials[name]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes.get('Principled BSDF')
+    bsdf.inputs['Base Color'].default_value = rgba(HEX[key])
+    bsdf.inputs['Roughness'].default_value = 0.06 if glass else rough
+    if glass:
+        bsdf.inputs['Transmission Weight'].default_value = 1.0
+        bsdf.inputs['IOR'].default_value = 1.25
+    if coat:
+        bsdf.inputs['Coat Weight'].default_value = coat
+        bsdf.inputs['Coat Roughness'].default_value = 0.2
+    _materials[name] = m
+    return m
+
+
+def finish(obj, mat, bevel=0.0, segments=6):
+    """Matériau, arrondi des arêtes et ombrage lisse sans artefacts sur les grandes faces."""
+    obj.data.materials.append(mat)
+    if bevel:
+        b = obj.modifiers.new('bevel', 'BEVEL')
+        b.width = bevel
+        b.segments = segments
+        b.limit_method = 'ANGLE'
+    obj.data.shade_smooth()
+    obj.modifiers.new('normals', 'WEIGHTED_NORMAL').keep_sharp = True
+    return obj
+
+
+def box(name, size, loc, mat, bevel=0.06, rot=(0, 0, 0)):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = size
+    bpy.ops.object.transform_apply(scale=True)
+    return finish(o, mat, bevel)
+
+
+def cyl(name, r, h, loc, mat, bevel=0.03, rot=(0, 0, 0), verts=96):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=h, location=loc, rotation=rot)
+    o = bpy.context.active_object
+    o.name = name
+    return finish(o, mat, bevel)
+
+
+def sphere(name, r, loc, mat, scale=(1, 1, 1)):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=r, location=loc)
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = scale
+    return finish(o, mat)
+
+
+def cross(name, center, size, thick, depth, mat, rot=(0, 0, 0)):
+    """Croix médicale en deux barres arrondies, orientée par `rot` (face avant = -Y avant rotation)."""
+    parts = [
+        box(f'{name}_h', (size, depth, thick), (0, 0, 0), mat, bevel=thick * 0.3),
+        box(f'{name}_v', (thick, depth, size), (0, 0, 0), mat, bevel=thick * 0.3),
+    ]
+    pivot = bpy.data.objects.new(name, None)
+    bpy.context.collection.objects.link(pivot)
+    pivot.location = center
+    pivot.rotation_euler = rot
+    for p in parts:
+        p.parent = pivot
+    return parts
+
+
+# --- Icônes -------------------------------------------------------------------------------------------
+
+
+def mesh_obj(name, verts, faces, mat, bevel=0.0):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.update()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    return finish(o, mat, bevel)
+
+
+def icon_prise_de_sang():
+    box('rack', (2.3, 0.95, 0.6), (0, 0, 0.3), material('white'), bevel=0.16)
+    caps = ['teal', 'lavender', 'navy']
+    for i, x in enumerate((-0.68, 0, 0.68)):
+        fill = 1.15 - i * 0.12
+        # Tube : sang en bas, verre dépoli au-dessus, étiquette blanche, bouchon de couleur.
+        cyl(f'blood{i}', 0.2, fill, (x, 0, 0.2 + fill / 2), material('blood', rough=0.22, coat=0.6), bevel=0.02)
+        top = 1.85 - (0.2 + fill)
+        cyl(f'glass{i}', 0.2, top, (x, 0, 0.2 + fill + top / 2), material('glass', rough=0.15, coat=0.8), bevel=0.0)
+        cyl(f'cap{i}', 0.25, 0.38, (x, 0, 2.2), material(caps[i], coat=0.4), bevel=0.08)
+    drop = sphere('drop', 0.27, (1.05, -1.0, 0.27), material('blood', rough=0.18, coat=0.7))
+    bpy.ops.mesh.primitive_cone_add(vertices=64, radius1=0.255, depth=0.46, location=(1.05, -1.0, 0.6))
+    finish(bpy.context.active_object, material('blood', rough=0.18, coat=0.7))
+
+
+def icon_soins_domicile():
+    white, teal, navy = material('white'), material('teal', coat=0.35), material('navy', coat=0.3)
+    # Corps de la maison : prisme à pignon face à la caméra (-Y).
+    w, d, eave, ridge = 0.95, 0.8, 1.2, 1.95
+    verts = []
+    for y in (-d, d):
+        verts += [(-w, y, 0), (w, y, 0), (w, y, eave), (0, y, ridge), (-w, y, eave)]
+    faces = [(0, 1, 2, 3, 4)[::-1], (5, 6, 7, 8, 9)] + [(i, (i + 1) % 5, (i + 1) % 5 + 5, i + 5) for i in range(5)]
+    mesh_obj('body', verts, faces, white, bevel=0.08)
+    # Toit : deux pans arrondis qui débordent.
+    a = math.atan2(ridge - eave, w)
+    length = math.hypot(w, ridge - eave) + 0.32
+    t = 0.18
+    for side in (-1, 1):
+        cx = side * (w / 2) + side * 0.1
+        cz = (eave + ridge) / 2 + 0.06
+        nx, nz = side * math.sin(a) * t / 2, math.cos(a) * t / 2
+        box(f'roof{side}', (length, 2 * d + 0.3, t), (cx + nx, 0, cz + nz), teal, bevel=0.07, rot=(0, a if side > 0 else -a, 0))
+    box('door', (0.48, 0.08, 0.8), (0.42, -d - 0.02, 0.4), navy, bevel=0.05)
+    sphere('knob', 0.045, (0.58, -d - 0.08, 0.42), material('teal_light'))
+    cross('cross', (-0.4, -d - 0.03, 0.78), 0.56, 0.19, 0.08, teal)
+
+
+def icon_pharmacie():
+    teal, white = material('teal', coat=0.4), material('white')
+    cyl('bottle', 0.62, 1.45, (-0.2, 0.15, 0.725), teal, bevel=0.14)
+    cyl('lid', 0.66, 0.34, (-0.2, 0.15, 1.62), material('navy', coat=0.4), bevel=0.1)
+    for k in range(24):
+        ang = k / 24 * 2 * math.pi
+        box(f'rib{k}', (0.05, 0.05, 0.22), (-0.2 + math.cos(ang) * 0.66, 0.15 + math.sin(ang) * 0.66, 1.62), material('navy', coat=0.4), bevel=0.02, rot=(0, 0, ang))
+    cyl('label', 0.628, 0.62, (-0.2, 0.15, 0.72), material('paper'), bevel=0.0)
+    # Croix sur l'étiquette, tournée vers la caméra.
+    face = math.radians(28)
+    cx, cy = -0.2 + math.sin(face) * 0.64, 0.15 - math.cos(face) * 0.64
+    cross('cross', (cx, cy, 0.72), 0.34, 0.11, 0.05, teal, rot=(0, 0, face))
+    for i, (x, y, rz) in enumerate(((0.95, -0.45, 0.6), (0.45, -0.98, -0.25))):
+        rot = (0, math.pi / 2, rz)
+        half = 0.26
+        ux, uy = math.cos(rz) * half, math.sin(rz) * half
+        for side, mat in ((1, material('paper')), (-1, material('teal_dark', coat=0.4))):
+            cyl(f'caps{i}{side}', 0.19, half, (x + ux * side * 0.5, y + uy * side * 0.5, 0.19), mat, bevel=0.0, rot=rot, verts=64)
+            sphere(f'end{i}{side}', 0.19, (x + ux * side, y + uy * side, 0.19), mat)
+
+
+def icon_resultats():
+    pivot = bpy.data.objects.new('board_pivot', None)
+    bpy.context.collection.objects.link(pivot)
+    pivot.location = (0, 0.35, 0.02)
+    pivot.rotation_euler = (math.radians(62), 0, 0)
+    # Dans le repère du pivot, la planche est dans le plan XY, face avant vers +Z.
+    parts = [
+        box('board', (1.6, 2.1, 0.12), (0, 1.05, 0.06), material('teal', coat=0.35), bevel=0.12),
+        box('paper', (1.36, 1.72, 0.04), (0, 0.98, 0.14), material('paper'), bevel=0.02),
+        box('clip', (0.66, 0.34, 0.18), (0, 1.98, 0.21), material('navy', coat=0.3), bevel=0.07),
+    ]
+    for i, (w, key) in enumerate(((0.9, 'navy'), (0.7, 'line'), (0.85, 'line'), (0.5, 'line'))):
+        parts.append(box(f'line{i}', (w, 0.09, 0.05), (-0.48 + w / 2, 1.55 - i * 0.27, 0.17), material(key), bevel=0.02))
+    parts.append(cyl('badge', 0.3, 0.1, (0.3, 0.42, 0.2), material('teal_dark', coat=0.4), bevel=0.04))
+    check = bpy.data.objects.new('check', None)
+    bpy.context.collection.objects.link(check)
+    check.parent = pivot
+    check.location = (0.3, 0.42, 0.27)
+    check.location = (0.33, 0.36, 0.27)
+    check.rotation_euler = (0, 0, math.radians(45))
+    # « L » tourné d'un huitième de tour : bras court à gauche, bras long à droite = coche.
+    for o in (
+        box('check_short', (0.075, 0.2, 0.05), (-0.085, 0.065, 0), material('paper'), bevel=0.025),
+        box('check_long', (0.38, 0.075, 0.05), (0.07, 0, 0), material('paper'), bevel=0.025),
+    ):
+        o.parent = check
+    for p in parts:
+        p.parent = pivot
+
+
+ICONS = {
+    'prise-de-sang': icon_prise_de_sang,
+    'soins-domicile': icon_soins_domicile,
+    'pharmacie': icon_pharmacie,
+    'resultats': icon_resultats,
+}
+
+
+# --- Scène ---------------------------------------------------------------------------------------------
+
+
+def setup_scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    _materials.clear()
+    scene = bpy.context.scene
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples = 160
+    scene.cycles.use_denoising = True
+    try:
+        prefs = bpy.context.preferences.addons['cycles'].preferences
+        for kind in ('OPTIX', 'CUDA'):
+            try:
+                prefs.compute_device_type = kind
+                prefs.get_devices()
+                if any(d.type == kind for d in prefs.devices):
+                    for d in prefs.devices:
+                        d.use = True
+                    scene.cycles.device = 'GPU'
+                    break
+            except TypeError:
+                continue
+    except KeyError:
+        pass
+    scene.render.resolution_x = scene.render.resolution_y = SIZE
+    scene.render.film_transparent = True
+    scene.render.image_settings.file_format = 'PNG'
+    scene.render.image_settings.color_mode = 'RGBA'
+    scene.view_settings.view_transform = 'Standard'
+    scene.view_settings.look = 'None'
+
+    world = bpy.data.worlds.new('world')
+    scene.world = world
+    world.use_nodes = True
+    world.node_tree.nodes['Background'].inputs['Color'].default_value = rgba('#EEF3F2')
+    world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.7
+
+    def area(name, loc, energy, size, color='#FFFFFF'):
+        light = bpy.data.lights.new(name, 'AREA')
+        light.energy = energy
+        light.size = size
+        light.color = rgba(color)[:3]
+        obj = bpy.data.objects.new(name, light)
+        scene.collection.objects.link(obj)
+        obj.location = loc
+        direction = Vector((0, 0, 0.8)) - Vector(loc)
+        obj.rotation_euler = direction.to_track_quat('-Z', 'Y').to_euler()
+
+    area('key', (-4.5, -5, 5), 560, 5)
+    area('fill', (5, -3, 3), 260, 6, '#E8FBF9')
+    area('rim', (1, 5, 4), 380, 4)
+
+    bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, 0))
+    ground = bpy.context.active_object
+    ground.name = 'ground'
+    ground.is_shadow_catcher = True
+
+    cam_data = bpy.data.cameras.new('cam')
+    cam_data.type = 'ORTHO'
+    cam = bpy.data.objects.new('cam', cam_data)
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    # Vue de trois quarts, légèrement plongeante, comme les illustrations de soins.
+    cam.rotation_euler = (math.radians(64), 0, math.radians(28))
+    return scene, cam
+
+
+def frame(scene, cam, objects):
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    coords = []
+    for o in objects:
+        if o.type != 'MESH':
+            continue
+        ev = o.evaluated_get(depsgraph)
+        coords.extend(ev.matrix_world @ Vector(c) for c in ev.bound_box)
+    flat = [v for c in coords for v in c]
+    loc, scale = cam.camera_fit_coords(depsgraph, flat)
+    cam.location = loc
+    cam.data.ortho_scale = scale * 1.18
+    # Recul de la caméra le long de son axe, pour ne pas couper le sol.
+    cam.location = Vector(loc) + cam.matrix_world.to_quaternion() @ Vector((0, 0, 30))
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    for key, build in ICONS.items():
+        scene, cam = setup_scene()
+        before = set(bpy.data.objects)
+        build()
+        new = [o for o in bpy.data.objects if o not in before]
+        frame(scene, cam, new)
+        scene.render.filepath = os.path.join(OUT, f'{key}.png')
+        bpy.ops.render.render(write_still=True)
+        print('rendu', key)
+
+
+main()
