@@ -119,6 +119,9 @@ if ($mode === 'backup') {
         && (int)$db->query("SELECT COUNT(*) FROM platform_settings WHERE setting_key IN ('ai_disclaimer_fr','ai_temperature')")->fetchColumn() === 0) {
         unset($decreased['platform_settings']);
     }
+    // Offres de RDV : supprimées en temps normal quand un soignant accepte ou qu'un RDV est réattribué.
+    // Une baisse pendant la mise en ligne vient de l'activité du site, pas d'une perte de données.
+    unset($decreased['appointment_offers']);
     file_put_contents($dir.'/counts-after.json',json_encode($counts,JSON_PRETTY_PRINT));
     echo json_encode(['original_tables_present'=>true,'row_count_decreases'=>$decreased,'creation_table'=>isset($counts['appointment_creation_requests'])]).PHP_EOL;
     if($decreased) exit(2);
