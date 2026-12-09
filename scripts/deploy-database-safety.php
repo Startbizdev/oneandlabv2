@@ -103,7 +103,12 @@ if ($mode === 'backup') {
     echo applyMigration141RegistrationInvitedViaShare($db, $releaseRoot . '/database/migrations') . "\n";
     echo applyMigration142PatientShareFollowUp($db, $releaseRoot . '/database/migrations') . "\n";
 } elseif ($mode === 'verify') {
-    require_once dirname(__DIR__) . '/backend/scripts/migrations/assistant-migrations.php';
+    // Après activation, backend/ a quitté le dossier de la release pour /var/www/oneandlab.
+    $assistantMigrations = dirname(__DIR__) . '/backend/scripts/migrations/assistant-migrations.php';
+    if (!is_file($assistantMigrations)) {
+        $assistantMigrations = '/var/www/oneandlab/backend/scripts/migrations/assistant-migrations.php';
+    }
+    require_once $assistantMigrations;
     $before=json_decode(file_get_contents($dir.'/counts-before.json'),true,512,JSON_THROW_ON_ERROR);
     // Only the legacy AI tables dropped by migration 130 may disappear; any other missing table fails.
     $missing=array_diff_key($before,$counts,array_flip(MIGRATION_130_DROPPED_TABLES));
