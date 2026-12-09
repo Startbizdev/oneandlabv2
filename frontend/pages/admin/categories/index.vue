@@ -3,7 +3,7 @@
     <template #pageHeader>
     <AppPageHeader :edge-bleed="false" 
       title="Catégories de soins"
-      description="Les soins proposés, leurs icônes et leurs options."
+      description="Les soins proposés, leurs images et leurs options."
     >
       <template #actions>
         <UButton color="primary" icon="i-lucide-plus" size="md" :on-click="openCreateModal">
@@ -146,40 +146,6 @@
                   <!-- ③ Apparence -->
                   <div class="px-5 py-5 space-y-3 sm:px-6 border-b border-default">
                     <p class="text-[13px] font-semibold text-ink-soft">Apparence</p>
-                    <UFormField
-                      name="icon"
-                      label="Icône du soin"
-                      description="Facultatif : pictogramme de secours, affiché seulement si l’image du soin ne peut pas être chargée. L’illustration 3D reste l’image par défaut."
-                      class="w-full"
-                      :ui="{ label: 'text-xs font-medium text-muted', description: 'text-xs text-muted leading-snug' }"
-                    >
-                      <USelectMenu
-                        v-model="categoryForm.icon"
-                        :items="iconSelectItems"
-                        value-key="value"
-                        :search-input="{ placeholder: 'Rechercher une icône…' }"
-                        :filter-fields="['label']"
-                        placeholder="Choisir une icône"
-                        size="md"
-                        class="w-full"
-                      >
-                        <template #leading>
-                          <UIcon
-                            :name="categoryForm.icon ? getIconName(categoryForm.icon) : 'i-lucide-sparkles'"
-                            :class="categoryForm.icon ? 'w-4 h-4 text-primary-500' : 'w-4 h-4 text-muted'"
-                          />
-                        </template>
-                        <template #item="{ item }">
-                          <div class="flex items-center gap-2.5 py-1">
-                            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted/50">
-                              <UIcon :name="getIconName(item.value)" class="w-4 h-4 text-muted" />
-                            </div>
-                            <span class="text-sm font-medium">{{ item.label }}</span>
-                          </div>
-                        </template>
-                      </USelectMenu>
-                    </UFormField>
-
                     <UFormField
                       label="Image personnalisée"
                       name="category_image"
@@ -446,74 +412,10 @@ const typeOptionsForm = [
   { label: 'Soins infirmiers', value: 'nursing' },
 ];
 
-// Icônes Lucide limitées au médical / soins
-const LUCIDE_MEDICAL_ICON_NAMES = [
-  'activity', 'ambulance', 'bandage', 'beaker', 'heart', 'heart-pulse', 'stethoscope', 'syringe', 'pill', 'thermometer',
-  'bone', 'brain', 'eye', 'ear', 'hand-heart', 'baby', 'user-round', 'droplet', 'flask-conical', 'test-tubes',
-  'microscope', 'scan', 'scan-heart', 'apple', 'carrot', 'clipboard-list', 'file-text', 'file',
-  'hospital', 'cross', 'briefcase-medical', 'badge-check', 'tag', 'tags',
-];
-
-// Set "Medical Icons" (Iconify) — icônes médicales
-const MEDICAL_ICON_NAMES = [
-  'first-aid', 'ambulance', 'hospital', 'emergency', 'pharmacy', 'laboratory', 'surgery', 'dental', 'dermatology',
-  'cardiology', 'neurology', 'oncology', 'pediatrics', 'pathology', 'radiology', 'anesthesia', 'physical-therapy',
-  'mental-health', 'nutrition', 'immunizations', 'infectious-diseases', 'internal-medicine', 'ophthalmology',
-  'ear-nose-throat', 'kidney', 'mammography', 'ultrasound', 'medical-records', 'health-education', 'health-services',
-  'inpatient', 'outpatient', 'intensive-care', 'labor-delivery', 'nursery', 'womens-health', 'genetics',
-  'diabetes-education', 'hearing-assistance', 'medical-library', 'billing', 'registration', 'waiting-area',
-  'care-staff-area', 'administration', 'accessibility', 'alternative-complementary', 'cath-lab', 'family-practice',
-  'imaging-alternative-ct', 'imaging-alternative-mri', 'imaging-alternative-pet', 'respiratory', 'mri-pet',
-];
-
-// Set "Health Icons" (Iconify) — 2000+ icônes santé / soins
-const HEALTH_ICON_NAMES = [
-  'syringe', 'stethoscope', 'thermometer', 'test-tubes', 'microscope', 'medicine-mortar', 'medicine-bottle',
-  'hospital', 'doctor', 'nurse', 'health-worker', 'blood-drop', 'heart-organ', 'xray', 'wheelchair', 'crutches',
-  'bandage-adhesive', 'medicines', 'pill-1', 'nutrition', 'exercise', 'walking', 'running', 'weight',
-  'intravenous-bag', 'pulse-oximeter', 'defibrillator', 'blood-pressure-monitor', 'ultrasound-scanner',
-  'tooth', 'ear', 'eye', 'lungs', 'kidneys', 'stomach', 'bladder', 'skeleton', 'joints',
-  'pediatrics', 'cardiology', 'oncology', 'radiology', 'general-surgery', 'gynecology', 'urology',
-  'outpatient', 'inpatient', 'intensive-care-unit', 'emergency-post', 'ambulatory-clinic',
-  'syringe-vaccine', 'ppe-face-mask', 'ppe-sanitizer',
-];
-
-// Set "Covid Icons" (Iconify) — vaccins, symptômes, protection
-const COVID_ICON_NAMES = [
-  'vaccine-protection-syringe', 'vaccine-protection-face-mask-1', 'vaccine-protection-wash-hands',
-  'vaccine-protection-shield', 'vaccine-protection-infrared-thermometer-gun', 'vaccine-protection-medicine-pill',
-  'symptoms-fever', 'symptoms-cold-fever', 'symptoms-virus-headache-1', 'personal-hygiene-hand-sanitizer-spray',
-  'quarantine-place-hospital', 'virus-lab-research-syringe', 'virus-lab-research-test-tube',
-];
-
 /** Retourne le nom d’icône pour UIcon (rétrocompat: anciennes valeurs sans préfixe = Lucide) */
 function getIconName(icon: string | null | undefined): string {
   return resolveCareIconFromCategory({ icon, type: categoryForm.value.type || 'nursing' });
 }
-
-function iconLabel(prefix: string, name: string): string {
-  return prefix + ' · ' + name.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-const iconSelectItems = computed(() => {
-  const lucide = LUCIDE_MEDICAL_ICON_NAMES.map((name) => ({
-    value: name,
-    label: iconLabel('Lucide', name),
-  }));
-  const medical = MEDICAL_ICON_NAMES.map((name) => ({
-    value: 'medical-icon:' + name,
-    label: iconLabel('Medical', name),
-  }));
-  const health = HEALTH_ICON_NAMES.map((name) => ({
-    value: 'healthicons:' + name,
-    label: iconLabel('Health', name),
-  }));
-  const covid = COVID_ICON_NAMES.map((name) => ({
-    value: 'covid:' + name,
-    label: iconLabel('Covid', name),
-  }));
-  return [...lucide, ...medical, ...health, ...covid];
-});
 
 const categoryForm = ref<{
   name: string;

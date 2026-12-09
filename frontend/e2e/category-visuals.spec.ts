@@ -57,26 +57,25 @@ for (const width of [360, 1440]) {
       });
     }
   }
-  test(`category add and edit show the saved pictogram and usable modal at ${width}px`, async ({ page }) => {
+  test(`category add and edit show the care artwork and usable modal at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await setup(page, true);
     await page.goto('/admin/categories');
-    // La liste montre l'illustration du soin ; le pictogramme choisi reste visible dans l'éditeur.
+    // Liste et éditeur montrent l'illustration du soin ; plus de choix de pictogramme (il ne s'affichait nulle part).
     await expect(page.getByRole('listitem').locator('img[src^="/images/care/"]').first()).toBeVisible();
     await page.getByRole('button', { name: 'Modifier Soin personnalisé', exact: true }).click();
     const dialog = page.getByRole('dialog').last();
     await expect(dialog.getByRole('heading', { name: 'Modifier le soin' })).toBeVisible();
-    await expect(dialog.locator('[class*="syringe"]').first()).toBeVisible();
+    await expect(dialog.locator('img[src^="/images/care/"]').first()).toBeVisible();
+    await expect(dialog.getByText('Icône du soin')).toHaveCount(0);
     await expect(dialog.getByRole('button', { name: 'Enregistrer', exact: true })).toBeInViewport();
     expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     await page.screenshot({ path: `test-results/category-editor-${width}.png`, fullPage: true, animations: 'disabled' });
-    await dialog.getByRole('button', { name: 'Show popup', exact: true }).click();
-    await page.getByRole('option', { name: 'Lucide · Bandage', exact: true }).click();
-    await expect(dialog.locator('[class*="bandage"]').first()).toBeVisible();
+    await dialog.getByLabel('Nom du soin').fill('Pansement simple');
     await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     await expect(dialog).toBeHidden();
-    await page.getByRole('button', { name: 'Modifier Soin personnalisé', exact: true }).click();
-    await expect(dialog.locator('[class*="bandage"]').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Modifier Pansement simple', exact: true }).click();
+    await expect(dialog.getByLabel('Nom du soin')).toHaveValue('Pansement simple');
     await dialog.getByRole('button', { name: 'Fermer', exact: true }).click();
     await expect(dialog).toBeHidden();
     await page.getByRole('button', { name: 'Nouvelle catégorie', exact: true }).click();
