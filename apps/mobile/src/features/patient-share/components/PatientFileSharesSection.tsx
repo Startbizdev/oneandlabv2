@@ -2,8 +2,9 @@ import { Fragment, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { History, MessageCircle, Share2, Stethoscope } from 'lucide-react-native';
-import { OPINION_HISTORY_STATUS_LABELS, type PatientFileShares } from '@oneandlab/shared-constants';
+import { ChevronRight, History, MessageCircle, Share2, Stethoscope } from 'lucide-react-native';
+import { OPINION_HISTORY_STATUS_LABELS, type OpinionHistoryStatus, type PatientFileShares } from '@oneandlab/shared-constants';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
@@ -28,6 +29,16 @@ type Props = {
 };
 
 type Pending = { action: 'decline' | 'revoke'; shareId: string; who: string } | null;
+
+/** Couleur de l'état d'une demande d'avis : orange en attente, vert une fois l'avis donné. */
+const OPINION_BADGE: Record<OpinionHistoryStatus, 'warning' | 'success' | 'neutral'> = {
+  waiting: 'warning',
+  answered: 'success',
+  closed: 'neutral',
+  revoked: 'neutral',
+  declined: 'neutral',
+  expired: 'neutral',
+};
 
 /**
  * Fiche patient : partage reçu (« Partagé par … », discussion, historique, refus), partages envoyés
@@ -127,14 +138,21 @@ export function PatientFileSharesSection({ patientId, shares, onLeave }: Props) 
       ) : null}
 
       {opinions.length ? (
-        <SettingsSection title="Demandes d’avis" iconless>
+        <SettingsSection title="Demandes d’avis">
           {opinions.map((o) => (
             <SettingsRow
               key={o.share_id}
+              icon={Stethoscope}
               label={o.reason_label || 'Demande d’avis'}
-              description={`${o.direction === 'sent' ? 'Envoyée à' : 'Reçue de'} ${o.counterpart} · ${shareDay(o.requested_at)}`}
-              value={OPINION_HISTORY_STATUS_LABELS[o.status]}
+              description={`${o.direction === 'sent' ? 'À' : 'De'} ${o.counterpart.split(',')[0]?.trim() || o.counterpart} · ${shareDay(o.requested_at)}`}
               onPress={() => router.push(patientShareHref(o.share_id))}
+              accessibilityHint={OPINION_HISTORY_STATUS_LABELS[o.status]}
+              trailing={
+                <View style={styles.trailing}>
+                  <Badge label={OPINION_HISTORY_STATUS_LABELS[o.status]} variant={OPINION_BADGE[o.status]} />
+                  <ChevronRight size={iconSize.sm} color={c.textTertiary} strokeWidth={ICON_STROKE_WIDTH} />
+                </View>
+              }
             />
           ))}
         </SettingsSection>
@@ -145,7 +163,7 @@ export function PatientFileSharesSection({ patientId, shares, onLeave }: Props) 
           title="Partage"
           items={[
             { icon: Share2, label: 'Partager la fiche', description: 'Un confrère suit ce patient avec vous', onPress: () => newShare('record') },
-            { icon: Stethoscope, label: 'Demander un avis', description: 'Question ponctuelle à un médecin ou un confrère', onPress: () => newShare('opinion') },
+            { icon: Stethoscope, label: 'Demander un avis', description: 'Question ponctuelle à un confrère', onPress: () => newShare('opinion') },
           ]}
         />
       )}
@@ -176,5 +194,6 @@ function buildStyles(_t: Theme) {
     buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
     sentRow: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
     flex: { flex: 1, minWidth: 0 },
+    trailing: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   } as const;
 }
