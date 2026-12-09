@@ -15,7 +15,11 @@ function applyMigration136PpaPharmacyOrder(PDO $pdo, string $migrationsDir): str
     preg_match_all("/'([^']+)'/", $type, $matches);
     $expected = ['created', 'appointment_accepted', 'appointment_linked', 'manual_link', 'qr_origin', 'lab_assignment'];
     $values = $matches[1];
-    if ($values !== $expected && $values !== [...$expected, 'pharmacy_order']) {
+    // Déjà appliquée : ne pas rejouer l'ALTER, qui effacerait les valeurs ajoutées depuis (ex. patient_share, migration 142).
+    if (array_slice($values, 0, count($expected) + 1) === [...$expected, 'pharmacy_order']) {
+        return 'Migration 136 verified: source pharmacy_order present.';
+    }
+    if ($values !== $expected) {
         throw new RuntimeException("ENUM source inattendu ({$type}) : migration 136 annulée pour ne perdre aucune valeur.");
     }
     // ALTER idempotent (même ENUM) + INSERT IGNORE : rejouer la migration ne duplique aucun lien.
