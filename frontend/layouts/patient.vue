@@ -1,28 +1,28 @@
 <template>
-  <div class="patient-layout-root flex min-h-screen w-full min-w-0 flex-col overflow-x-hidden bg-white dark:bg-gray-950">
+  <div class="patient-layout-root flex min-h-screen w-full min-w-0 flex-col overflow-x-clip bg-white dark:bg-gray-950">
     <!-- Bandeau site unique (layout patient) ; repère : classe patient-layout-site-header -->
     <header
       class="patient-layout-site-header relative z-50 overflow-visible border-b border-line bg-white pt-[env(safe-area-inset-top)] dark:border-gray-800 dark:bg-gray-900"
       :class="isRendezVousFlow ? '[&_button]:min-h-11 [&_button]:min-w-11' : 'sticky top-0'"
     >
       <div class="container mx-auto px-4">
-        <div class="flex min-h-[48px] w-full min-w-0 items-center justify-between gap-2 sm:gap-3" :class="isRendezVousFlow ? 'h-16' : 'h-12'">
+        <div class="flex min-h-[48px] w-full min-w-0 items-center justify-between gap-2 sm:gap-3" :class="isRendezVousFlow ? 'h-16' : 'h-12 md:h-[60px]'">
           <!-- Left: Hamburger mobile (patient) + Logo — flex-1 sur mobile pour pousser cloche + menu à droite sans les écraser -->
-          <div class="flex min-w-0 flex-1 items-center gap-2 md:flex-initial md:shrink-0">
+          <div class="flex min-w-0 flex-1 items-center gap-2 lg:flex-initial lg:shrink-0">
             <!-- Hamburger : visible uniquement sur mobile pour le patient -->
             <ClientOnly>
               <button
                 v-if="isAuthenticated && (!user || user.role === 'patient')"
                 type="button"
                 @click="mobileMenuOpen = !mobileMenuOpen"
-                class="md:hidden flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-gray-100 active:bg-gray-200 dark:text-gray-300 dark:hover:bg-gray-800"
+                class="lg:hidden flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-gray-100 active:bg-gray-200 dark:text-gray-300 dark:hover:bg-gray-800"
                 aria-label="Ouvrir le menu"
                 :aria-expanded="mobileMenuOpen"
               >
                 <UIcon :name="mobileMenuOpen ? 'i-lucide-x' : 'i-lucide-menu'" class="h-5 w-5" />
               </button>
               <template #fallback>
-                <div class="md:hidden h-9 w-9 shrink-0" aria-hidden="true" />
+                <div class="lg:hidden h-9 w-9 shrink-0" aria-hidden="true" />
               </template>
             </ClientOnly>
             <NuxtLink 
@@ -46,7 +46,7 @@
           <ClientOnly>
             <nav
               v-if="isAuthenticated && (!user || user.role === 'patient')"
-              class="hidden md:flex flex-1 items-center justify-center gap-1 min-w-0"
+              class="hidden lg:flex flex-1 items-center justify-center gap-1 min-w-0"
               aria-label="Navigation patient"
             >
               <NuxtLink
@@ -61,7 +61,7 @@
               </NuxtLink>
             </nav>
             <template #fallback>
-              <div class="hidden md:flex flex-1 min-w-0 min-h-9" aria-hidden="true" />
+              <div class="hidden lg:flex flex-1 min-w-0 min-h-9" aria-hidden="true" />
             </template>
           </ClientOnly>
 
@@ -77,7 +77,7 @@
                   color="primary"
                   size="sm"
                   icon="i-lucide-plus"
-                  class="mr-1 hidden md:inline-flex"
+                  class="mr-1 hidden lg:inline-flex lg:min-h-10"
                 >
                   Nouveau rendez-vous
                 </UButton>
@@ -307,13 +307,13 @@
     <!-- Menu mobile : même rail que sidebar pro — dans le layout (pas Teleport body) pour que le voile soit bien au-dessus du <main> -->
     <div
       v-if="mobileMenuOpen"
-      class="fixed inset-0 z-[1040] bg-black/50 transition-opacity duration-300 md:hidden dark:bg-black/60"
+      class="fixed inset-0 z-[1040] bg-black/50 transition-opacity duration-300 lg:hidden dark:bg-black/60"
       aria-hidden="true"
       @click="mobileMenuOpen = false"
     />
     <aside
       :class="[
-        'fixed inset-y-0 left-0 z-[1050] flex w-[var(--workspace-nav-width)] min-w-[var(--workspace-nav-width)] max-w-[var(--workspace-nav-width)] shrink-0 flex-col overflow-x-hidden border-r border-gray-200 bg-white transition-transform duration-300 ease-in-out dark:border-gray-800 dark:bg-gray-950 md:hidden',
+        'fixed inset-y-0 left-0 z-[1050] flex w-[var(--workspace-nav-width)] min-w-[var(--workspace-nav-width)] max-w-[var(--workspace-nav-width)] shrink-0 flex-col overflow-x-hidden border-r border-gray-200 bg-white transition-transform duration-300 ease-in-out dark:border-gray-800 dark:bg-gray-950 lg:hidden',
         mobileMenuOpen ? 'translate-x-0 visible' : '-translate-x-full invisible pointer-events-none',
       ]"
       aria-label="Menu patient"
@@ -377,7 +377,7 @@
 
     <!-- Contenu : une zone scroll principale (évite double bandeau + scroll fragmenté sur mobile) -->
     <main
-      class="relative z-0 bg-white dark:bg-gray-950 flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 py-4 md:px-6 md:py-6"
+      class="relative z-0 bg-white dark:bg-gray-950 flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-x-clip px-4 py-4 md:px-6 md:py-6"
     >
       <slot />
     </main>

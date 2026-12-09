@@ -8,7 +8,7 @@
     ]"
   >
     <div
-      class="px-4 md:px-6 flex flex-col gap-4 pt-2 pb-2"
+      class="px-4 md:px-6 flex flex-col gap-4 pt-5 pb-2 md:pt-7"
       :class="[
         wideActions ? 'xl:flex-row xl:items-center xl:justify-between xl:gap-6' : 'lg:flex-row lg:items-center lg:justify-between lg:gap-6',
       ]"
