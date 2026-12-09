@@ -80,10 +80,10 @@ export function PatientServiceTiles() {
   const item = carouselItemWidth(width ?? window.width, TILES.length);
 
   return (
-    <View style={styles.wrap} onLayout={(e) => setWidth(e.nativeEvent.layout.width + 2 * EDGE)}>
-      <AppText variant="headline" accessibilityRole="header" style={styles.title}>
-        Nos services
-      </AppText>
+    <View
+      accessibilityLabel="Nos services"
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width + 2 * EDGE)}
+    >
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -125,7 +125,7 @@ const TARGET_ITEM = 84;
 const GAP = spacing[1];
 /** Marge horizontale de la liste des rendez-vous : le carrousel déborde jusqu'aux bords de l'écran. */
 const EDGE = spacing[4];
-/** Retrait du premier cercle : aligné sur le titre « Nos services ». */
+/** Retrait du premier cercle : aligné sur la marge de la liste. */
 const START = EDGE - (TARGET_ITEM - TILE) / 2;
 
 /**
@@ -142,8 +142,6 @@ export function carouselItemWidth(width: number, count: number): number {
 
 function buildStyles({ colors: c }: Theme) {
   return {
-    wrap: { gap: spacing[3] },
-    title: { color: c.textPrimary },
     scroller: { marginHorizontal: -EDGE },
     row: { paddingLeft: START, paddingRight: START, gap: GAP },
     item: { alignItems: 'center', gap: spacing[1.5] },
