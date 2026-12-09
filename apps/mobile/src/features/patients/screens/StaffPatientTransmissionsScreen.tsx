@@ -112,7 +112,7 @@ function buildStyles({ colors: c }: Theme) {
       minWidth: 0,
       flex: 1,
       paddingHorizontal: spacing[4],
-      paddingTop: spacing[2],
+      paddingTop: spacing[4],
       backgroundColor: c.background,
     },
     list: {
@@ -120,7 +120,7 @@ function buildStyles({ colors: c }: Theme) {
       flexGrow: 1,
       gap: spacing[1],
       paddingHorizontal: spacing[4],
-      paddingTop: spacing[2],
+      paddingTop: spacing[4],
       paddingBottom: spacing[10],
       backgroundColor: c.background,
     },

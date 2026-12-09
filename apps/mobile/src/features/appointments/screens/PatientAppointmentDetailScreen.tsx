@@ -185,7 +185,7 @@ function buildStyles() {
     alignSelf: 'stretch' as const,
     width: '100%' as const,
     paddingHorizontal: spacing[4],
-    paddingTop: spacing[2],
+    paddingTop: spacing[4],
     gap: spacing[3],
   },
 };

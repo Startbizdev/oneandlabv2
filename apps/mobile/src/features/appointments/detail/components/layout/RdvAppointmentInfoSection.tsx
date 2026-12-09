@@ -1,7 +1,7 @@
 import { useAppColors } from '@/theme/use-app-colors';
 import { useMemo } from 'react';
-import { Mail, MessageCircle, Phone, User } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { ChevronRight, Mail, MessageCircle, Phone } from 'lucide-react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { Appointment, AuthUser } from '@oneandlab/shared-types';
 import { isBloodTestAppointment, isNursingAppointment } from '@oneandlab/shared-utils';
 import { Cluster, Row } from '@/components/layout/primitives';
@@ -99,7 +99,19 @@ function InfoRow({
       {row.kind === 'identity' ? (
         <>
           <AppText style={section.fieldLabel}>{row.identityLabel ?? 'Patient'}</AppText>
-          <View style={styles.identityBlock}>
+          {/* Comme pour l'intervenant : on touche l'identité (chevron) pour ouvrir le profil, sans bouton à part. */}
+          <Pressable
+            disabled={!onViewPatientProfile}
+            onPress={onViewPatientProfile}
+            accessibilityRole={onViewPatientProfile ? 'button' : undefined}
+            accessibilityLabel={
+              onViewPatientProfile
+                ? viewPatientProfileLabel ??
+                  `Voir le profil de ${[row.firstName, row.lastName].filter(Boolean).join(' ')}`
+                : undefined
+            }
+            style={({ pressed }) => pressed && styles.pressed}
+          >
             <Row gap={spacing[3]} align="center">
               <ProfileAvatar
                 profileImageUrl={row.profileImageUrl}
@@ -110,25 +122,14 @@ function InfoRow({
                 gender={row.gender}
                 size={iconSize['2xl']}
               />
-              <AppText style={styles.value}>
+              <AppText style={[styles.value, styles.identityName]}>
                 {[row.firstName, row.lastName].filter(Boolean).join(' ')}
               </AppText>
+              {onViewPatientProfile ? (
+                <ChevronRight size={iconSize.md} color={c.textTertiary} strokeWidth={ICON_STROKE_WIDTH} />
+              ) : null}
             </Row>
-            {onViewPatientProfile ? (
-              <Button
-                title={viewPatientProfileLabel ?? 'Voir le profil'}
-                variant="muted"
-                size="sm"
-                leftIcon={<User size={iconSize.sm} color={c.textSecondary} strokeWidth={ICON_STROKE_WIDTH} />}
-                onPress={onViewPatientProfile}
-                style={styles.profileButton}
-                accessibilityLabel={
-                  viewPatientProfileLabel ??
-                  `Voir le profil de ${[row.firstName, row.lastName].filter(Boolean).join(' ')}`
-                }
-              />
-            ) : null}
-          </View>
+          </Pressable>
         </>
       ) : (
         <>
@@ -281,8 +282,8 @@ export function RdvAppointmentInfoSection({
                     <Button
                       title={btn.label}
                       size="sm"
-                      variant="secondary"
-                      leftIcon={<Icon size={iconSize.sm} color={c.textLink} strokeWidth={ICON_STROKE_WIDTH} />}
+                      variant="muted"
+                      leftIcon={<Icon size={iconSize.xs} color={c.textSecondary} strokeWidth={2.25} />}
                       onPress={btn.onPress}
                     />
                   </View>
@@ -304,11 +305,11 @@ function buildStyles({ colors: c, text }: Theme) {
   continuationRow: {
     paddingTop: 0,
   },
-  identityBlock: {
-    gap: spacing[2],
+  identityName: {
+    flex: 1,
   },
-  profileButton: {
-    alignSelf: 'flex-start' as const,
+  pressed: {
+    opacity: 0.6,
   },
   actionsRow: {
     paddingVertical: spacing[3],

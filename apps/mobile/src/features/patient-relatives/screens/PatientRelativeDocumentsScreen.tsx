@@ -231,7 +231,7 @@ function buildStyles({ colors: c }: Theme) {
     list: {
       minWidth: 0,
       paddingHorizontal: spacing[4],
-      paddingTop: spacing[2],
+      paddingTop: spacing[4],
       paddingBottom: spacing[12],
       flexGrow: 1,
     },

@@ -180,8 +180,7 @@ function buildStyles({ colors: c, fontSize }: Theme) {
   actionButton: {
     flex: 1,
     minWidth: 0,
-    minHeight: 36,
-    paddingVertical: spacing[1.5],
+    // Hauteur tactile standard (44) : mêmes boutons que les contacts du patient.
     paddingHorizontal: spacing[1],
     // Trois boutons sur une ligne même sur un petit écran (320 pt) : icône collée au libellé.
     gap: spacing[1],

@@ -182,7 +182,7 @@ function buildStyles({ colors: c, fontSize }: Theme) {
       width: '100%' as const,
       alignSelf: 'stretch' as const,
       paddingHorizontal: spacing[4],
-      paddingTop: spacing[2],
+      paddingTop: spacing[4],
       paddingBottom: spacing[8],
       flexGrow: 1,
     },
