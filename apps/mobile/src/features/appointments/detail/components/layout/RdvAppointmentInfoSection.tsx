@@ -38,6 +38,8 @@ interface Props {
   onViewPatientProfile?: () => void;
   /** Libellé custom du bouton profil (ex. « Dossier de X » pour le RDV d’un proche). */
   viewPatientProfileLabel?: string;
+  /** Date et créneau déjà affichés en tête d'écran (vue patient) : ligne omise. */
+  omitSchedule?: boolean;
 }
 
 const CONTACT_ICONS = {
@@ -155,6 +157,7 @@ export function RdvAppointmentInfoSection({
   showMapActions = false,
   onViewPatientProfile,
   viewPatientProfileLabel,
+  omitSchedule = false,
 }: Props) {
   const section = useRdvDetailSectionStyles();
   const c = useAppColors();
@@ -176,7 +179,13 @@ export function RdvAppointmentInfoSection({
     [apt, viewer, batch],
   );
 
-  const baseRows = baseRowsRaw;
+  const baseRows = useMemo(
+    () =>
+      omitSchedule
+        ? baseRowsRaw.filter((r) => !(r.kind === 'field' && r.label === 'Date & créneau'))
+        : baseRowsRaw,
+    [baseRowsRaw, omitSchedule],
+  );
 
   const careRows = useMemo(() => {
     if (batchLoading && multiBatch) return [];

@@ -148,6 +148,9 @@ export function PatientAppointmentDetailScreen() {
               viewer={user}
               batch={isMultiBatch ? batchSorted : undefined}
               batchLoading={s.siblingsLoading}
+              // En-tête : statut, soin, date et heure. La carte ne répète que le reste (adresse, détails).
+              omitSchedule
+              omitCareFields={!isMultiBatch}
             />
             <PatientAssigneeRows apt={primary} />
             {documentsRow ? <SettingsSection items={[documentsRow]} /> : null}
