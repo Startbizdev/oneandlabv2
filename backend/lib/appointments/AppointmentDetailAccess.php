@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../LabTeamAccess.php';
+require_once __DIR__ . '/../MedicalDocumentAccess.php';
 require_once __DIR__ . '/../AppointmentDetailGate.php';
 require_once __DIR__ . '/../AppointmentShareToken.php';
 require_once __DIR__ . '/../nurse-collaboration/NurseCollaboration.php';
@@ -95,6 +96,15 @@ final class AppointmentDetailAccess
 
         if ($user['role'] === 'nurse' && $appointmentCheck['type'] === 'blood_test' && $appointmentCheck['created_by'] !== $user['user_id']) {
             $hasAccess = false;
+        }
+
+        // Prise de sang d'un patient suivi (ouverte depuis l'historique de son dossier) : lecture seule,
+        // les actions restent réservées au labo (AppointmentStatusService).
+        if (!$hasAccess && in_array($user['role'], ['nurse', 'pro'], true) && $appointmentCheck['type'] === 'blood_test') {
+            $subject = (string) ($appointmentCheck['relative_id'] ?? '') !== ''
+                ? (string) MedicalDocumentAccess::subjectDossierId($db, (string) $appointmentCheck['patient_id'], (string) $appointmentCheck['relative_id'])
+                : (string) $appointmentCheck['patient_id'];
+            $hasAccess = $subject !== '' && MedicalDocumentAccess::userHasProfileDocumentAccess($db, $user, $subject);
         }
 
         if ($user['role'] === 'preleveur' && $appointmentCheck['type'] !== 'blood_test') {

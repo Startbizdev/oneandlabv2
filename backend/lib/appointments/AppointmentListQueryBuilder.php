@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../AppTimezone.php';
 require_once __DIR__ . '/../DbSchemaCache.php';
 require_once __DIR__ . '/../LabTeamAccess.php';
+require_once __DIR__ . '/../MedicalDocumentAccess.php';
 require_once __DIR__ . '/../PendingOfferExpiry.php';
 require_once __DIR__ . '/../RelativeProfile.php';
 require_once __DIR__ . '/../nurse-collaboration/NurseCollaboration.php';
@@ -23,6 +24,9 @@ final class AppointmentListQueryBuilder
     private string $effectiveRole;
 
     private string $effectiveUserId;
+
+    /** Dossier patient ouvert par un soignant qui y a accès : prises de sang du patient incluses. */
+    private bool $dossierBloodTests = false;
 
     public function __construct(
         private readonly PDO $db,
@@ -231,10 +235,32 @@ final class AppointmentListQueryBuilder
         }
     }
 
+    /**
+     * Historique du dossier d'un patient (`patient_id`, hors onglets de travail) ouvert par un infirmier ou
+     * un médecin qui y a accès : ses prises de sang y figurent aussi, même faites par un labo.
+     */
+    private function dossierBloodTestsVisible(): bool
+    {
+        $patientId = (string) ($this->query->patientId ?? '');
+        if ($patientId === '' || !in_array($this->effectiveRole, ['nurse', 'pro'], true)) {
+            return false;
+        }
+        if (trim((string) ($_GET['nurse_tab'] ?? '')) !== '' || trim((string) ($_GET['nurse_segment'] ?? '')) !== '' || $this->query->segment) {
+            return false;
+        }
+
+        return MedicalDocumentAccess::userHasProfileDocumentAccess(
+            $this->db,
+            ['user_id' => $this->effectiveUserId, 'role' => $this->effectiveRole],
+            $patientId
+        );
+    }
+
     private function applyRoleScope(): void
     {
         $role = $this->effectiveRole;
         $userId = $this->effectiveUserId;
+        $this->dossierBloodTests = $this->dossierBloodTestsVisible();
 
         if ($role === 'patient') {
             $this->applyPatientScope($userId);
@@ -449,7 +475,7 @@ final class AppointmentListQueryBuilder
                             )
                         )
                     ))
-                    OR (a.type = 'blood_test' AND a.created_by = ?)
+                    OR (a.type = 'blood_test' AND (a.created_by = ?" . ($this->dossierBloodTests ? ' OR 1 = 1' : '') . "))
                 )");
         $this->params[] = $userId;
         array_push($this->params, ...$sharedParams);
@@ -558,7 +584,7 @@ final class AppointmentListQueryBuilder
 
     private function applyProScope(string $userId): void
     {
-        $this->appendWhere(' AND (a.created_by = ? OR a.assigned_pro_id = ?)');
+        $this->appendWhere(' AND (a.created_by = ? OR a.assigned_pro_id = ?' . ($this->dossierBloodTests ? " OR a.type = 'blood_test'" : '') . ')');
         $this->params[] = $userId;
         $this->params[] = $userId;
     }

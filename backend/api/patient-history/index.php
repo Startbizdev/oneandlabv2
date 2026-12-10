@@ -93,7 +93,13 @@ function patientHistoryHasAccess(PDO $db, array $user, string $dossierId): bool
             || MedicalDocumentAccess::userHasAppointmentAsCreatorWithPatient($db, $userId, $dossierId);
     }
 
-    if (in_array($role, ['nurse', 'lab', 'subaccount', 'preleveur'], true)) {
+    // Infirmier : aussi le patient de sa liste (ajouté par e-mail ou téléphone), sans RDV commun.
+    if ($role === 'nurse') {
+        return (new User($db))->hasProfessionalAccessToPatient($userId, $dossierId)
+            || MedicalDocumentAccess::userHasAssignedAppointmentWithPatient($db, $user, $dossierId);
+    }
+
+    if (in_array($role, ['lab', 'subaccount', 'preleveur'], true)) {
         return MedicalDocumentAccess::userHasAssignedAppointmentWithPatient($db, $user, $dossierId);
     }
 
@@ -126,7 +132,8 @@ if ($dossierId === '' || !patientHistoryHasAccess($db, $user, $dossierId)) {
 }
 
 /**
- * Historique dossier patient : uniquement les RDV du professionnel connecté (assignation / création).
+ * Historique dossier patient : les RDV du professionnel connecté (assignation / création) ; pour un
+ * infirmier ou un médecin, aussi les prises de sang du patient (faites par un labo), en lecture seule.
  *
  * @return array{0: string, 1: list<mixed>}
  */
@@ -137,11 +144,11 @@ function patientHistoryScopeFilter(PDO $db, string $role, string $userId): array
     }
 
     if ($role === 'nurse') {
-        return [' AND a.assigned_nurse_id = ?', [$userId]];
+        return [" AND (a.assigned_nurse_id = ? OR a.type = 'blood_test')", [$userId]];
     }
 
     if ($role === 'pro') {
-        return [' AND a.created_by = ?', [$userId]];
+        return [" AND (a.created_by = ? OR a.type = 'blood_test')", [$userId]];
     }
 
     if ($role === 'preleveur') {

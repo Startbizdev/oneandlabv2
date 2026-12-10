@@ -219,20 +219,27 @@ export function AppointmentDetailScreen({ role }: Props) {
     dossierLabelName && (forRelative || nameDiffersFromDossier)
       ? `Dossier de ${dossierLabelName}`
       : undefined;
+  // Prise de sang d'un labo ouverte depuis le dossier du patient : lecture seule (ni discussion avec le
+  // patient, qui reste celle du labo, ni ordonnance rattachée à ce RDV).
+  const labBloodTestViewedByNurse =
+    role === 'nurse' && primary.type === 'blood_test' && Boolean(primary.created_by) && primary.created_by !== user?.id;
   const showPrescription =
+    !labBloodTestViewedByNurse &&
     (role === 'pro' || role === 'nurse') &&
     config.showPrescriptionBlock &&
     prescriptionGenerationEnabled(user) &&
     !isAppointmentCanceled(primary.status);
 
-  const followUpRows: SettingsRowProps[] = [
-    {
-      icon: MessageCircle,
-      label: 'Messages',
-      description: 'Avec le patient',
-      onPress: () => router.push(appointmentConversationHref(role, id)),
-    },
-  ];
+  const followUpRows: SettingsRowProps[] = labBloodTestViewedByNurse
+    ? []
+    : [
+        {
+          icon: MessageCircle,
+          label: 'Messages',
+          description: 'Avec le patient',
+          onPress: () => router.push(appointmentConversationHref(role, id)),
+        },
+      ];
   const documentsRow = config.showDocumentsBlock
     ? appointmentDocumentsRow({
         documents: docList,
