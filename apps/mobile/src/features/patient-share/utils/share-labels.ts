@@ -1,4 +1,4 @@
-import type { OpinionHistoryStatus, OpinionRequestView, PatientShareState, PatientShareSummary } from '@oneandlab/shared-constants';
+import type { OpinionHistoryItem, OpinionHistoryStatus, OpinionRequestView, PatientShareState, PatientShareSummary } from '@oneandlab/shared-constants';
 import type { ShareClosedReason } from '../api/patient-share.service';
 
 export const SHARE_STATE_BADGE: Record<PatientShareState, 'warning' | 'success' | 'neutral' | 'error'> = {
@@ -66,6 +66,27 @@ export function opinionStatus(opinion: Pick<OpinionRequestView, 'answered_at' | 
   if (opinion.answered_at) return 'answered';
   if (state === 'revoked' || state === 'declined' || state === 'expired') return state;
   return 'waiting';
+}
+
+/** Minuscules sans accents, comme la recherche des patients côté serveur. */
+function plain(value: string): string {
+  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+}
+
+/** Patient d'une demande reçue : « Prénom Nom », ou « Patient » si l'identité manque. */
+export function opinionPatientName(o: Pick<OpinionHistoryItem, 'patient'>): string {
+  return [o.patient?.first_name, o.patient?.last_name].filter(Boolean).join(' ').trim() || 'Patient';
+}
+
+/**
+ * Demandes d'avis reçues à montrer en tête de la liste des patients : sans recherche, celles encore
+ * ouvertes (en attente ou avis donné) ; avec recherche, toutes celles dont le patient, l'expéditeur ou le
+ * motif correspond.
+ */
+export function receivedOpinionsToShow(list: OpinionHistoryItem[], query: string): OpinionHistoryItem[] {
+  const q = plain(query);
+  if (!q) return list.filter((o) => o.status === 'waiting' || o.status === 'answered');
+  return list.filter((o) => plain([opinionPatientName(o), o.counterpart, o.reason_label].join(' ')).includes(q));
 }
 
 /** « Pierre M., professionnel de santé » → « Pierre M. ». */

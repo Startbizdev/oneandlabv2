@@ -1,4 +1,5 @@
 import type {
+  OpinionHistoryItem,
   PatientShareContent,
   PatientShareJournal,
   PatientShareRecipientResult,
@@ -17,6 +18,13 @@ function unwrap<T>(res: { success: boolean; data?: T; error?: string }, fallback
 
 export async function fetchPatientShares(): Promise<PatientShareSummary[]> {
   return unwrap(await api.get<PatientShareSummary[]>('/shares'), 'Partages indisponibles');
+}
+
+export const receivedOpinionsQueryKey = ['patient-shares', 'received-opinions'] as const;
+
+/** Demandes d'avis reçues (destinataire), plus récentes d'abord. */
+export async function fetchReceivedOpinions(): Promise<OpinionHistoryItem[]> {
+  return unwrap(await api.get<OpinionHistoryItem[]>('/shares?scope=received'), 'Demandes d’avis indisponibles');
 }
 
 export async function fetchPatientShare(id: string): Promise<PatientShareContent> {

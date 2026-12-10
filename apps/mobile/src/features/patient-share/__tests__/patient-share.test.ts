@@ -1,9 +1,9 @@
-import type { PatientShareContent, PatientShareSummary } from '@oneandlab/shared-constants';
+import type { OpinionHistoryItem, PatientShareContent, PatientShareSummary } from '@oneandlab/shared-constants';
 import { QueryClient } from '@tanstack/react-query';
 import { ApiRequestError } from '@/lib/errors/api-request-error';
 import * as cache from '../utils/share-cache';
 import { shareClosedReason } from '../api/patient-share.service';
-import { opinionStatus, personShortName, shareDateLine, shareRecipientLine, shareRecipientName } from '../utils/share-labels';
+import { opinionPatientName, opinionStatus, personShortName, receivedOpinionsToShow, shareDateLine, shareRecipientLine, shareRecipientName } from '../utils/share-labels';
 import { shareFormMissing, shareFormReady, shareFormSubmitLabel } from '../utils/share-form';
 import { sharedPatientFileId } from '../utils/share-navigation';
 import { patientShareLinkHref, pendingPatientShareToken } from '@/features/navigation/store/pending-deep-link-store';
@@ -151,5 +151,38 @@ describe('refus de partage : liste Patients', () => {
     cache.clearDeclinedPatients();
     expect(cache.isDeclinedPatient('p1')).toBe(false);
     qc.clear();
+  });
+});
+
+describe('demandes d’avis reçues (onglet Patients)', () => {
+  const item = (status: OpinionHistoryItem['status'], first: string, last: string | null, reason = 'Plaie / cicatrisation'): OpinionHistoryItem => ({
+    share_id: `${first}-${status}`,
+    direction: 'received',
+    counterpart: 'Nina N., infirmière',
+    reason_label: reason,
+    urgency: 'none',
+    urgency_label: 'Non urgent',
+    status,
+    requested_at: '2026-12-10 09:00:00',
+    answered_at: null,
+    closed_at: null,
+    patient: { first_name: first, last_name: last },
+  });
+  const list = [item('waiting', 'Paul', 'Durand'), item('answered', 'Élise', null), item('closed', 'Marc', 'Petit', 'Douleur')];
+
+  it('sans recherche : seulement les demandes en attente ou avec avis donné', () => {
+    expect(receivedOpinionsToShow(list, '').map((o) => o.patient?.first_name)).toEqual(['Paul', 'Élise']);
+  });
+
+  it('avec recherche : toutes, sans tenir compte des accents ni des majuscules', () => {
+    expect(receivedOpinionsToShow(list, 'elise').map((o) => o.status)).toEqual(['answered']);
+    expect(receivedOpinionsToShow(list, 'douleur').map((o) => o.status)).toEqual(['closed']);
+    expect(receivedOpinionsToShow(list, 'nina')).toHaveLength(3);
+  });
+
+  it('nom du patient : prénom et nom, ou « Patient »', () => {
+    expect(opinionPatientName(list[0])).toBe('Paul Durand');
+    expect(opinionPatientName(list[1])).toBe('Élise');
+    expect(opinionPatientName({ patient: undefined })).toBe('Patient');
   });
 });

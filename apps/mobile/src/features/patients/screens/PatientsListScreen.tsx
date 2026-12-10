@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View, type ListRenderItem } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { StaffHubPatientItem, StaffHubSearchItem } from '@oneandlab/shared-types';
 import { useScreenFabScrollClearance } from '@/components/ui/ScreenFab';
 import { queryKeys } from '@/lib/query-keys';
@@ -31,6 +31,9 @@ import {
   consumeStaffListRefresh,
   isDeclinedPatient,
 } from '@/features/patient-share/utils/share-cache';
+import { fetchReceivedOpinions, receivedOpinionsQueryKey } from '@/features/patient-share/api/patient-share.service';
+import { ReceivedOpinionsSection } from '@/features/patient-share/components/ReceivedOpinionsSection';
+import { receivedOpinionsToShow } from '@/features/patient-share/utils/share-labels';
 import { iconSize, radius, spacing, AppText, useStyles, type Theme } from '@/theme';
 
 interface Props {
@@ -63,13 +66,19 @@ export function PatientsListScreen({
   const { query: hubQ, items: hubItems, total } = useInfiniteStaffHubSearch(debouncedSearch);
   // Partage refusé depuis la fiche : le patient disparaît tout de suite, puis la liste se recharge.
   const items = useMemo(() => hubItems.filter((item) => !isDeclinedPatient(item.patient_id)), [hubItems]);
+  // Demandes d'avis reçues : un échec n'empêche pas la liste des patients.
+  const opinionsQ = useQuery({ queryKey: receivedOpinionsQueryKey, queryFn: fetchReceivedOpinions });
+  const opinions = useMemo(() => receivedOpinionsToShow(opinionsQ.data ?? [], search), [opinionsQ.data, search]);
   const refetchHub = hubQ.refetch;
+  const refetchOpinions = opinionsQ.refetch;
   useFocusEffect(
     useCallback(() => {
       if (consumeStaffListRefresh()) void refetchHub().then(() => clearDeclinedPatients());
-    }, [refetchHub]),
+      void refetchOpinions();
+    }, [refetchHub, refetchOpinions]),
   );
-  const { refreshing, onRefresh } = useManualRefresh(hubQ.refetch);
+  const refetchAll = useCallback(() => Promise.all([hubQ.refetch(), refetchOpinions()]), [hubQ, refetchOpinions]);
+  const { refreshing, onRefresh } = useManualRefresh(refetchAll);
   const { fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = hubQ;
   const canLoadMore = Boolean(hasNextPage) && !isFetchingNextPage && !isFetchNextPageError;
   const loadMore = useCallback(() => {
@@ -174,6 +183,7 @@ export function PatientsListScreen({
         onSearchChange={setSearch}
         searchPlaceholder="Patient, document, échange…"
       />
+      <ReceivedOpinionsSection opinions={opinions} />
       {items.length > 0 ? (
         <AppText variant="secondary" style={styles.count}>
           {countLabel}
@@ -182,13 +192,14 @@ export function PatientsListScreen({
     </View>
   );
 
+  // Liste vide mais demandes d'avis reçues affichées : pas d'« Aucun patient » en dessous.
   const empty = hubQ.isLoading ? (
     <SkeletonPatientList count={8} />
   ) : hubQ.isError && !hubQ.data ? (
     <View style={styles.emptyWrap}>
       <ErrorState title="Patients indisponibles" error={hubQ.error} onRetry={() => void hubQ.refetch()} />
     </View>
-  ) : (
+  ) : opinions.length > 0 ? null : (
     <View style={styles.emptyWrap}>
       {hasQuery ? (
         <EmptyState illustration="search" title="Aucun résultat" description="Essayez un autre nom ou mot-clé." />
