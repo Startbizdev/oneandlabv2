@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
+import { inAppShareWhatsappUrl } from '@oneandlab/shared-utils';
 import { Check, Copy, Send } from 'lucide-react-native';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -32,7 +33,12 @@ export function PatientShareSentCard({ result, kind }: Props) {
     try {
       await Linking.openURL(waUrl);
     } catch {
-      toast('WhatsApp indisponible : copiez le lien et envoyez-le par SMS.', { type: 'error' });
+      toast(
+        result.share.channel === 'in_app'
+          ? 'WhatsApp indisponible sur ce téléphone.'
+          : 'WhatsApp indisponible : copiez le lien et envoyez-le par SMS.',
+        { type: 'error' },
+      );
     }
   };
 
@@ -53,6 +59,16 @@ export function PatientShareSentCard({ result, kind }: Props) {
             <AppText variant="headline">Envoyé dans Cary</AppText>
             <AppText variant="secondary" style={styles.center}>
               {recipient} a reçu une notification.
+            </AppText>
+            <Button
+              title="Prévenir aussi par WhatsApp"
+              variant="outline"
+              fullWidth
+              leftIcon={<Send size={iconSize.sm} color={c.textPrimary} strokeWidth={ICON_STROKE_WIDTH} />}
+              onPress={() => void openWhatsapp(inAppShareWhatsappUrl(kind, getWebAppBase(), result.share.id))}
+            />
+            <AppText variant="caption" style={styles.center}>
+              Vous choisissez le contact. Le message contient seulement un lien vers Cary.
             </AppText>
           </>
         ) : (

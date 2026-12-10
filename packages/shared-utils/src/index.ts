@@ -45,3 +45,4 @@ export * from './appointment-documents-summary';
 export * from './patient-transmission-draft';
 export * from './booking-paris-clock';
 export * from './french-mobile-phone';
+export * from './patient-share-whatsapp';

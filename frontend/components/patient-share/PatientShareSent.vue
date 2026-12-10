@@ -6,6 +6,19 @@
     <template v-if="result.share.channel === 'in_app'">
       <p class="text-lg font-medium">Envoyé dans Cary</p>
       <p class="text-sm text-ink-soft">{{ recipient }} a reçu une notification.</p>
+      <div class="mx-auto flex max-w-sm flex-col gap-2">
+        <UButton
+          v-if="inAppWhatsappUrl"
+          :to="inAppWhatsappUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          variant="outline"
+          icon="i-simple-icons-whatsapp"
+          label="Prévenir aussi par WhatsApp"
+          block
+        />
+        <p class="text-xs text-ink-soft">Vous choisissez le contact. Le message contient seulement un lien vers Cary.</p>
+      </div>
     </template>
     <template v-else>
       <p class="text-lg font-medium">Lien personnel créé</p>
@@ -33,6 +46,7 @@
 
 <script setup lang="ts">
 import type { PatientShareCreated } from '@oneandlab/shared-constants';
+import { inAppShareWhatsappUrl } from '@oneandlab/shared-utils';
 import { recipientName } from '~/utils/patient-share';
 
 const props = defineProps<{
@@ -43,6 +57,10 @@ const props = defineProps<{
 const recipient = computed(() => recipientName(props.result.share));
 const url = computed(() => (props.result.path && import.meta.client ? `${window.location.origin}${props.result.path}` : ''));
 const copied = ref(false);
+/** Après un envoi dans Cary : WhatsApp sans numéro (le soignant choisit le contact), lien seul. */
+const inAppWhatsappUrl = computed(() =>
+  import.meta.client ? inAppShareWhatsappUrl(props.kind, window.location.origin, props.result.share.id) : '',
+);
 
 async function copy() {
   if (!url.value) return;
