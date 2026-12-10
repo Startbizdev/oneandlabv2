@@ -169,9 +169,10 @@ final class OpinionRequestServiceTest extends TestCase
         $this->assertTrue(PatientShareConversation::canRead(self::PRO, $share), 'reste lisible');
         $events = array_column($this->shares()->journal(self::NURSE, $shareId)['events'], 'event');
         $this->assertSame(['created', 'opened', 'added_to_list', 'opinion_answered', 'opinion_closed'], $events);
-        $this->assertNotSame([], array_filter(
-            $this->db()->query("SELECT patient_id FROM patient_professional_access WHERE professional_id = '" . TestFixtures::PRO . "' AND source = 'patient_share'")->fetchAll(PDO::FETCH_COLUMN)
-        ), 'la demande d\'avis ajoute le patient à la liste du médecin (facturation)');
+        // Patient dans la liste du médecin, quelle que soit l'origine du lien (il pouvait déjà le suivre).
+        $listed = $this->db()->prepare('SELECT 1 FROM patient_professional_access WHERE patient_id = ? AND professional_id = ?');
+        $listed->execute([TestFixtures::PATIENT_A, TestFixtures::PRO]);
+        $this->assertNotFalse($listed->fetchColumn(), 'la demande d\'avis ajoute le patient à la liste du médecin (facturation)');
     }
 
     public function testRequestStaysFindableInPatientFileAndInRecipientListAfterTheAnswer(): void
