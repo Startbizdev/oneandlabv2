@@ -92,6 +92,7 @@
       :categories="careCategoriesList"
       :loading="categoriesLoading"
       :restrict-category-types="restrictCategoryTypes"
+      :blood-test-href="bloodTestHref"
       :selection-title="selectionTitle"
       :dashboard-layout="true"
       :form-data-by-service="(formData.formDataByService ?? {}) as Record<string, BookingServiceFormSlice | undefined>"
@@ -577,9 +578,11 @@ const props = withDefaults(
     basePath: string;
     restrictCategoryTypes?: ('blood_test' | 'nursing')[];
     selectionTitle?: string;
+    bloodTestHref?: string;
   }>(),
   {
     restrictCategoryTypes: undefined,
+    bloodTestHref: undefined,
     selectionTitle: undefined,
   },
 );

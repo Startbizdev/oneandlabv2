@@ -10,7 +10,7 @@ import {
   isAutreSelectValue,
   stripOrphanAutreDetailKeys,
 } from '@oneandlab/shared-constants';
-import { isBloodTestAppointment, isNursingAppointment } from '@oneandlab/shared-utils';
+import { isBloodTestAppointment, isNursingAppointment, looksLikeBloodTestRequest } from '@oneandlab/shared-utils';
 import type { SelectedServiceInput } from '@oneandlab/shared-utils';
 import { SheetModal } from '@/components/ui/SheetModal';
 import { Button } from '@/components/ui/Button';
@@ -52,6 +52,11 @@ interface Props {
   confirmRef?: RefObject<(() => void) | null>;
   onClose: () => void;
   onConfirm: (payload: { service: SelectedServiceInput; slice: BookingServiceFormSlice }) => void;
+  /**
+   * Soin infirmier dont la précision décrit une prise de sang (« bilan sanguin »…) : proposer de choisir un
+   * prélèvement, qui part au labo, plutôt qu'un soin envoyé aux infirmiers.
+   */
+  onBloodTestInstead?: () => void;
 }
 
 function OptionSelect({
@@ -89,6 +94,7 @@ export function CareServiceQuickOptionsSheet({
   confirmRef,
   onClose,
   onConfirm,
+  onBloodTestInstead,
 }: Props) {
   const styles = useStyles(buildStyles);
   const formScroll = useFormScroll();
@@ -229,6 +235,10 @@ export function CareServiceQuickOptionsSheet({
   };
 
   const isOpen = visible && category != null;
+  const bloodTestHint =
+    onBloodTestInstead != null &&
+    category?.type === 'nursing' &&
+    Object.values(careOptions).some((v) => typeof v === 'string' && looksLikeBloodTestRequest(v));
 
   const formBody = !category ? null : (
     <>
@@ -287,6 +297,16 @@ export function CareServiceQuickOptionsSheet({
         }
         return null;
       })}
+
+      {bloodTestHint ? (
+        <View style={styles.bloodHint} accessibilityRole="alert">
+          <AppText style={styles.bloodHintTitle}>C’est une prise de sang ?</AppText>
+          <AppText variant="secondary">
+            Choisissez-la dans Prélèvements : la demande part au laboratoire. Ici, elle partirait comme un soin infirmier.
+          </AppText>
+          <Button title="Choisir une prise de sang" variant="secondary" size="sm" onPress={onBloodTestInstead} />
+        </View>
+      ) : null}
 
       {showBloodSchedulingFields ? (
         <>
@@ -396,6 +416,17 @@ function buildStyles({ colors: c, fontSize }: Theme) {
     color: c.error,
   },
   field: { gap: spacing[2] },
+  bloodHint: {
+    gap: spacing[2],
+    padding: spacing[3],
+    borderRadius: radius.lg,
+    backgroundColor: c.warningLight,
+  },
+  bloodHintTitle: {
+    ...font.semiBold,
+    fontSize: fontSize.base,
+    color: c.textPrimary,
+  },
   sheetFooter: {
     paddingTop: spacing[4],
     marginTop: spacing[1],

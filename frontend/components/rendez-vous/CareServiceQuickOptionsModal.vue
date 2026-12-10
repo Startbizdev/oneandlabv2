@@ -98,6 +98,14 @@
                   </UFormField>
                 </template>
 
+                <div v-if="bloodTestHint" class="space-y-2 rounded-xl bg-warning/10 p-3" role="alert">
+                  <p class="text-sm font-semibold text-ink">C’est une prise de sang ?</p>
+                  <p class="text-xs text-ink-soft">
+                    Choisissez-la dans Prélèvements : la demande part au laboratoire. Ici, elle partirait comme un soin infirmier.
+                  </p>
+                  <UButton size="sm" color="primary" variant="soft" label="Choisir une prise de sang" @click="emit('blood-test-instead')" />
+                </div>
+
                 <template v-if="showBloodSchedulingFields">
                   <UFormField label="Type de prélèvement" required size="sm">
                     <USelect
@@ -198,7 +206,7 @@ import {
   isBloodTestAppointment,
   isNursingAppointment,
 } from '~/utils/appointment-type-rules';
-import { careCategoryEmojiForCategory, isCareCategoryEmoji } from '@oneandlab/shared-utils';
+import { careCategoryEmojiForCategory, isCareCategoryEmoji, looksLikeBloodTestRequest } from '@oneandlab/shared-utils';
 import { resolveCareCategoryImageSrc, resolveCareIconFromCategory, defaultColorClassForCategory } from '~/utils/care-icons';
 import {
   careAutreDetailKey,
@@ -237,12 +245,23 @@ const props = defineProps<{
   onlyCategoryOptions: boolean;
   /** ligne panier après validation du modal */
   buildServiceLine: (cat: QuickModalCategoryRow) => SelectedServiceInput;
+  /** Prélèvements proposés dans ce parcours : un soin décrivant une prise de sang propose d'y basculer. */
+  bloodTestAvailable?: boolean;
 }>();
 
 const emit = defineEmits<{
   'update:modelValue': [boolean];
   confirm: [payload: { service: SelectedServiceInput; slice: BookingServiceFormSlice }];
+  'blood-test-instead': [];
 }>();
+
+/** « Autre » + « bilan sanguin » : la demande partirait comme soin infirmier au lieu d'aller au labo. */
+const bloodTestHint = computed(
+  () =>
+    !!props.bloodTestAvailable &&
+    props.category?.type === 'nursing' &&
+    Object.values(draft.care_options ?? {}).some((v) => typeof v === 'string' && looksLikeBloodTestRequest(v)),
+);
 
 const config = useRuntimeConfig();
 

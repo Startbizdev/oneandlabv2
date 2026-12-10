@@ -79,3 +79,23 @@ export function sortCareCategoriesForBooking<T extends BookingCareSortable>(
     return la.localeCompare(lb, 'fr', { sensitivity: 'base' });
   });
 }
+
+const BLOOD_TEST_TEXT_PATTERNS: readonly RegExp[] = [
+  /prise.{0,12}sang/,
+  /bilan.{0,4}(sanguin|bio)/,
+  /analyses?.{0,15}sang/,
+  /prelevements?.{0,12}sang/,
+  /\bnfs\b/,
+  /ionogramme/,
+  /bilan.{0,4}(hepatique|lipidique|renal|thyroidien|martial|inflammatoire|de coagulation)/,
+];
+
+/**
+ * Texte libre d'un soin « Autre » qui décrit en fait une prise de sang (« bilan sanguin », « prise de sang »,
+ * « NFS »…) : la demande doit partir comme prélèvement (labo), pas comme soin infirmier.
+ */
+export function looksLikeBloodTestRequest(text: string | null | undefined): boolean {
+  const t = normalizeBookingCareText(text);
+  if (!t) return false;
+  return BLOOD_TEST_TEXT_PATTERNS.some((pattern) => pattern.test(t));
+}

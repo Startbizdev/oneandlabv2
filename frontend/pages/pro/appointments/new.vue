@@ -4,6 +4,7 @@
       base-path="/pro"
       :selection-title="nursingOnly ? 'Quels soins infirmiers pour cette visite ?' : 'Quels soins pour ce rendez-vous ?'"
       :restrict-category-types="nursingOnly ? ['nursing'] : undefined"
+      :blood-test-href="nursingOnly ? '/pro/appointments/new?filtre=prelevements' : undefined"
     />
     <template #fallback>
       <div

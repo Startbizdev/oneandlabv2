@@ -69,6 +69,26 @@
 
         <!-- Liste : toute la carte ajoute ou retire le soin. -->
         <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3" role="list" aria-label="Liste des soins">
+          <!-- Raccourci « Prise de sang » (comme la tuile de l'accueil patient) : un bilan sanguin ne se décrit pas dans « Autre ». -->
+          <li v-if="showBloodShortcut" class="list-none min-w-0" role="presentation">
+            <button
+              type="button"
+              class="group flex min-h-14 w-full items-center gap-3 rounded-2xl bg-mist py-2 pl-2 pr-2 text-left ring-1 ring-primary-500/40 transition-colors duration-150 hover:bg-[#eaefed]"
+              aria-label="Prise de sang ou bilan sanguin : voir les prélèvements"
+              @click="openBloodTests"
+            >
+              <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white" aria-hidden="true">
+                <img src="/images/care/prise-de-sang.webp" alt="" class="h-8 w-8 object-contain">
+              </div>
+              <span class="min-w-0 flex-1 text-left">
+                <span class="block break-words text-sm font-semibold text-ink">Prise de sang / bilan sanguin</span>
+                <span class="block text-xs text-ink-soft">Choisir les analyses · envoyé au laboratoire</span>
+              </span>
+              <span class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center" aria-hidden="true">
+                <UIcon name="i-lucide-chevron-right" class="h-4 w-4 text-ink-faint" />
+              </span>
+            </button>
+          </li>
           <li v-for="item in filteredMainList" :key="item.id" class="list-none min-w-0" role="presentation">
             <button
               type="button"
@@ -174,7 +194,9 @@
       :categories="categories ?? []"
       :only-category-options="quickModalOnlyCategoryOptions"
       :build-service-line="buildServiceLineForModal"
+      :blood-test-available="hasBloodAndNursing || !!bloodTestHref"
       @confirm="onQuickModalConfirm"
+      @blood-test-instead="openBloodTests"
     />
   </div>
 </template>
@@ -258,6 +280,8 @@ const props = withDefaults(
     /** `pro` : RDV adressé par ce professionnel (QR), un infirmier ou un labo se déplace. */
     providerType?: string | null;
     restrictCategoryTypes?: ('blood_test' | 'nursing')[];
+    /** Parcours sans prélèvements (officine « visite de soins ») : page où réserver une prise de sang. */
+    bloodTestHref?: string;
     /**
      * Une seule fois depuis l’URL (`?type=blood_test` | `?type=nursing`) : pré-filtre la liste par type métier
      * (sans remplir le panier). Les libellés d’onglets viennent de `catalog_group` côté données.
@@ -689,6 +713,39 @@ watch(
   },
   { flush: 'post' },
 );
+
+/** Soins et prises de sang proposés ensemble (parcours soignant, « Tous ») : raccourci et alerte « Autre ». */
+const hasBloodAndNursing = computed(() => {
+  const list = baseListAfterTypeUrl.value;
+  return list.some((item) => itemRowType(item) === 'blood_test') && list.some((item) => itemRowType(item) === 'nursing');
+});
+const showBloodShortcut = computed(() => {
+  if (props.bloodTestHref && !hasBloodAndNursing.value) return !props.loading;
+  return showFilterTabs.value && filterPill.value === 'all' && hasBloodAndNursing.value && segmentKeysForTabs.value.includes('examens');
+});
+
+/** `?filtre=prelevements` (lien « prise de sang » de la visite de soins officine) : onglet Prélèvements à l'arrivée. */
+const careRoute = useRoute();
+watch(
+  [() => careRoute.query.filtre, segmentKeysForTabs],
+  ([filtre, keys], previous) => {
+    if (filtre !== 'prelevements' || !keys.includes('examens')) return;
+    if (previous?.[0] === filtre && previous?.[1]?.includes('examens')) return;
+    filterPill.value = 'examens';
+  },
+  { immediate: true },
+);
+
+/** Vers les prélèvements (raccourci ou alerte du soin « Autre »), liste remise en vue. */
+function openBloodTests(): void {
+  quickModalOpen.value = false;
+  if (props.bloodTestHref && !hasBloodAndNursing.value) {
+    void navigateTo(props.bloodTestHref);
+    return;
+  }
+  filterPill.value = 'examens';
+  if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
 const filteredMainList = computed(() => {
   let list = baseListAfterTypeUrl.value;

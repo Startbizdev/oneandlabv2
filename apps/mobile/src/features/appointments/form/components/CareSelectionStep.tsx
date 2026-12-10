@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Row } from '@/components/layout/primitives';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useSceneBottomInset } from '@/navigation/use-scene-bottom-inset';
-import { Check, Plus } from 'lucide-react-native';
+import { Check, ChevronRight, Plus } from 'lucide-react-native';
 import {
   isCareCategoryWithoutBookingOptions,
   defaultBookingSliceForCareCategory,
@@ -15,6 +15,7 @@ import type { CareCategory } from '@/features/categories/api/categories.service'
 import type { BookingServiceFormSlice } from '../utils/booking-service-form-slice';
 import {
   buildCareFilterTabs,
+  careFilterTabForCareType,
   filterCategoriesByTab,
   isAutreCareCategory,
   sortCareCategoriesWithAutreLast,
@@ -52,6 +53,39 @@ interface Props {
   initialFilterTab?: string;
   /** Soin choisi par l'assistant : ajouté une fois à l'ouverture, comme un toucher sur sa tuile. */
   autoAddCategoryId?: string;
+}
+
+/** Illustration « prise de sang » du catalogue, pour le raccourci vers les prélèvements. */
+const BLOOD_TEST_ARTWORK = { name: 'prise-de-sang', type: 'blood_test' } as const;
+
+/**
+ * Raccourci en tête de « Tous » quand les deux familles sont proposées (soignants) : comme la tuile
+ * « Prise de sang » de l'accueil patient, il ouvre les prélèvements, pour ne pas décrire un bilan
+ * sanguin dans « Autre » (qui partirait comme soin infirmier).
+ */
+function BloodTestShortcutTile({ onPress }: { onPress: () => void }) {
+  const c = useAppColors();
+  const styles = useStyles(buildStyles);
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Prise de sang ou bilan sanguin : voir les prélèvements"
+      style={({ pressed }) => [styles.tileHit, pressed && styles.tilePressed]}
+    >
+      <Row gap={spacing[3]} align="center" style={[styles.tile, styles.tileDefault]}>
+        <CareIcon care={BLOOD_TEST_ARTWORK} variant="well" />
+        <View style={styles.tileCopy}>
+          <AppText style={styles.tileLabel}>Prise de sang / bilan sanguin</AppText>
+          <AppText variant="caption" style={styles.tileHint}>
+            Choisir les analyses · envoyé au laboratoire
+          </AppText>
+        </View>
+        <ChevronRight size={iconSize.md} color={c.textTertiary} strokeWidth={ICON_STROKE_WIDTH} />
+      </Row>
+    </Pressable>
+  );
 }
 
 function CareListTile({
@@ -261,6 +295,19 @@ export function CareSelectionStep({
     [contextBanner, filterTab, filterTabs, hasSelection, phases, styles],
   );
 
+  const bloodTab = careFilterTabForCareType('blood_test');
+  const showBloodShortcut =
+    filterTab === 'all' &&
+    nursingCategories.length > 0 &&
+    bloodCategories.length > 0 &&
+    filterTabs.some((t) => t.value === bloodTab);
+  const scrollRef = useRef<ScrollView>(null);
+  /** Vers les prélèvements, liste reprise en haut (le raccourci ou l'alerte peuvent être loin dans la liste). */
+  const openBloodTests = useCallback(() => {
+    setFilterTab(bloodTab);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [bloodTab]);
+
   const listBody = useMemo(() => {
     if (gridItems.length === 0) {
       return filterTab === 'all' ? (
@@ -277,12 +324,13 @@ export function CareSelectionStep({
     }
     return (
       <View style={styles.list}>
+        {showBloodShortcut ? <BloodTestShortcutTile onPress={openBloodTests} /> : null}
         {gridItems.map((cat) => (
           <CareListTile key={cat.id} cat={cat} selected={isSelected(cat.id)} onPress={() => void attemptAdd(cat)} />
         ))}
       </View>
     );
-  }, [attemptAdd, filterTab, gridItems, isSelected, styles]);
+  }, [attemptAdd, filterTab, gridItems, isSelected, openBloodTests, showBloodShortcut, styles]);
 
   const autreFooter = useMemo(() => {
     if (autreItems.length === 0) return null;
@@ -308,6 +356,7 @@ export function CareSelectionStep({
     <>
       <View style={styles.root}>
         <ScrollView
+          ref={scrollRef}
           style={styles.listScroll}
           contentContainerStyle={[styles.listContent, { paddingBottom: scrollBottomPad }]}
           nestedScrollEnabled
@@ -347,6 +396,14 @@ export function CareSelectionStep({
           setModalCat(null);
           resetFilterAfterAdd();
         }}
+        onBloodTestInstead={
+          bloodCategories.length > 0
+            ? () => {
+                closeOptionsSheet();
+                openBloodTests();
+              }
+            : undefined
+        }
       />
 
       <SelectedServicesDetailSheet
